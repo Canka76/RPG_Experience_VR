@@ -3,6 +3,7 @@
     "rootNamespace": "LightSouls.Tests",
     "references": [
         "LightSouls.Runtime",
+        "LightSouls.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
