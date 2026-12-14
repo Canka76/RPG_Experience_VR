@@ -9,7 +9,8 @@ namespace LightSouls.EditorTools
 {
     /// <summary>
     /// K1.5 – Menu "LightSouls/Quest/Create Quest Scroll": creates the sample quest asset (if missing) and
-    /// (re)builds the placeholder quest scroll prefab from primitives and world-space TextMeshPro texts.
+    /// (re)builds the placeholder quest scroll prefab from primitives and world-space TextMeshPro texts. The sheet and
+    /// handle use the ambientCG parchment / dark wood materials (<see cref="ThirdPartyArt"/>) when they have been generated.
     /// </summary>
     public static class QuestScrollMenu
     {
@@ -79,8 +80,9 @@ namespace LightSouls.EditorTools
 
         static GameObject BuildScroll(QuestDefinition quest)
         {
-            var parchment = EditorAssetUtility.GetOrCreateMaterial("Placeholder_Parchment", s_ParchmentColor);
-            var wood = EditorAssetUtility.GetOrCreateMaterial("Placeholder_ScrollWood", s_WoodColor);
+            // ambientCG parchment / dark wood once their URP materials exist (LightSouls/Art menu), else flat placeholders.
+            var parchment = ThirdPartyArt.MaterialOrPlaceholder(ThirdPartyArt.ParchmentMaterialPath, "Placeholder_Parchment", s_ParchmentColor);
+            var wood = ThirdPartyArt.MaterialOrPlaceholder(ThirdPartyArt.DarkWoodMaterialPath, "Placeholder_ScrollWood", s_WoodColor);
 
             // Root: physics + grab. Local axes: X = along the handle, -Y = paper hangs down, -Z = reader side.
             var root = new GameObject("QuestScroll");
