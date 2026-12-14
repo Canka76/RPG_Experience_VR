@@ -32,10 +32,12 @@ namespace LightSouls.EditorTools
         const float k_PaperThickness = 0.002f;
         const float k_TextMargin = 0.02f;
         const float k_TextOffset = 0.0025f; // in front of the paper (toward -Z, the reader)
-        const float k_TitleHeight = 0.06f;
-        const float k_TitleFontSize = 0.28f; // TextMeshPro (3D): font size 1 ≈ 0.1 m em height
-        const float k_BodyFontSize = 0.13f;
-        const float k_BodyMinFontSize = 0.08f;
+        const float k_TitleHeight = 0.065f;
+        const float k_TitleFontSize = 0.31f; // TextMeshPro (3D): font size 1 ≈ 0.1 m em height
+        const float k_TitleCharacterSpacing = 4f;
+        const float k_TitleWordSpacing = 18f;
+        const float k_BodyFontSize = 0.15f;
+        const float k_BodyMinFontSize = 0.09f;
         const float k_ScrollMass = 0.2f;
 
         static readonly Color s_ParchmentColor = new Color(0.93f, 0.86f, 0.68f);
@@ -118,6 +120,8 @@ namespace LightSouls.EditorTools
             title.enableAutoSizing = true;
             title.fontSizeMin = k_BodyFontSize;
             title.fontSizeMax = k_TitleFontSize;
+            title.characterSpacing = k_TitleCharacterSpacing;
+            title.wordSpacing = k_TitleWordSpacing;
 
             var bodyTop = -k_TextMargin - k_TitleHeight - k_TextMargin * 0.5f;
             var bodyHeight = k_PaperHeight + bodyTop - k_TextMargin;
