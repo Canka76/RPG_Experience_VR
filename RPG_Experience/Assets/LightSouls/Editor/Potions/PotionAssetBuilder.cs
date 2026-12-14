@@ -10,8 +10,10 @@ namespace LightSouls.EditorTools
 {
     /// <summary>
     /// K5.4 – Menu "LightSouls/Potions/Create Potion Assets": creates (only if missing) the health and mana
-    /// potion data assets and placeholder bottle prefabs built from primitives. Existing assets are never
-    /// overwritten, so designer tweaks survive running it again.
+    /// potion data assets and bottle prefabs. The bottle is the Poly Haven chemistry-set reagent bottle
+    /// (<see cref="ChemistrySetBottleFactory"/>) when it is in the project, otherwise primitives. Existing assets are never
+    /// overwritten, so designer tweaks survive running it again ("LightSouls/Potions/Use Chemistry Set Bottle" updates
+    /// the look of existing prefabs).
     /// </summary>
     public static class PotionAssetBuilder
     {
@@ -41,12 +43,12 @@ namespace LightSouls.EditorTools
             var healthEffect = LoadOrCreateAsset<RestoreHealthEffect>("RestoreHealth40", e => e.Amount = k_RestoreAmount);
             var healthPotion = LoadOrCreateAsset<PotionDefinition>("HealthPotion",
                 d => d.Configure("Health Potion", s_HealthColor, healthEffect));
-            CreatePrefabIfMissing("HealthPotion", healthPotion, LoadOrCreateMaterial("HealthPotionLiquid", s_HealthColor), glass, burst);
+            CreatePrefabIfMissing("HealthPotion", healthPotion, LoadOrCreateLiquidMaterial("HealthPotionLiquid", s_HealthColor), glass, burst);
 
             var manaEffect = LoadOrCreateAsset<RestoreManaEffect>("RestoreMana40", e => e.Amount = k_RestoreAmount);
             var manaPotion = LoadOrCreateAsset<PotionDefinition>("ManaPotion",
                 d => d.Configure("Mana Potion", s_ManaColor, manaEffect));
-            CreatePrefabIfMissing("ManaPotion", manaPotion, LoadOrCreateMaterial("ManaPotionLiquid", s_ManaColor), glass, burst);
+            CreatePrefabIfMissing("ManaPotion", manaPotion, LoadOrCreateLiquidMaterial("ManaPotionLiquid", s_ManaColor), glass, burst);
 
             AssetDatabase.SaveAssets();
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<Object>(PotionEditorUtility.PrefabFolder));
@@ -68,6 +70,18 @@ namespace LightSouls.EditorTools
 
         static Material LoadOrCreateMaterial(string materialName, Color color) =>
             EditorAssetUtility.GetOrCreateLitMaterial($"{PotionEditorUtility.DataFolder}/{materialName}.mat", color);
+
+        static Material LoadOrCreateLiquidMaterial(string materialName, Color color)
+        {
+            var path = $"{PotionEditorUtility.DataFolder}/{materialName}.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+                return existing;
+
+            var material = EditorAssetUtility.GetOrCreateLitMaterial(path, color);
+            PotionEditorUtility.ConfigureLiquidMaterial(material, color);
+            return material;
+        }
 
         // Saved as an asset so the particle shader is referenced and therefore included in builds.
         static Material LoadOrCreateBurstMaterial()
@@ -108,10 +122,10 @@ namespace LightSouls.EditorTools
         {
             var root = new GameObject(prefabName);
 
-            var visual = new GameObject(PotionEditorUtility.VisualName).transform;
-            visual.SetParent(root.transform, false);
-            var liquidRenderer = CreateCylinderPart("Liquid", visual, 0f, k_BodyHeight, k_BodyDiameter, liquid);
-            CreateCylinderPart("Neck", visual, k_BodyHeight, k_NeckHeight, k_NeckDiameter, glass);
+            Renderer liquidRenderer;
+            var visual = ChemistrySetBottleFactory.IsAvailable
+                ? ChemistrySetBottleFactory.CreateVisual(root.transform, liquid, out liquidRenderer)
+                : CreatePlaceholderVisual(root.transform, liquid, glass, out liquidRenderer);
 
             var spout = new GameObject(PotionEditorUtility.SpoutName).transform;
             spout.SetParent(root.transform, false);
@@ -143,6 +157,15 @@ namespace LightSouls.EditorTools
 
             root.AddComponent<SpentPotionDespawner>();
             return root;
+        }
+
+        /// <summary>Two primitive cylinders (liquid body + glass neck), used when the chemistry set model is not in the project.</summary>
+        static Transform CreatePlaceholderVisual(Transform root, Material liquid, Material glass, out Renderer liquidRenderer)
+        {
+            var visual = EditorAssetUtility.CreateEmpty(PotionEditorUtility.VisualName, root, Vector3.zero);
+            liquidRenderer = CreateCylinderPart("Liquid", visual, 0f, k_BodyHeight, k_BodyDiameter, liquid);
+            CreateCylinderPart("Neck", visual, k_BodyHeight, k_NeckHeight, k_NeckDiameter, glass);
+            return visual;
         }
 
         /// <summary>A cylinder from <paramref name="bottomY"/> up by <paramref name="height"/>, without collider.</summary>

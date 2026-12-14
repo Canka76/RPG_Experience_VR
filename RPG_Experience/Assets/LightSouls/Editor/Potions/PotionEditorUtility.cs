@@ -1,5 +1,8 @@
+using LightSouls.Potions;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LightSouls.EditorTools
 {
@@ -16,8 +19,56 @@ namespace LightSouls.EditorTools
         public const string SpoutName = "Spout";
         public const string LiquidKeyword = "liquid";
 
-        const int k_BoxCorners = 8;
         const int k_CapsuleAxisY = 1;
+        const string k_LitShader = "Universal Render Pipeline/Lit";
+        const string k_FallbackLitShader = "Standard";
+        const float k_LiquidAlpha = 0.8f;
+        const float k_LiquidSmoothness = 0.95f;
+        const float k_LiquidEmissionIntensity = 0.25f;
+
+        /// <summary>
+        /// Configures a plain, glossy, translucent, softly glowing URP/Lit liquid material (no base texture,
+        /// rendered just before outer glass at queue 2999 so sorting inside the clear bottle stays clean).
+        /// </summary>
+        public static void ConfigureLiquidMaterial(Material material, Color color)
+        {
+            if (material == null)
+                return;
+
+            var shader = Shader.Find(k_LitShader) ?? Shader.Find(k_FallbackLitShader);
+            if (shader != null)
+                material.shader = shader;
+
+            var baseColor = new Color(color.r, color.g, color.b, k_LiquidAlpha);
+            material.SetTexture("_BaseMap", null);
+            material.SetColor("_BaseColor", baseColor);
+            material.SetColor("_Color", baseColor);
+            material.SetTexture("_BumpMap", null);
+            material.SetTexture("_MetallicGlossMap", null);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", k_LiquidSmoothness);
+
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.DisableKeyword("_NORMALMAP");
+            material.DisableKeyword("_METALLICSPECGLOSSMAP");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetShaderPassEnabled("DepthOnly", false);
+            material.renderQueue = (int)RenderQueue.Transparent - 1;
+
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            material.SetColor("_EmissionColor", new Color(color.r, color.g, color.b, 1f) * k_LiquidEmissionIntensity);
+
+            EditorUtility.SetDirty(material);
+        }
 
         /// <summary>Assigns a private serialized object reference (e.g. "m_Spout") without Undo (asset editing).</summary>
         public static void SetReference(Object target, string propertyName, Object value)
@@ -40,7 +91,7 @@ namespace LightSouls.EditorTools
         /// </summary>
         public static bool FitToVisual(Transform root, Transform visual)
         {
-            if (!TryGetBoundsInRootSpace(root, visual, out var bounds))
+            if (!RendererBoundsUtility.TryGetBounds(root, visual, out var bounds))
                 return false;
 
             if (root.TryGetComponent<CapsuleCollider>(out var capsule))
@@ -58,37 +109,33 @@ namespace LightSouls.EditorTools
             return true;
         }
 
-        static bool TryGetBoundsInRootSpace(Transform root, Transform visual, out Bounds bounds)
+        /// <summary>
+        /// Hooks a new <paramref name="visual"/> up to the prefab root: points PotionLiquidTint at <paramref name="liquid"/>,
+        /// sets XRGrabInteractable's predicted visuals (only if the visual has no colliders, an XRI requirement) and refits
+        /// the collider and spout via <see cref="FitToVisual"/>.
+        /// </summary>
+        public static void BindVisual(Transform root, Transform visual, Renderer liquid)
         {
-            bounds = default;
-            var found = false;
+            if (root.TryGetComponent<PotionLiquidTint>(out var tint))
+                SetReference(tint, "m_LiquidRenderer", liquid);
 
-            foreach (var visualRenderer in visual.GetComponentsInChildren<Renderer>(true))
-            {
-                var local = visualRenderer.localBounds;
-                for (var i = 0; i < k_BoxCorners; i++)
-                {
-                    var corner = local.center + Vector3.Scale(local.extents, CornerSign(i));
-                    var point = root.InverseTransformPoint(visualRenderer.transform.TransformPoint(corner));
+            var hasColliders = visual.GetComponentInChildren<Collider>(true) != null;
+            if (root.TryGetComponent<XRGrabInteractable>(out var grab))
+                grab.predictedVisualsTransform = hasColliders ? null : visual;
 
-                    if (found)
-                    {
-                        bounds.Encapsulate(point);
-                    }
-                    else
-                    {
-                        bounds = new Bounds(point, Vector3.zero);
-                        found = true;
-                    }
-                }
-            }
-
-            return found;
+            FitToVisual(root, visual);
         }
 
-        static Vector3 CornerSign(int index) => new Vector3(
-            (index & 1) == 0 ? -1f : 1f,
-            (index & 2) == 0 ? -1f : 1f,
-            (index & 4) == 0 ? -1f : 1f);
+        /// <summary>Destroys the root's "Visual" child (if any) and returns its sibling index, so a replacement can take its place.</summary>
+        public static int RemoveVisual(Transform root)
+        {
+            var oldVisual = root.Find(VisualName);
+            if (oldVisual == null)
+                return 0;
+
+            var siblingIndex = oldVisual.GetSiblingIndex();
+            Object.DestroyImmediate(oldVisual.gameObject);
+            return siblingIndex;
+        }
     }
 }

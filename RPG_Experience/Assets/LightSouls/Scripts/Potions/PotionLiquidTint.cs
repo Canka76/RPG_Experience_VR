@@ -12,9 +12,13 @@ namespace LightSouls.Potions
     {
         static readonly int s_BaseColorId = Shader.PropertyToID("_BaseColor"); // URP Lit / Unlit
         static readonly int s_ColorId = Shader.PropertyToID("_Color");         // Built-in / legacy shaders
+        static readonly int s_EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         [SerializeField, Tooltip("Renderer of the liquid inside the bottle (under 'Visual'). Empty = no tint.")]
         Renderer m_LiquidRenderer;
+
+        [SerializeField, Min(0f), Tooltip("Emission intensity multiplier applied to the liquid colour for a subtle magical glow.")]
+        float m_EmissionIntensity = 0.25f;
 
         PotionBottle m_Bottle;
         MaterialPropertyBlock m_PropertyBlock;
@@ -29,12 +33,24 @@ namespace LightSouls.Potions
             if (m_LiquidRenderer == null || m_Bottle == null || m_Bottle.Definition == null)
                 return;
 
-            var color = m_Bottle.Definition.LiquidColor;
+            var liquidColor = m_Bottle.Definition.LiquidColor;
+            var baseColor = new Color(liquidColor.r, liquidColor.g, liquidColor.b, GetMaterialAlpha());
+            var emissionColor = new Color(liquidColor.r, liquidColor.g, liquidColor.b, 1f) * m_EmissionIntensity;
+
             m_PropertyBlock ??= new MaterialPropertyBlock();
             m_LiquidRenderer.GetPropertyBlock(m_PropertyBlock);
-            m_PropertyBlock.SetColor(s_BaseColorId, color);
-            m_PropertyBlock.SetColor(s_ColorId, color);
+            m_PropertyBlock.SetColor(s_BaseColorId, baseColor);
+            m_PropertyBlock.SetColor(s_ColorId, baseColor);
+            m_PropertyBlock.SetColor(s_EmissionColorId, emissionColor);
             m_LiquidRenderer.SetPropertyBlock(m_PropertyBlock);
+        }
+
+        float GetMaterialAlpha()
+        {
+            var material = m_LiquidRenderer.sharedMaterial;
+            return material != null && material.HasProperty(s_BaseColorId)
+                ? material.GetColor(s_BaseColorId).a
+                : 1f;
         }
     }
 }

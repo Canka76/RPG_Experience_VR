@@ -4,8 +4,6 @@ using System.Linq;
 using LightSouls.Potions;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Object = UnityEngine.Object;
 
 namespace LightSouls.EditorTools
 {
@@ -73,16 +71,9 @@ namespace LightSouls.EditorTools
             {
                 var visual = InstantiateVisual(root.transform, model);
                 var hasColliders = visual.GetComponentInChildren<Collider>(true) != null;
-
                 var liquid = FindLiquidRenderer(visual);
-                if (root.TryGetComponent<PotionLiquidTint>(out var tint))
-                    PotionEditorUtility.SetReference(tint, "m_LiquidRenderer", liquid);
 
-                // Predicted visuals must not contain colliders (XRI requirement).
-                if (root.TryGetComponent<XRGrabInteractable>(out var grab))
-                    grab.predictedVisualsTransform = hasColliders ? null : visual;
-
-                PotionEditorUtility.FitToVisual(root.transform, visual);
+                PotionEditorUtility.BindVisual(root.transform, visual, liquid);
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 
                 LogResult(prefabPath, model, liquid, hasColliders);
@@ -95,10 +86,7 @@ namespace LightSouls.EditorTools
 
         static Transform InstantiateVisual(Transform root, GameObject model)
         {
-            var oldVisual = root.Find(PotionEditorUtility.VisualName);
-            var siblingIndex = oldVisual != null ? oldVisual.GetSiblingIndex() : 0;
-            if (oldVisual != null)
-                Object.DestroyImmediate(oldVisual.gameObject);
+            var siblingIndex = PotionEditorUtility.RemoveVisual(root);
 
             // Keeps the model's own import rotation/scale (e.g. Blender's -90° X fix) as local values.
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.gameObject.scene);
