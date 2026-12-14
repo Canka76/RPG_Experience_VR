@@ -28,6 +28,9 @@ namespace LightSouls.Quest
         [SerializeField, Tooltip("Bold header printed above the objective list.")]
         string m_ObjectivesHeader = "Hedefler";
 
+        [SerializeField, Tooltip("Uppercase the quest title using Turkish rules (for caps-only display fonts such as Cinzel Decorative).")]
+        bool m_UppercaseTitle = true;
+
         [Header("Animation")]
         [SerializeField, Range(0.01f, 1f), Tooltip("Local Y scale of the paper pivot while the scroll is rolled up.")]
         float m_RolledScale = 0.05f;
@@ -85,7 +88,11 @@ namespace LightSouls.Quest
         public void Refresh()
         {
             if (m_TitleText != null)
-                m_TitleText.text = m_Quest != null ? m_Quest.Title : string.Empty;
+            {
+                m_TitleText.text = m_Quest != null
+                    ? QuestTextFormatter.FormatTitle(m_Quest.Title, m_UppercaseTitle)
+                    : string.Empty;
+            }
 
             if (m_BodyText != null)
             {
