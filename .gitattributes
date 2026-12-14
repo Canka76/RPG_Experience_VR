@@ -1,0 +1,65 @@
+# Git LFS: heavy binary art. Scoped to the art folders so binaries that were committed
+# earlier (packages, samples, VR template) are not rewritten.
+# Third-party packs live in Assets/ThirdParty, team art in Assets/_Project.
+
+# Assets/ThirdParty
+RPG_Experience/Assets/ThirdParty/**/*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[oO][bB][jJ] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[dD][aA][eE] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.3[dD][sS] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][aA][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][aA] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][bB] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[tT][gG][aA] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[tT][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[tT][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[pP][sS][dD] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[pP][nN][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[jJ][pP][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[jJ][pP][eE][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[hH][dD][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[bB][mM][pP] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[gG][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[wW][aA][vV] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][pP]3 filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[oO][gG][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[aA][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[aA][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][pP]4 filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[mM][oO][vV] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[tT][tT][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/*.[oO][tT][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/ThirdParty/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Assets/_Project
+RPG_Experience/Assets/_Project/**/*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[oO][bB][jJ] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[dD][aA][eE] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.3[dD][sS] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][aA][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][aA] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][bB] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[tT][gG][aA] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[tT][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[tT][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[pP][sS][dD] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[pP][nN][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[jJ][pP][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[jJ][pP][eE][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[hH][dD][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[bB][mM][pP] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[gG][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[wW][aA][vV] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][pP]3 filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[oO][gG][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[aA][iI][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[aA][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][pP]4 filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[mM][oO][vV] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[tT][tT][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/*.[oO][tT][fF] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/_Project/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
