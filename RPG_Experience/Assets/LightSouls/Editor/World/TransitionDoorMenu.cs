@@ -6,8 +6,10 @@ using UnityEngine;
 namespace LightSouls.EditorTools
 {
     /// <summary>
-    /// K12.1 – Menu "LightSouls/World/Create Transition Door": (re)builds the placeholder Workshop → Dungeon door prefab
-    /// (stone frame, swinging wooden panel, trigger volume in front of the door) with its components wired.
+    /// K12.1 – Menu "LightSouls/World/Create Transition Door": (re)builds the Workshop → Dungeon door prefab with its
+    /// components wired. The look is Poly Haven's castle double door (<see cref="CastleDoorBuilder"/>) when it is in the
+    /// project, otherwise the primitive placeholder (<see cref="PlaceholderDoorBuilder"/>). The trigger volume is sized to
+    /// whichever doorway was built and reaches in front of the door.
     /// </summary>
     public static class TransitionDoorMenu
     {
@@ -15,44 +17,31 @@ namespace LightSouls.EditorTools
         const string k_PrefabPath = "Assets/LightSouls/Prefabs/World/TransitionDoor.prefab";
         const string k_FadeMaterialPath = "Assets/LightSouls/Data/Materials/ScreenFade.mat";
 
-        // Placeholder dimensions in metres. Pivot = floor, centre of the doorway; the player approaches from -Z.
-        const float k_OpeningWidth = 1.05f;
-        const float k_OpeningHeight = 2.2f;
-        const float k_PostWidth = 0.15f;
-        const float k_FrameDepth = 0.2f;
-        const float k_PanelThickness = 0.06f;
-        const float k_PanelGap = 0.035f;
+        // Trigger depth in metres. The player approaches from -Z.
         const float k_TriggerDepth = 1.0f;
         const float k_TriggerDepthBehindDoor = 0.25f;
-
-        static readonly Color s_StoneColor = new Color(0.45f, 0.45f, 0.48f);
-        static readonly Color s_DoorWoodColor = new Color(0.32f, 0.2f, 0.11f);
 
         [MenuItem(k_MenuPath)]
         static void CreateTransitionDoor()
         {
-            var root = BuildDoor();
+            var root = BuildDoor(out var usedCastleModel);
             var prefab = EditorAssetUtility.SaveAsPrefab(root, k_PrefabPath);
 
             if (prefab != null)
             {
-                Debug.Log($"[LightSouls] Transition door prefab saved to '{k_PrefabPath}'. Place it in the workshop, set the target scene " +
-                          "and add that scene (with a SpawnPoint) to the build scene list.", prefab);
+                var look = usedCastleModel ? "castle door model" : "placeholder (castle door FBX not found)";
+                Debug.Log($"[LightSouls] Transition door prefab saved to '{k_PrefabPath}' using the {look}. Place it in the workshop, " +
+                          "set the target scene and add that scene (with a SpawnPoint) to the build scene list.", prefab);
             }
         }
 
-        static GameObject BuildDoor()
+        static GameObject BuildDoor(out bool usedCastleModel)
         {
-            var stone = EditorAssetUtility.GetOrCreateMaterial("Placeholder_Stone", s_StoneColor);
-            var doorWood = EditorAssetUtility.GetOrCreateMaterial("Placeholder_DoorWood", s_DoorWoodColor);
-
             var root = new GameObject("TransitionDoor");
 
             // Trigger volume: covers the doorway and reaches in front of it, so walking up to the (closed) door counts.
             var trigger = root.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
-            trigger.size = new Vector3(k_OpeningWidth + k_PostWidth, k_OpeningHeight, k_TriggerDepth);
-            trigger.center = new Vector3(0f, k_OpeningHeight * 0.5f, k_TriggerDepthBehindDoor - k_TriggerDepth * 0.5f);
 
             // Kinematic body: trigger events fire against the player's CharacterController however the rig moved.
             var body = root.AddComponent<Rigidbody>();
@@ -68,32 +57,26 @@ namespace LightSouls.EditorTools
                 serializedDoor.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Frame (solid colliders).
-            var frame = EditorAssetUtility.CreateEmpty("Frame", root.transform, Vector3.zero);
-            var postHeight = k_OpeningHeight + k_PostWidth;
-            var postX = (k_OpeningWidth + k_PostWidth) * 0.5f;
-            var postScale = new Vector3(k_PostWidth, postHeight, k_FrameDepth);
-            EditorAssetUtility.CreatePart("PostLeft", PrimitiveType.Cube, frame, new Vector3(-postX, postHeight * 0.5f, 0f),
-                postScale, stone, keepCollider: true);
-            EditorAssetUtility.CreatePart("PostRight", PrimitiveType.Cube, frame, new Vector3(postX, postHeight * 0.5f, 0f),
-                postScale, stone, keepCollider: true);
-            EditorAssetUtility.CreatePart("Lintel", PrimitiveType.Cube, frame,
-                new Vector3(0f, k_OpeningHeight + k_PostWidth * 0.5f, 0f),
-                new Vector3(k_OpeningWidth + 2f * k_PostWidth, k_PostWidth, k_FrameDepth), stone, keepCollider: true);
+            var castleModel = ThirdPartyArt.LoadModel(ThirdPartyArt.CastleDoorModelPath);
+            usedCastleModel = castleModel != null;
+            var visual = usedCastleModel
+                ? CastleDoorBuilder.Build(root.transform, castleModel)
+                : PlaceholderDoorBuilder.Build(root.transform);
 
-            // Panel on a hinge at the left edge of the opening; DoorSwing rotates the hinge.
-            var hinge = EditorAssetUtility.CreateEmpty("Hinge", root.transform, new Vector3(-k_OpeningWidth * 0.5f, 0f, 0f));
-            var panelWidth = k_OpeningWidth - k_PanelGap;
-            var panelHeight = k_OpeningHeight - k_PanelGap;
-            EditorAssetUtility.CreatePart("Panel", PrimitiveType.Cube, hinge,
-                new Vector3(panelWidth * 0.5f, panelHeight * 0.5f, 0f),
-                new Vector3(panelWidth, panelHeight, k_PanelThickness), doorWood, keepCollider: true);
-            var swing = hinge.gameObject.AddComponent<DoorSwing>();
+            FitTrigger(trigger, visual.Opening);
+            foreach (var swing in visual.Swings)
+                UnityEventTools.AddPersistentListener(door.Opened, swing.Open);
 
-            UnityEventTools.AddPersistentListener(door.Opened, swing.Open);
             EditorUtility.SetDirty(door);
-
             return root;
+        }
+
+        /// <summary>Covers the opening from the floor up, from slightly behind the door plane to k_TriggerDepth in front of it.</summary>
+        static void FitTrigger(BoxCollider trigger, Bounds opening)
+        {
+            trigger.size = new Vector3(opening.size.x, opening.max.y, k_TriggerDepth);
+            trigger.center = new Vector3(opening.center.x, opening.max.y * 0.5f,
+                opening.center.z + k_TriggerDepthBehindDoor - k_TriggerDepth * 0.5f);
         }
 
         static Material GetOrCreateFadeMaterial()
