@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,20 +18,6 @@ namespace LightSouls.EditorTools
 
         const int k_BoxCorners = 8;
         const int k_CapsuleAxisY = 1;
-
-        /// <summary>Creates the folder and any missing parents (e.g. "Assets/LightSouls/Prefabs/Potions").</summary>
-        public static void EnsureFolder(string folderPath)
-        {
-            if (AssetDatabase.IsValidFolder(folderPath))
-                return;
-
-            var parent = Path.GetDirectoryName(folderPath)?.Replace('\\', '/');
-            if (string.IsNullOrEmpty(parent))
-                return;
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, Path.GetFileName(folderPath));
-        }
 
         /// <summary>Assigns a private serialized object reference (e.g. "m_Spout") without Undo (asset editing).</summary>
         public static void SetReference(Object target, string propertyName, Object value)

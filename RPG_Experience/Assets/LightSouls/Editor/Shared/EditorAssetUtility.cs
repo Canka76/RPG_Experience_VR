@@ -1,36 +1,42 @@
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 namespace LightSouls.EditorTools
 {
     /// <summary>
-    /// K12.1 / K1.5 – Shared helpers for the "Create ..." menus that build placeholder prefabs from primitives:
-    /// folder creation, get-or-create coloured materials, primitive parts and saving the prefab.
+    /// Shared editor asset and placeholder-prefab helpers used by potion, quest and world builders:
+    /// recursive folder creation, get-or-create Lit materials, primitive parts and saving prefabs.
     /// </summary>
-    public static class PlaceholderPrefabUtility
+    public static class EditorAssetUtility
     {
         public const string MaterialFolder = "Assets/LightSouls/Data/Materials";
 
         const string k_LitShaderName = "Universal Render Pipeline/Lit";
         const string k_FallbackShaderName = "Standard";
 
-        /// <summary>Creates every missing folder of an "Assets/..." path.</summary>
+        /// <summary>Creates every missing folder of an "Assets/..." path (e.g. "Assets/LightSouls/Prefabs/Potions").</summary>
         public static void EnsureFolder(string folderPath)
         {
             if (AssetDatabase.IsValidFolder(folderPath))
                 return;
 
-            var slash = folderPath.LastIndexOf('/');
-            var parent = folderPath.Substring(0, slash);
+            var parent = Path.GetDirectoryName(folderPath)?.Replace('\\', '/');
+            if (string.IsNullOrEmpty(parent))
+                return;
+
             EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folderPath.Substring(slash + 1));
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(folderPath));
         }
 
         /// <summary>Loads <c>MaterialFolder/assetName.mat</c>, or creates it as a URP Lit material with <paramref name="color"/>. Existing materials are not changed.</summary>
-        public static Material GetOrCreateMaterial(string assetName, Color color)
+        public static Material GetOrCreateMaterial(string assetName, Color color) =>
+            GetOrCreateLitMaterial($"{MaterialFolder}/{assetName}.mat", color);
+
+        /// <summary>Loads the material at <paramref name="assetPath"/>, or creates it as a URP Lit material with <paramref name="color"/>. Existing materials are not changed.</summary>
+        public static Material GetOrCreateLitMaterial(string assetPath, Color color)
         {
-            var path = $"{MaterialFolder}/{assetName}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
             if (material != null)
                 return material;
 
@@ -38,9 +44,9 @@ namespace LightSouls.EditorTools
             if (shader == null)
                 shader = Shader.Find(k_FallbackShaderName);
 
-            EnsureFolder(MaterialFolder);
+            EnsureFolder(Path.GetDirectoryName(assetPath)?.Replace('\\', '/'));
             material = new Material(shader) { color = color };
-            AssetDatabase.CreateAsset(material, path);
+            AssetDatabase.CreateAsset(material, assetPath);
             return material;
         }
 
