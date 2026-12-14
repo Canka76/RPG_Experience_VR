@@ -107,10 +107,14 @@ namespace LightSouls.EditorTools
             EditorAssetUtility.CreatePart("Sheet", PrimitiveType.Cube, paper, new Vector3(0f, -k_PaperHeight * 0.5f, 0f),
                 new Vector3(k_PaperWidth, k_PaperHeight, k_PaperThickness), parchment, keepCollider: true);
 
+            var titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetBuilder.TitleFontAssetPath);
+            var bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetBuilder.BodyFontAssetPath);
+            var titleStyle = titleFont != null ? FontStyles.Normal : FontStyles.Bold;
+
             var textWidth = k_PaperWidth - 2f * k_TextMargin;
             var titleCenterY = -k_TextMargin - k_TitleHeight * 0.5f;
             var title = CreateText("Title", paper, new Vector3(0f, titleCenterY, -k_TextOffset),
-                new Vector2(textWidth, k_TitleHeight), k_TitleFontSize, TextAlignmentOptions.Center, FontStyles.Bold);
+                new Vector2(textWidth, k_TitleHeight), k_TitleFontSize, TextAlignmentOptions.Center, titleStyle, titleFont);
             title.enableAutoSizing = true;
             title.fontSizeMin = k_BodyFontSize;
             title.fontSizeMax = k_TitleFontSize;
@@ -118,7 +122,7 @@ namespace LightSouls.EditorTools
             var bodyTop = -k_TextMargin - k_TitleHeight - k_TextMargin * 0.5f;
             var bodyHeight = k_PaperHeight + bodyTop - k_TextMargin;
             var bodyText = CreateText("Body", paper, new Vector3(0f, bodyTop - bodyHeight * 0.5f, -k_TextOffset),
-                new Vector2(textWidth, bodyHeight), k_BodyFontSize, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+                new Vector2(textWidth, bodyHeight), k_BodyFontSize, TextAlignmentOptions.TopLeft, FontStyles.Normal, bodyFont);
             bodyText.enableAutoSizing = true;
             bodyText.fontSizeMin = k_BodyMinFontSize;
             bodyText.fontSizeMax = k_BodyFontSize;
@@ -141,13 +145,15 @@ namespace LightSouls.EditorTools
         }
 
         static TextMeshPro CreateText(string name, Transform parent, Vector3 localPosition, Vector2 size,
-            float fontSize, TextAlignmentOptions alignment, FontStyles style)
+            float fontSize, TextAlignmentOptions alignment, FontStyles style, TMP_FontAsset fontAsset = null)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<TextMeshPro>();
-            if (TMP_Settings.defaultFontAsset != null)
+            if (fontAsset != null)
+                text.font = fontAsset;
+            else if (TMP_Settings.defaultFontAsset != null)
                 text.font = TMP_Settings.defaultFontAsset;
 
             // Set the rect after AddComponent: TextMeshPro may apply its default container size on creation.
