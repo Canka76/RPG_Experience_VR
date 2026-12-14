@@ -16,8 +16,6 @@ namespace LightSouls.EditorTools
     public static class PotionAssetBuilder
     {
         const string k_MenuPath = "LightSouls/Potions/Create Potion Assets";
-        const string k_LitShader = "Universal Render Pipeline/Lit";
-        const string k_FallbackLitShader = "Standard";
 
         // Placeholder bottle: ~0.08 m wide, 0.2 m tall, pivot at the bottom.
         const float k_BodyHeight = 0.15f;
@@ -34,8 +32,8 @@ namespace LightSouls.EditorTools
         [MenuItem(k_MenuPath)]
         public static void CreatePotionAssets()
         {
-            PotionEditorUtility.EnsureFolder(PotionEditorUtility.DataFolder);
-            PotionEditorUtility.EnsureFolder(PotionEditorUtility.PrefabFolder);
+            EditorAssetUtility.EnsureFolder(PotionEditorUtility.DataFolder);
+            EditorAssetUtility.EnsureFolder(PotionEditorUtility.PrefabFolder);
 
             var glass = LoadOrCreateMaterial("PotionGlass", s_GlassColor);
             var burst = LoadOrCreateBurstMaterial();
@@ -68,21 +66,8 @@ namespace LightSouls.EditorTools
             return asset;
         }
 
-        static Material LoadOrCreateMaterial(string materialName, Color color)
-        {
-            var path = $"{PotionEditorUtility.DataFolder}/{materialName}.mat";
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null)
-                return existing;
-
-            var shader = Shader.Find(k_LitShader);
-            if (shader == null)
-                shader = Shader.Find(k_FallbackLitShader);
-
-            var material = new Material(shader) { color = color };
-            AssetDatabase.CreateAsset(material, path);
-            return material;
-        }
+        static Material LoadOrCreateMaterial(string materialName, Color color) =>
+            EditorAssetUtility.GetOrCreateLitMaterial($"{PotionEditorUtility.DataFolder}/{materialName}.mat", color);
 
         // Saved as an asset so the particle shader is referenced and therefore included in builds.
         static Material LoadOrCreateBurstMaterial()

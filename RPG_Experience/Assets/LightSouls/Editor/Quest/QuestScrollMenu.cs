@@ -46,7 +46,7 @@ namespace LightSouls.EditorTools
         {
             var quest = GetOrCreateSampleQuest();
             var root = BuildScroll(quest);
-            var prefab = PlaceholderPrefabUtility.SaveAsPrefab(root, k_PrefabPath);
+            var prefab = EditorAssetUtility.SaveAsPrefab(root, k_PrefabPath);
 
             if (prefab != null)
                 Debug.Log($"[LightSouls] Quest scroll prefab saved to '{k_PrefabPath}' (quest: '{k_QuestPath}'). Drag it into the workshop scene.", prefab);
@@ -58,7 +58,7 @@ namespace LightSouls.EditorTools
             if (quest != null)
                 return quest; // Never overwrite text a designer may have edited.
 
-            PlaceholderPrefabUtility.EnsureFolder(k_QuestPath.Substring(0, k_QuestPath.LastIndexOf('/')));
+            EditorAssetUtility.EnsureFolder(k_QuestPath.Substring(0, k_QuestPath.LastIndexOf('/')));
             quest = ScriptableObject.CreateInstance<QuestDefinition>();
             AssetDatabase.CreateAsset(quest, k_QuestPath);
 
@@ -79,8 +79,8 @@ namespace LightSouls.EditorTools
 
         static GameObject BuildScroll(QuestDefinition quest)
         {
-            var parchment = PlaceholderPrefabUtility.GetOrCreateMaterial("Placeholder_Parchment", s_ParchmentColor);
-            var wood = PlaceholderPrefabUtility.GetOrCreateMaterial("Placeholder_ScrollWood", s_WoodColor);
+            var parchment = EditorAssetUtility.GetOrCreateMaterial("Placeholder_Parchment", s_ParchmentColor);
+            var wood = EditorAssetUtility.GetOrCreateMaterial("Placeholder_ScrollWood", s_WoodColor);
 
             // Root: physics + grab. Local axes: X = along the handle, -Y = paper hangs down, -Z = reader side.
             var root = new GameObject("QuestScroll");
@@ -89,20 +89,20 @@ namespace LightSouls.EditorTools
             body.interpolation = RigidbodyInterpolation.Interpolate;
 
             var grab = root.AddComponent<XRGrabInteractable>();
-            var attach = PlaceholderPrefabUtility.CreateEmpty("Attach", root.transform, Vector3.zero);
+            var attach = EditorAssetUtility.CreateEmpty("Attach", root.transform, Vector3.zero);
             grab.attachTransform = attach;
 
             root.AddComponent<GrabHaptics>();
             root.AddComponent<RespawnWhenLost>();
 
             // Handle: a cylinder lying along X (primitive cylinder is 2 units tall along Y at scale 1).
-            PlaceholderPrefabUtility.CreatePart("Handle", PrimitiveType.Cylinder, root.transform, Vector3.zero,
+            EditorAssetUtility.CreatePart("Handle", PrimitiveType.Cylinder, root.transform, Vector3.zero,
                 new Vector3(k_HandleDiameter, k_HandleLength * 0.5f, k_HandleDiameter), wood, keepCollider: true,
                 localRotation: Quaternion.Euler(0f, 0f, 90f));
 
             // Paper pivot sits just under the handle; scaling its Y unrolls the paper downward.
-            var paper = PlaceholderPrefabUtility.CreateEmpty("Paper", root.transform, new Vector3(0f, -k_HandleDiameter * 0.5f, 0f));
-            PlaceholderPrefabUtility.CreatePart("Sheet", PrimitiveType.Cube, paper, new Vector3(0f, -k_PaperHeight * 0.5f, 0f),
+            var paper = EditorAssetUtility.CreateEmpty("Paper", root.transform, new Vector3(0f, -k_HandleDiameter * 0.5f, 0f));
+            EditorAssetUtility.CreatePart("Sheet", PrimitiveType.Cube, paper, new Vector3(0f, -k_PaperHeight * 0.5f, 0f),
                 new Vector3(k_PaperWidth, k_PaperHeight, k_PaperThickness), parchment, keepCollider: true);
 
             var textWidth = k_PaperWidth - 2f * k_TextMargin;

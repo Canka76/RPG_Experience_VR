@@ -32,7 +32,7 @@ namespace LightSouls.EditorTools
         static void CreateTransitionDoor()
         {
             var root = BuildDoor();
-            var prefab = PlaceholderPrefabUtility.SaveAsPrefab(root, k_PrefabPath);
+            var prefab = EditorAssetUtility.SaveAsPrefab(root, k_PrefabPath);
 
             if (prefab != null)
             {
@@ -43,8 +43,8 @@ namespace LightSouls.EditorTools
 
         static GameObject BuildDoor()
         {
-            var stone = PlaceholderPrefabUtility.GetOrCreateMaterial("Placeholder_Stone", s_StoneColor);
-            var doorWood = PlaceholderPrefabUtility.GetOrCreateMaterial("Placeholder_DoorWood", s_DoorWoodColor);
+            var stone = EditorAssetUtility.GetOrCreateMaterial("Placeholder_Stone", s_StoneColor);
+            var doorWood = EditorAssetUtility.GetOrCreateMaterial("Placeholder_DoorWood", s_DoorWoodColor);
 
             var root = new GameObject("TransitionDoor");
 
@@ -69,23 +69,23 @@ namespace LightSouls.EditorTools
             }
 
             // Frame (solid colliders).
-            var frame = PlaceholderPrefabUtility.CreateEmpty("Frame", root.transform, Vector3.zero);
+            var frame = EditorAssetUtility.CreateEmpty("Frame", root.transform, Vector3.zero);
             var postHeight = k_OpeningHeight + k_PostWidth;
             var postX = (k_OpeningWidth + k_PostWidth) * 0.5f;
             var postScale = new Vector3(k_PostWidth, postHeight, k_FrameDepth);
-            PlaceholderPrefabUtility.CreatePart("PostLeft", PrimitiveType.Cube, frame, new Vector3(-postX, postHeight * 0.5f, 0f),
+            EditorAssetUtility.CreatePart("PostLeft", PrimitiveType.Cube, frame, new Vector3(-postX, postHeight * 0.5f, 0f),
                 postScale, stone, keepCollider: true);
-            PlaceholderPrefabUtility.CreatePart("PostRight", PrimitiveType.Cube, frame, new Vector3(postX, postHeight * 0.5f, 0f),
+            EditorAssetUtility.CreatePart("PostRight", PrimitiveType.Cube, frame, new Vector3(postX, postHeight * 0.5f, 0f),
                 postScale, stone, keepCollider: true);
-            PlaceholderPrefabUtility.CreatePart("Lintel", PrimitiveType.Cube, frame,
+            EditorAssetUtility.CreatePart("Lintel", PrimitiveType.Cube, frame,
                 new Vector3(0f, k_OpeningHeight + k_PostWidth * 0.5f, 0f),
                 new Vector3(k_OpeningWidth + 2f * k_PostWidth, k_PostWidth, k_FrameDepth), stone, keepCollider: true);
 
             // Panel on a hinge at the left edge of the opening; DoorSwing rotates the hinge.
-            var hinge = PlaceholderPrefabUtility.CreateEmpty("Hinge", root.transform, new Vector3(-k_OpeningWidth * 0.5f, 0f, 0f));
+            var hinge = EditorAssetUtility.CreateEmpty("Hinge", root.transform, new Vector3(-k_OpeningWidth * 0.5f, 0f, 0f));
             var panelWidth = k_OpeningWidth - k_PanelGap;
             var panelHeight = k_OpeningHeight - k_PanelGap;
-            PlaceholderPrefabUtility.CreatePart("Panel", PrimitiveType.Cube, hinge,
+            EditorAssetUtility.CreatePart("Panel", PrimitiveType.Cube, hinge,
                 new Vector3(panelWidth * 0.5f, panelHeight * 0.5f, 0f),
                 new Vector3(panelWidth, panelHeight, k_PanelThickness), doorWood, keepCollider: true);
             var swing = hinge.gameObject.AddComponent<DoorSwing>();
@@ -110,6 +110,7 @@ namespace LightSouls.EditorTools
 
                 material = new Material(shader) { name = "ScreenFade" };
                 material.SetColor("_BaseColor", Color.black);
+                EditorAssetUtility.EnsureFolder(EditorAssetUtility.MaterialFolder);
                 AssetDatabase.CreateAsset(material, k_FadeMaterialPath);
             }
 
