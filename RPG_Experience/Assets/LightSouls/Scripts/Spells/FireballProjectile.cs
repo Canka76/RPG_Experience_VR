@@ -11,6 +11,11 @@ namespace LightSouls.Spells
         [SerializeField, Min(0.05f)] private float lifetime = 5f;
         [Tooltip("Damage applied to the first IDamageable hit.")]
         [SerializeField, Min(0f)] private float damage = 10f;
+        [Tooltip("Optional layer filter for valid targets. Leave disabled to let the scene decide with colliders.")]
+        [SerializeField] private bool filterTargetLayers;
+        [SerializeField] private LayerMask targetLayers = ~0;
+        [Tooltip("Whether trigger colliders should be considered for impact handling.")]
+        [SerializeField] private bool hitTriggers = true;
         [SerializeField] private Rigidbody projectileBody;
 
         private Vector3 direction;
@@ -50,7 +55,7 @@ namespace LightSouls.Spells
 
         private void OnTriggerEnter(Collider other)
         {
-            if (impacted)
+            if (impacted || !hitTriggers || !IsTargetLayerAllowed(other.gameObject.layer))
                 return;
 
             bool damaged = TryApplyDamage(other);
@@ -60,7 +65,7 @@ namespace LightSouls.Spells
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (impacted)
+            if (impacted || !IsTargetLayerAllowed(collision.gameObject.layer))
                 return;
 
             TryApplyDamage(collision.collider);
@@ -80,6 +85,11 @@ namespace LightSouls.Spells
             }
 
             return false;
+        }
+
+        private bool IsTargetLayerAllowed(int layer)
+        {
+            return !filterTargetLayers || (targetLayers.value & (1 << layer)) != 0;
         }
 
         private void CleanupAfterImpact()
