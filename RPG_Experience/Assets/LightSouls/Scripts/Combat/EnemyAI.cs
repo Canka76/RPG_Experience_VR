@@ -18,7 +18,6 @@ namespace LightSouls.Combat
         }
 
         [Header("References")]
-        [Tooltip("Optional player transform. If empty, PlayerStats is searched at runtime.")]
         [Tooltip("Optional player/root target. If empty, PlayerStats is searched at runtime.")]
         [SerializeField] private Transform playerTarget;
         [Tooltip("Optional component implementing IDamageable, usually Can's PlayerStats.")]
