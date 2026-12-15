@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace LightSouls.Spells;
+
+/// <summary>
+/// Collects wand-tip positions only while the assigned cast trigger is held.
+/// Connect the gesture recognizer to GestureCompleted and the spell visuals to
+/// GesturePointSampled. The action and point transform are assigned in the Inspector.
+/// </summary>
+public sealed class SpellGestureInput : MonoBehaviour
+{
+    [SerializeField] private InputActionReference castGestureAction;
+    [SerializeField] private Transform samplePoint;
+    [SerializeField, Min(0.005f)] private float sampleInterval = 0.02f;
+    [SerializeField, Min(0f)] private float minimumSampleDistance = 0.01f;
+
+    private readonly List<Vector3> points = new List<Vector3>();
+    private bool recording;
+    private bool enabledActionHere;
+    private float nextSampleTime;
+
+    /// <summary>Receives the sampled world positions when the trigger is released.</summary>
+    public event Action<Vector3[]> GestureCompleted;
+
+    /// <summary>Receives each accepted sample, useful for drawing a rune trail.</summary>
+    public event Action<Vector3> GesturePointSampled;
+
+    private void OnEnable()
+    {
+        if (castGestureAction == null || castGestureAction.action == null)
+            return;
+
+        if (!castGestureAction.action.enabled)
+        {
+            castGestureAction.action.Enable();
+            enabledActionHere = true;
+        }
+    }
+
+    private void OnDisable()
+    {
+        CancelGesture();
+
+        if (enabledActionHere && castGestureAction != null && castGestureAction.action != null)
+            castGestureAction.action.Disable();
+
+        enabledActionHere = false;
+    }
+
+    private void Update()
+    {
+        if (castGestureAction == null || castGestureAction.action == null || samplePoint == null)
+            return;
+
+        if (castGestureAction.action.IsPressed())
+        {
+            if (!recording)
+                BeginGesture();
+
+            if (Time.unscaledTime >= nextSampleTime)
+                TrySamplePoint();
+
+            return;
+        }
+
+        if (recording)
+            CompleteGesture();
+    }
+
+    /// <summary>Stops and discards the current gesture.</summary>
+    public void CancelGesture()
+    {
+        recording = false;
+        points.Clear();
+    }
+
+    private void BeginGesture()
+    {
+        points.Clear();
+        recording = true;
+        nextSampleTime = 0f;
+        TrySamplePoint();
+    }
+
+    private void TrySamplePoint()
+    {
+        Vector3 position = samplePoint.position;
+        if (points.Count == 0 ||
+            Vector3.Distance(points[points.Count - 1], position) >= minimumSampleDistance)
+        {
+            points.Add(position);
+            GesturePointSampled?.Invoke(position);
+        }
+
+        nextSampleTime = Time.unscaledTime + sampleInterval;
+    }
+
+    private void CompleteGesture()
+    {
+        TrySamplePoint();
+        recording = false;
+
+        if (points.Count >= 2)
+            GestureCompleted?.Invoke(points.ToArray());
+
+        points.Clear();
+    }
+}
