@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51b15d7eef7f88a4a8abef8217f2524a, type: 3}
+  m_Name: Quest_FirstTrial
+  m_EditorClassIdentifier: 
+  m_Title: "\u0130lk S\u0131nav"
+  m_Description: "Zindana inmeden \xF6nce at\xF6lyedeki haz\u0131rl\u0131\u011F\u0131n\u0131
+    tamamla. Asan\u0131 ku\u015Fan, g\xFCc\xFCn\xFC topla ve karanl\u0131\u011Fa
+    \u0131\u015F\u0131k ta\u015F\u0131."
+  m_Objectives:
+  - "Asay\u0131 al"
+  - "Can iksirini i\xE7"
+  - Zindana gir
