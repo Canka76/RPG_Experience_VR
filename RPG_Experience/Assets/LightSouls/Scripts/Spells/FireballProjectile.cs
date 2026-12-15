@@ -1,0 +1,91 @@
+using UnityEngine;
+
+namespace LightSouls.Spells
+{
+    /// <summary>Moves a simple fireball and applies one hit of damage on impact.</summary>
+    public sealed class FireballProjectile : MonoBehaviour
+    {
+        [Tooltip("Projectile travel speed in metres per second.")]
+        [SerializeField, Min(0f)] private float speed = 12f;
+        [Tooltip("Projectile lifetime before automatic cleanup.")]
+        [SerializeField, Min(0.05f)] private float lifetime = 5f;
+        [Tooltip("Damage applied to the first IDamageable hit.")]
+        [SerializeField, Min(0f)] private float damage = 10f;
+        [SerializeField] private Rigidbody projectileBody;
+
+        private Vector3 direction;
+        private bool launched;
+        private bool impacted;
+
+        public Vector3 Direction => direction;
+
+        private void Awake()
+        {
+            if (projectileBody == null)
+                projectileBody = GetComponent<Rigidbody>();
+        }
+
+        public void Launch(Vector3 launchDirection)
+        {
+            direction = launchDirection.sqrMagnitude > Mathf.Epsilon
+                ? launchDirection.normalized
+                : transform.forward;
+            launched = direction.sqrMagnitude > Mathf.Epsilon;
+            if (!launched)
+                return;
+
+            if (projectileBody != null)
+                projectileBody.linearVelocity = direction * speed;
+            else
+                transform.forward = direction;
+
+            Destroy(gameObject, lifetime);
+        }
+
+        private void Update()
+        {
+            if (launched && projectileBody == null)
+                transform.position += direction * speed * Time.deltaTime;
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (impacted)
+                return;
+
+            bool damaged = TryApplyDamage(other);
+            if (damaged || !other.isTrigger)
+                CleanupAfterImpact();
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (impacted)
+                return;
+
+            TryApplyDamage(collision.collider);
+            CleanupAfterImpact();
+        }
+
+        private bool TryApplyDamage(Collider other)
+        {
+            foreach (MonoBehaviour component in other.GetComponentsInParent<MonoBehaviour>())
+            {
+                LightSouls.Player.IDamageable damageable = component as LightSouls.Player.IDamageable;
+                if (damageable == null || damageable.IsDead)
+                    continue;
+
+                damageable.TakeDamage(damage);
+                return true;
+            }
+
+            return false;
+        }
+
+        private void CleanupAfterImpact()
+        {
+            impacted = true;
+            Destroy(gameObject);
+        }
+    }
+}
