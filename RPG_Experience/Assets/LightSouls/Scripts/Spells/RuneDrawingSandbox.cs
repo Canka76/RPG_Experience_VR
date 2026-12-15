@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace LightSouls.Spells;
+namespace LightSouls.Spells
+{
 
 /// <summary>A desktop-only drawing surface for trying the same recognizer used by the wand.</summary>
 public sealed class RuneDrawingSandbox : MonoBehaviour
@@ -22,6 +23,8 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
     private Texture2D smokeTexture;
     private Vector2 smokeOrigin;
     private float smokeStart = float.NegativeInfinity;
+    [Tooltip("Logs each submitted, ignored, or cancelled desktop stroke with score, reason, point count, and attempt state.")]
+    [SerializeField] private bool logDebugDetails = true;
 
     private void Awake()
     {
@@ -79,7 +82,7 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
         if (!drawing) return;
         if (!DrawingArea.Contains(point) || captureScreenSize != new Vector2(Screen.width, Screen.height))
         {
-            Cancel();
+            Cancel("drawing left the area or the window size changed");
             return;
         }
 
@@ -88,7 +91,7 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
             stroke.Add(local);
         if (stroke.Count >= 4096)
         {
-            Cancel();
+            Cancel("stroke exceeded the point limit");
             return;
         }
         if (mouse.leftButton.wasReleasedThisFrame)
@@ -97,14 +100,15 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
 
     private void OnApplicationFocus(bool focused)
     {
-        if (!focused && drawing) Cancel();
+        if (!focused && drawing) Cancel("application focus was lost");
     }
 
-    private void Cancel()
+    private void Cancel(string reason)
     {
         drawing = false;
         hasResult = false;
         message = "Çizim kesildi. Alanın içinde yeniden çiz.";
+        LogDebug($"stroke cancelled: reason={reason}; attempts unchanged={recognizer.Attempts.ConsecutiveMistakes}/{RuneAttempts.Limit}");
     }
 
     private void Clear()
@@ -130,10 +134,13 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
         // A stationary click is not a gesture, just like a trigger tap on the wand.
         if (stroke.Count < 2)
         {
+            LogDebug($"stroke ignored: points={stroke.Count}; stationary clicks do not count as attempts");
             Clear();
             return;
         }
+        int submittedPointCount = stroke.Count;
         accepted = recognizer.Submit2D(stroke, out score, out var reason);
+        LogDebug($"stroke evaluated: accepted={accepted}; score={score:P1}; threshold={recognizer.RequiredSimilarity:P1}; reason={reason}; points={submittedPointCount}; attempts={recognizer.Attempts.ConsecutiveMistakes}/{RuneAttempts.Limit}; questReset={questRestarted}");
         if (questRestarted) return;
         hasResult = true;
         hasScore = accepted || reason == UnistrokeRuneRecognizer.Rejection.ShapeMismatch;
@@ -276,6 +283,12 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
         finally { GUI.matrix = previous; }
     }
 
+    private void LogDebug(string message)
+    {
+        if (logDebugDetails)
+            Debug.Log($"[RuneSandbox] {message}", this);
+    }
+
     private static Matrix4x4 BuildLineMatrix(Matrix4x4 canvasMatrix, Vector2 start, Vector2 end)
     {
         // Rotate in canvas-local coordinates, then apply the canvas scale and offset.
@@ -284,4 +297,5 @@ public sealed class RuneDrawingSandbox : MonoBehaviour
         return canvasMatrix * Matrix4x4.TRS(new Vector3(start.x, start.y, 0),
             Quaternion.Euler(0, 0, angle), Vector3.one);
     }
+}
 }

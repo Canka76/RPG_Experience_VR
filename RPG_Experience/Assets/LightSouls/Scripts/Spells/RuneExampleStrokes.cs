@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LightSouls.Spells;
+namespace LightSouls.Spells
+{
 
 /// <summary>Provides deterministic rune fixtures for the sandbox and editor validation.</summary>
 public static class RuneExampleStrokes
@@ -32,4 +33,5 @@ public static class RuneExampleStrokes
         points.Add(points[0]);
         return points;
     }
+}
 }

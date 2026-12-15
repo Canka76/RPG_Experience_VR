@@ -17,8 +17,25 @@ public sealed class RuneAttempts
     [Tooltip("Connect the quest scroll's reset action here. Fires once per three consecutive mistakes.")]
     [SerializeField] private UnityEvent onQuestReset = new UnityEvent();
 
-    public UnityEvent OnMistake => onMistake;
-    public UnityEvent OnQuestReset => onQuestReset;
+    public UnityEvent OnMistake
+    {
+        get
+        {
+            if (onMistake == null)
+                onMistake = new UnityEvent();
+            return onMistake;
+        }
+    }
+
+    public UnityEvent OnQuestReset
+    {
+        get
+        {
+            if (onQuestReset == null)
+                onQuestReset = new UnityEvent();
+            return onQuestReset;
+        }
+    }
     public int ConsecutiveMistakes { get; private set; }
 
     public void Clear() => ConsecutiveMistakes = 0;
@@ -42,8 +59,8 @@ public sealed class RuneAttempts
             wandSmoke.Play();
         }
 
-        onMistake.Invoke();
-        if (restart) onQuestReset.Invoke();
+        OnMistake.Invoke();
+        if (restart) OnQuestReset.Invoke();
     }
 }
 }

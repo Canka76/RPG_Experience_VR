@@ -6,7 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using LightSouls.Spells;
 
-namespace LightSouls.EditorTools;
+namespace LightSouls.EditorTools
+{
 
 public static class RuneSandboxTools
 {
@@ -146,4 +147,5 @@ public static class RuneSandboxTools
         Debug.Log($"RUNE_CHECK {name}: accepted={actual}, score={score:F3}");
         if (actual != expected) throw new Exception($"Recognition check failed: {name}. Expected {expected}, got {actual} ({score:F3}).");
     }
+}
 }

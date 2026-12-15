@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace LightSouls.Spells;
+namespace LightSouls.Spells
+{
 
 /// <summary>
 /// Collects wand-tip positions only while the assigned cast trigger is held.
@@ -12,7 +13,9 @@ namespace LightSouls.Spells;
 /// </summary>
 public sealed class SpellGestureInput : MonoBehaviour
 {
+    [Tooltip("Assign the right-controller cast/trigger action from the XR input actions asset.")]
     [SerializeField] private InputActionReference castGestureAction;
+    [Tooltip("Assign the Transform at the tip of the wand; its world position is sampled while the trigger is held.")]
     [SerializeField] private Transform samplePoint;
     [SerializeField, Min(0.005f)] private float sampleInterval = 0.02f;
     [SerializeField, Min(0f)] private float minimumSampleDistance = 0.01f;
@@ -21,6 +24,8 @@ public sealed class SpellGestureInput : MonoBehaviour
     private bool recording;
     private bool enabledActionHere;
     private float nextSampleTime;
+
+    public bool IsConfigured => castGestureAction != null && castGestureAction.action != null && samplePoint != null;
 
     /// <summary>Receives the sampled world positions when the trigger is released.</summary>
     public event Action<Vector3[]> GestureCompleted;
@@ -52,8 +57,12 @@ public sealed class SpellGestureInput : MonoBehaviour
 
     private void Update()
     {
-        if (castGestureAction == null || castGestureAction.action == null || samplePoint == null)
+        if (!IsConfigured)
+        {
+            if (recording)
+                CancelGesture();
             return;
+        }
 
         if (castGestureAction.action.IsPressed())
         {
@@ -108,4 +117,5 @@ public sealed class SpellGestureInput : MonoBehaviour
 
         points.Clear();
     }
+}
 }

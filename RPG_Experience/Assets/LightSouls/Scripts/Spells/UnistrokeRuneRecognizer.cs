@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LightSouls.Spells;
+namespace LightSouls.Spells
+{
 
 /// <summary>
 /// Recognizes a single closed, inverted-triangle stroke. The stroke is projected
@@ -17,11 +18,15 @@ public sealed class UnistrokeRuneRecognizer : MonoBehaviour
 
     public enum Rejection { None, TooShort, OpenStroke, ShapeMismatch }
     public float RequiredSimilarity => requiredSimilarity;
+    public bool IsConfigured => gestureInput != null;
 
+    [Tooltip("SpellGestureInput that receives the right-controller wand gesture.")]
     [SerializeField] private SpellGestureInput gestureInput;
     [Tooltip("Assign the XR camera or another stable drawing plane so upright and inverted runes stay distinct.")]
     [SerializeField] private Transform projectionFrame;
+    [Tooltip("Minimum normalized similarity required to accept the inverted-triangle rune. Tune from desktop test results.")]
     [SerializeField, Range(0f, 1f)] private float requiredSimilarity = 0.8f;
+    [Tooltip("Maximum endpoint gap as a fraction of the stroke length before the stroke is considered open.")]
     [SerializeField, Range(0.05f, 0.5f)] private float maximumClosureRatio = 0.3f;
     [SerializeField] private RuneAttempts attempts = new RuneAttempts();
     public RuneAttempts Attempts => attempts;
@@ -33,6 +38,12 @@ public sealed class UnistrokeRuneRecognizer : MonoBehaviour
 
     /// <summary>Invoked when a completed stroke does not pass the similarity threshold.</summary>
     public event Action<float> RuneRejected;
+
+    private void Awake()
+    {
+        if (attempts == null)
+            attempts = new RuneAttempts();
+    }
 
     private void OnEnable()
     {
@@ -375,4 +386,5 @@ public sealed class UnistrokeRuneRecognizer : MonoBehaviour
 
         return bestError;
     }
+}
 }
