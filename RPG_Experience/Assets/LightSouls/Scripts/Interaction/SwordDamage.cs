@@ -17,6 +17,8 @@ namespace LightSouls.Interaction
 
         [Header("Damage tuning")]
         [SerializeField, Min(0.01f)] private float minimumSwingSpeed = 1.5f;
+        [Tooltip("Fraction of the minimum speed below which the current swing is considered finished.")]
+        [SerializeField, Range(0.1f, 1f)] private float swingResetSpeedRatio = 0.5f;
         [SerializeField, Min(0f)] private float damage = 10f;
         [Tooltip("Optional layer filter for valid damageable targets.")]
         [SerializeField] private bool filterTargetLayers;
@@ -46,7 +48,7 @@ namespace LightSouls.Interaction
             previousSamplePosition = samplePosition;
             hasPreviousSample = true;
 
-            if (swingActive && GetSwingSpeed() < minimumSwingSpeed)
+            if (swingActive && GetSwingSpeed() < minimumSwingSpeed * swingResetSpeedRatio)
             {
                 swingActive = false;
                 damagedTargets.Clear();

@@ -17,15 +17,24 @@ public sealed class SpellGestureInput : MonoBehaviour
     [SerializeField] private InputActionReference castGestureAction;
     [Tooltip("Assign the Transform at the tip of the wand; its world position is sampled while the trigger is held.")]
     [SerializeField] private Transform samplePoint;
+    [Tooltip("Seconds between wand-tip samples while the trigger is held.")]
     [SerializeField, Min(0.005f)] private float sampleInterval = 0.02f;
+    [Tooltip("Minimum world-space movement required before another point is stored.")]
     [SerializeField, Min(0f)] private float minimumSampleDistance = 0.01f;
+    [Tooltip("Maximum points kept for one gesture; prevents unbounded list growth while holding the trigger.")]
+    [SerializeField, Min(8)] private int maximumSampleCount = 2048;
 
-    private readonly List<Vector3> points = new List<Vector3>();
+    private readonly List<Vector3> points = new List<Vector3>(256);
     private bool recording;
     private bool enabledActionHere;
     private float nextSampleTime;
 
     public bool IsConfigured => castGestureAction != null && castGestureAction.action != null && samplePoint != null;
+
+    private void Awake()
+    {
+        maximumSampleCount = Mathf.Max(8, maximumSampleCount);
+    }
 
     /// <summary>Receives the sampled world positions when the trigger is released.</summary>
     public event Action<Vector3[]> GestureCompleted;
@@ -96,6 +105,12 @@ public sealed class SpellGestureInput : MonoBehaviour
 
     private void TrySamplePoint()
     {
+        if (points.Count >= maximumSampleCount)
+        {
+            CancelGesture();
+            return;
+        }
+
         Vector3 position = samplePoint.position;
         if (points.Count == 0 ||
             Vector3.Distance(points[points.Count - 1], position) >= minimumSampleDistance)
