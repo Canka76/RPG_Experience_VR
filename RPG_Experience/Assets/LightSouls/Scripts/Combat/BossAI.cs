@@ -12,11 +12,21 @@ namespace LightSouls.Combat
         private enum AttackType { Melee, Ranged }
 
         [Header("References")]
+        [Tooltip("Optional player/root target. If empty, PlayerStats is searched at runtime.")]
         [SerializeField] private Transform playerTarget;
         [SerializeField] private MonoBehaviour playerDamageableComponent;
+        [Tooltip("Optional agent; it can live on this object or a child.")]
         [SerializeField] private NavMeshAgent agent;
+        [Tooltip("Child transform used as the ranged projectile spawn point and aim origin.")]
         [SerializeField] private Transform projectileSpawnPoint;
+        [Tooltip("Ranged projectile prefab carrying BossProjectile.")]
         [SerializeField] private BossProjectile rangedProjectilePrefab;
+        [Tooltip("Optional visual Animator. Missing animators or parameters are ignored safely.")]
+        [SerializeField] private Animator animator;
+        [SerializeField] private string movingBool = "IsMoving";
+        [SerializeField] private string meleeAttackTrigger = "MeleeAttack";
+        [SerializeField] private string rangedAttackTrigger = "RangedAttack";
+        [SerializeField] private string deathTrigger = "Die";
 
         [Header("Health and phases")]
         [SerializeField, Min(0.01f)] private float maxHealth = 200f;
@@ -50,6 +60,14 @@ namespace LightSouls.Combat
         private Coroutine attackRoutine;
         private BossPhase phase;
         private bool isDead;
+        private int movingBoolHash;
+        private int meleeAttackTriggerHash;
+        private int rangedAttackTriggerHash;
+        private int deathTriggerHash;
+        private bool hasMovingBool;
+        private bool hasMeleeAttackTrigger;
+        private bool hasRangedAttackTrigger;
+        private bool hasDeathTrigger;
 
         public BossPhase Phase => phase;
         public bool IsDead => isDead;
@@ -62,6 +80,8 @@ namespace LightSouls.Combat
         {
             if (agent == null)
                 agent = GetComponentInChildren<NavMeshAgent>();
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>();
             if (onTelegraph == null) onTelegraph = new UnityEvent();
             if (onMeleeAttack == null) onMeleeAttack = new UnityEvent();
             if (onRangedAttack == null) onRangedAttack = new UnityEvent();
@@ -70,6 +90,7 @@ namespace LightSouls.Combat
 
             currentHealth = maxHealth;
             phase = BossPhase.PhaseOne;
+            CacheAnimatorParameters();
         }
 
         private void Update()
@@ -139,12 +160,14 @@ namespace LightSouls.Combat
             float distance = Vector3.Distance(transform.position, target.position);
             if (attack == AttackType.Melee && distance <= meleeRange)
             {
+                TriggerAnimation(meleeAttackTriggerHash, hasMeleeAttackTrigger);
                 damageable.TakeDamage(meleeDamage);
                 onMeleeAttack.Invoke();
                 nextAttackTime = Time.time + GetCooldown(meleeCooldown);
             }
             else if (attack == AttackType.Ranged && distance <= rangedRange)
             {
+                TriggerAnimation(rangedAttackTriggerHash, hasRangedAttackTrigger);
                 LaunchRangedProjectile(target.position);
                 onRangedAttack.Invoke();
                 nextAttackTime = Time.time + GetCooldown(rangedCooldown);
@@ -222,15 +245,17 @@ namespace LightSouls.Combat
 
             agent.isStopped = false;
             agent.SetDestination(targetPosition);
+            SetMovingAnimation(true);
         }
 
         private void StopMoving()
         {
-            if (agent == null || !agent.isOnNavMesh)
-                return;
-
-            agent.isStopped = true;
-            agent.ResetPath();
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+            SetMovingAnimation(false);
         }
 
         private void FaceTarget(Vector3 targetPosition)
@@ -252,9 +277,48 @@ namespace LightSouls.Combat
                 StopCoroutine(attackRoutine);
             attackRoutine = null;
             StopMoving();
+            TriggerAnimation(deathTriggerHash, hasDeathTrigger);
             onDied.Invoke();
             if (destroyOnDeath)
                 Destroy(gameObject);
+        }
+
+        private void CacheAnimatorParameters()
+        {
+            if (animator == null)
+                return;
+
+            movingBoolHash = string.IsNullOrEmpty(movingBool) ? 0 : Animator.StringToHash(movingBool);
+            meleeAttackTriggerHash = string.IsNullOrEmpty(meleeAttackTrigger) ? 0 : Animator.StringToHash(meleeAttackTrigger);
+            rangedAttackTriggerHash = string.IsNullOrEmpty(rangedAttackTrigger) ? 0 : Animator.StringToHash(rangedAttackTrigger);
+            deathTriggerHash = string.IsNullOrEmpty(deathTrigger) ? 0 : Animator.StringToHash(deathTrigger);
+            hasMovingBool = HasAnimatorParameter(movingBoolHash, AnimatorControllerParameterType.Bool);
+            hasMeleeAttackTrigger = HasAnimatorParameter(meleeAttackTriggerHash, AnimatorControllerParameterType.Trigger);
+            hasRangedAttackTrigger = HasAnimatorParameter(rangedAttackTriggerHash, AnimatorControllerParameterType.Trigger);
+            hasDeathTrigger = HasAnimatorParameter(deathTriggerHash, AnimatorControllerParameterType.Trigger);
+        }
+
+        private bool HasAnimatorParameter(int hash, AnimatorControllerParameterType type)
+        {
+            if (animator == null || hash == 0)
+                return false;
+
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+                if (parameter.nameHash == hash && parameter.type == type)
+                    return true;
+            return false;
+        }
+
+        private void SetMovingAnimation(bool moving)
+        {
+            if (animator != null && hasMovingBool)
+                animator.SetBool(movingBoolHash, moving);
+        }
+
+        private void TriggerAnimation(int hash, bool available)
+        {
+            if (animator != null && available)
+                animator.SetTrigger(hash);
         }
     }
 }

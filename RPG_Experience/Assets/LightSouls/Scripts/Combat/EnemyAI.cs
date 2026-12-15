@@ -19,10 +19,17 @@ namespace LightSouls.Combat
 
         [Header("References")]
         [Tooltip("Optional player transform. If empty, PlayerStats is searched at runtime.")]
+        [Tooltip("Optional player/root target. If empty, PlayerStats is searched at runtime.")]
         [SerializeField] private Transform playerTarget;
         [Tooltip("Optional component implementing IDamageable, usually Can's PlayerStats.")]
         [SerializeField] private MonoBehaviour playerDamageableComponent;
+        [Tooltip("Optional agent; it can live on this object or a child.")]
         [SerializeField] private NavMeshAgent agent;
+        [Tooltip("Optional visual Animator. Missing animators or parameters are ignored safely.")]
+        [SerializeField] private Animator animator;
+        [SerializeField] private string movingBool = "IsMoving";
+        [SerializeField] private string attackTrigger = "Attack";
+        [SerializeField] private string deathTrigger = "Die";
 
         [Header("Detection and attack")]
         [SerializeField, Min(0f)] private float detectionRange = 8f;
@@ -39,6 +46,12 @@ namespace LightSouls.Combat
         private float currentHealth;
         private float nextAttackTime;
         private bool isDead;
+        private int movingBoolHash;
+        private int attackTriggerHash;
+        private int deathTriggerHash;
+        private bool hasMovingBool;
+        private bool hasAttackTrigger;
+        private bool hasDeathTrigger;
 
         public EnemyState State { get; private set; }
         public bool IsDead => isDead;
@@ -51,6 +64,8 @@ namespace LightSouls.Combat
         {
             if (agent == null)
                 agent = GetComponentInChildren<NavMeshAgent>();
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>();
 
             if (onAttack == null)
                 onAttack = new UnityEvent();
@@ -59,6 +74,7 @@ namespace LightSouls.Combat
 
             currentHealth = maxHealth;
             State = EnemyState.Idle;
+            CacheAnimatorParameters();
         }
 
         private void Update()
@@ -95,6 +111,7 @@ namespace LightSouls.Combat
             }
 
             State = EnemyState.Attacking;
+            TriggerAnimation(attackTriggerHash, hasAttackTrigger);
             damageable.TakeDamage(attackDamage);
             onAttack.Invoke();
             nextAttackTime = Time.time + attackCooldown;
@@ -120,6 +137,7 @@ namespace LightSouls.Combat
             currentHealth = maxHealth;
             nextAttackTime = 0f;
             State = EnemyState.Idle;
+            SetMovingAnimation(false);
             if (agent != null)
                 agent.isStopped = false;
         }
@@ -162,15 +180,17 @@ namespace LightSouls.Combat
 
             agent.isStopped = false;
             agent.SetDestination(targetPosition);
+            SetMovingAnimation(true);
         }
 
         private void StopMoving()
         {
-            if (agent == null || !agent.isOnNavMesh)
-                return;
-
-            agent.isStopped = true;
-            agent.ResetPath();
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+            SetMovingAnimation(false);
         }
 
         private void FaceTarget(Vector3 targetPosition)
@@ -195,9 +215,46 @@ namespace LightSouls.Combat
             isDead = true;
             State = EnemyState.Dead;
             StopMoving();
+            TriggerAnimation(deathTriggerHash, hasDeathTrigger);
             onDied.Invoke();
             if (destroyOnDeath)
                 Destroy(gameObject);
+        }
+
+        private void CacheAnimatorParameters()
+        {
+            if (animator == null)
+                return;
+
+            movingBoolHash = string.IsNullOrEmpty(movingBool) ? 0 : Animator.StringToHash(movingBool);
+            attackTriggerHash = string.IsNullOrEmpty(attackTrigger) ? 0 : Animator.StringToHash(attackTrigger);
+            deathTriggerHash = string.IsNullOrEmpty(deathTrigger) ? 0 : Animator.StringToHash(deathTrigger);
+            hasMovingBool = HasAnimatorParameter(movingBoolHash, AnimatorControllerParameterType.Bool);
+            hasAttackTrigger = HasAnimatorParameter(attackTriggerHash, AnimatorControllerParameterType.Trigger);
+            hasDeathTrigger = HasAnimatorParameter(deathTriggerHash, AnimatorControllerParameterType.Trigger);
+        }
+
+        private bool HasAnimatorParameter(int hash, AnimatorControllerParameterType type)
+        {
+            if (animator == null || hash == 0)
+                return false;
+
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+                if (parameter.nameHash == hash && parameter.type == type)
+                    return true;
+            return false;
+        }
+
+        private void SetMovingAnimation(bool moving)
+        {
+            if (animator != null && hasMovingBool)
+                animator.SetBool(movingBoolHash, moving);
+        }
+
+        private void TriggerAnimation(int hash, bool available)
+        {
+            if (animator != null && available)
+                animator.SetTrigger(hash);
         }
     }
 }
