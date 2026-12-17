@@ -3,6 +3,7 @@
     "rootNamespace": "LightSouls.Tests",
     "references": [
         "LightSouls.Runtime",
+        "UnityEngine.UI",
         "Unity.XR.Interaction.Toolkit",
         "Unity.XR.CoreUtils",
         "Unity.InputSystem",
