@@ -427,6 +427,16 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+--- !u!4 &441087507 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1767192434, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+  m_PrefabInstance: {fileID: 441087506}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &441087508 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1670256625, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+  m_PrefabInstance: {fileID: 441087506}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &756192406
 GameObject:
   m_ObjectHideFlags: 0
@@ -745,8 +755,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5d62ce01c368a14bb4f9dbff7d5a69c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gestureInput: {fileID: 0}
-  projectionFrame: {fileID: 0}
+  gestureInput: {fileID: 1755666699}
+  projectionFrame: {fileID: 441087507}
   requiredSimilarity: 0.8
   maximumClosureRatio: 0.3
   attempts:
@@ -769,8 +779,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbf844d25da3fad41a8c8bc2c3172387, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  castGestureAction: {fileID: 0}
-  samplePoint: {fileID: 0}
+  castGestureAction: {fileID: 7904272356298805229, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+  samplePoint: {fileID: 441087508}
   sampleInterval: 0.02
   minimumSampleDistance: 0.01
   maximumSampleCount: 2048
