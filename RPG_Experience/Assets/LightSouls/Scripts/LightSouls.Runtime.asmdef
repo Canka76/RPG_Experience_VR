@@ -3,6 +3,7 @@
     "rootNamespace": "LightSouls",
     "references": [
         "Unity.XR.Interaction.Toolkit",
+        "Unity.XR.Interaction.Toolkit.Samples.StarterAssets",
         "Unity.XR.CoreUtils",
         "Unity.InputSystem",
         "UnityEngine.UI",

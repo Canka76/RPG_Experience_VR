@@ -63,3 +63,17 @@ RPG_Experience/Assets/_Project/**/*.[mM][oO][vV] filter=lfs diff=lfs merge=lfs -
 RPG_Experience/Assets/_Project/**/*.[tT][tT][fF] filter=lfs diff=lfs merge=lfs -text
 RPG_Experience/Assets/_Project/**/*.[oO][tT][fF] filter=lfs diff=lfs merge=lfs -text
 RPG_Experience/Assets/_Project/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Scene art packs outside ThirdParty/_Project (folder names contain spaces/non-ASCII, so ? and * stand in).
+RPG_Experience/Assets/Sahne?Dosyalar*/**/*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Sahne?Dosyalar*/**/*.[pP][nN][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Sahne?Dosyalar*/**/*.[jJ][pP][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Sahne?Dosyalar*/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Sahne?Dosyalar*/**/*.[bB][iI][nN] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Sahne?Dosyalar*/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[pP][nN][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[jJ][pP][gG] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[bB][iI][nN] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
