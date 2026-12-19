@@ -2,7 +2,11 @@ using UnityEngine;
 
 namespace LightSouls.Combat
 {
-    /// <summary>Simple ranged boss projectile with one-hit IDamageable impact handling.</summary>
+    /// <summary>
+    /// Simple ranged boss projectile with one-hit IDamageable impact handling. It passes through
+    /// its launcher and other enemies (see <see cref="ProjectileHitFilter"/>), so minions and the
+    /// boss never hit each other.
+    /// </summary>
     public sealed class BossProjectile : MonoBehaviour
     {
         [SerializeField, Min(0f)] private float speed = 10f;
@@ -12,6 +16,7 @@ namespace LightSouls.Combat
         [SerializeField] private bool hitTriggers = true;
 
         private Vector3 direction;
+        private Transform launcher;
         private bool launched;
         private bool impacted;
 
@@ -23,6 +28,13 @@ namespace LightSouls.Combat
 
         public void Launch(Vector3 launchDirection, float speedOverride, float damageOverride)
         {
+            Launch(launchDirection, speedOverride, damageOverride, null);
+        }
+
+        /// <summary>Launches the projectile; <paramref name="launchedBy"/> is never hit by it.</summary>
+        public void Launch(Vector3 launchDirection, float speedOverride, float damageOverride, Transform launchedBy)
+        {
+            launcher = launchedBy;
             direction = launchDirection.sqrMagnitude > Mathf.Epsilon
                 ? launchDirection.normalized
                 : transform.forward;
@@ -51,7 +63,7 @@ namespace LightSouls.Combat
 
         private void OnTriggerEnter(Collider other)
         {
-            if (impacted || !hitTriggers)
+            if (impacted || !hitTriggers || ProjectileHitFilter.ShouldIgnore(other, launcher))
                 return;
 
             TryHit(other);
@@ -59,7 +71,7 @@ namespace LightSouls.Combat
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (impacted)
+            if (impacted || ProjectileHitFilter.ShouldIgnore(collision.collider, launcher))
                 return;
 
             TryHit(collision.collider);

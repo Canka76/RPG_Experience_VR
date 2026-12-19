@@ -4,7 +4,10 @@ using UnityEngine.Events;
 
 namespace LightSouls.Combat
 {
-    /// <summary>Placeholder enemy state machine with NavMesh movement and IDamageable combat hooks.</summary>
+    /// <summary>
+    /// Placeholder enemy state machine with NavMesh movement and IDamageable combat hooks.
+    /// An optional <see cref="IEnemyAttack"/> on the same object replaces the direct melee hit.
+    /// </summary>
     public sealed class EnemyAI : MonoBehaviour, LightSouls.Player.IDamageable
     {
         public enum EnemyState
@@ -42,6 +45,7 @@ namespace LightSouls.Combat
         [SerializeField] private UnityEvent onAttack = new UnityEvent();
         [SerializeField] private UnityEvent onDied = new UnityEvent();
 
+        private IEnemyAttack attackBehaviour;
         private float currentHealth;
         private float nextAttackTime;
         private bool isDead;
@@ -65,6 +69,7 @@ namespace LightSouls.Combat
                 agent = GetComponentInChildren<NavMeshAgent>();
             if (animator == null)
                 animator = GetComponentInChildren<Animator>();
+            attackBehaviour = GetComponent<IEnemyAttack>();
 
             if (onAttack == null)
                 onAttack = new UnityEvent();
@@ -111,7 +116,10 @@ namespace LightSouls.Combat
 
             State = EnemyState.Attacking;
             TriggerAnimation(attackTriggerHash, hasAttackTrigger);
-            damageable.TakeDamage(attackDamage);
+            if (attackBehaviour != null)
+                attackBehaviour.PerformAttack(target, damageable);
+            else
+                damageable.TakeDamage(attackDamage);
             onAttack.Invoke();
             nextAttackTime = Time.time + attackCooldown;
             State = EnemyState.AttackCooldown;

@@ -83,7 +83,9 @@ namespace LightSouls.Interaction
             foreach (MonoBehaviour component in other.GetComponentsInParent<MonoBehaviour>())
             {
                 LightSouls.Player.IDamageable damageable = component as LightSouls.Player.IDamageable;
-                if (damageable == null || damageable.IsDead || damagedTargets.Contains(damageable))
+                // The wielder's own rig (PlayerStats) is never a target, e.g. when a swing grazes the body.
+                if (damageable == null || damageable is LightSouls.Player.PlayerStats
+                    || damageable.IsDead || damagedTargets.Contains(damageable))
                     continue;
 
                 damageable.TakeDamage(damage);
