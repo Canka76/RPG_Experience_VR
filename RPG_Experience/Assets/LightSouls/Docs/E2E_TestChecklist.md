@@ -98,3 +98,9 @@ Mark each row `PASS` or `FAIL` (or `N/A` if blocked by a dependency) and record 
 |---|---|---|---|---|---|
 | 20 | *(Placeholder – Elif)* Trigger enemy aggro and receive an enemy attack. | Enemy AI detects player, plays attack animation/telegraph, and damages player via `IDamageable` (`PlayerStats.TakeDamage`). | | | |
 | 21 | *(Placeholder – Elif)* Perform player weapon/spell attack against an enemy. | Spell/ability consumes mana via `IManaUser.TrySpendMana`, deals damage to enemy `IDamageable`, and updates encounter/quest state on enemy defeat. | | | |
+
+### Standalone wolf wave test
+
+Open `Assets/LightSouls/Scenes/WolfWaveTest.unity` and enter Play Mode with a headset or the XR Interaction Simulator. Grab the training sword and defeat the wolves. Select **Wolf Waves** in the Hierarchy to edit **Wave Counts** (default `1`, `3`, `5`) and **Wave Timeout Seconds** (default `45`). Assign at least as many distinct **Spawn Points** as the largest wave. The next wave starts when the current one is defeated or when its timer expires, whichever comes first. Surviving wolves stay in the arena; the victory message appears only after every wolf is defeated.
+
+`WolfWaveSceneTests` is the targeted Play Mode check for the baked navigation, imported run/attack/death states, player and sword damage, wave gating, and victory. It does not simulate XR controller grip input. The scene is not in Build Settings and uses the imported `Assets/Hatogame_new/BossMonsterPack1` art.
