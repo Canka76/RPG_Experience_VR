@@ -24,6 +24,7 @@ public sealed class UnistrokeRuneRecognizer : MonoBehaviour
     [SerializeField] private SpellGestureInput gestureInput;
     [Tooltip("Assign the XR camera or another stable drawing plane so upright and inverted runes stay distinct.")]
     [SerializeField] private Transform projectionFrame;
+    [SerializeField] private bool useMainCameraFrame;
     [Tooltip("Minimum normalized similarity required to accept the inverted-triangle rune. Tune from desktop test results.")]
     [SerializeField, Range(0f, 1f)] private float requiredSimilarity = 0.8f;
     [Tooltip("Maximum endpoint gap as a fraction of the stroke length before the stroke is considered open.")]
@@ -150,13 +151,16 @@ public sealed class UnistrokeRuneRecognizer : MonoBehaviour
 
     private bool TryProjectGesture(IReadOnlyList<Vector3> worldPoints, out List<Vector2> projected)
     {
-        if (projectionFrame == null)
+        var frame = projectionFrame;
+        if (frame == null && useMainCameraFrame && Camera.main is Camera camera)
+            frame = camera.transform;
+        if (frame == null)
             return TryProjectToBestFitPlane(worldPoints, out projected);
 
         projected = new List<Vector2>(worldPoints.Count);
         for (int i = 0; i < worldPoints.Count; i++)
         {
-            Vector3 localPoint = projectionFrame.InverseTransformPoint(worldPoints[i]);
+            Vector3 localPoint = frame.InverseTransformPoint(worldPoints[i]);
             projected.Add(new Vector2(localPoint.x, localPoint.y));
         }
 

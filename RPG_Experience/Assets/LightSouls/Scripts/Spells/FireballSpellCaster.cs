@@ -13,6 +13,7 @@ namespace LightSouls.Spells
         [SerializeField] private Transform spawnPoint;
         [Tooltip("Optional component implementing IManaUser. Leave empty for placeholder testing without a mana gate.")]
         [SerializeField] private MonoBehaviour manaUserComponent;
+        [SerializeField] private bool usePlayerMana;
         [SerializeField, Min(0f)] private float manaCost = 10f;
 
         private void Awake()
@@ -54,7 +55,12 @@ namespace LightSouls.Spells
 
         private bool TrySpendMana()
         {
-            if (manaCost <= 0f || manaUserComponent == null)
+            if (manaCost <= 0f)
+                return true;
+            if (usePlayerMana)
+                return LightSouls.Player.PlayerStats.Instance != null &&
+                    LightSouls.Player.PlayerStats.Instance.TrySpendMana(manaCost);
+            if (manaUserComponent == null)
                 return true;
 
             LightSouls.Player.IManaUser manaUser = manaUserComponent as LightSouls.Player.IManaUser;

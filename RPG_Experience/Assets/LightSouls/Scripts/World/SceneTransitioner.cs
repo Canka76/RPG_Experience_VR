@@ -20,6 +20,7 @@ namespace LightSouls.World
         string m_SpawnPointId;
         FadeSettings m_Fade;
         PlayerStatsSnapshot? m_Stats;
+        bool m_RestoreFull;
         ScreenFader m_Fader;
 
         /// <summary>True while a transition is running.</summary>
@@ -37,6 +38,12 @@ namespace LightSouls.World
         /// running or the scene cannot be loaded; in that case nothing fades.
         /// </summary>
         public static bool TryStart(string sceneName, string spawnPointId, FadeSettings fade, Object context = null)
+            => TryBegin(sceneName, spawnPointId, fade, false, context);
+
+        public static bool TryRestart(string sceneName, string spawnPointId, FadeSettings fade, Object context = null)
+            => TryBegin(sceneName, spawnPointId, fade, true, context);
+
+        static bool TryBegin(string sceneName, string spawnPointId, FadeSettings fade, bool restoreFull, Object context)
         {
             if (IsRunning)
             {
@@ -59,6 +66,7 @@ namespace LightSouls.World
             runner.m_SceneName = sceneName;
             runner.m_SpawnPointId = spawnPointId;
             runner.m_Fade = fade ?? new FadeSettings();
+            runner.m_RestoreFull = restoreFull;
             s_Current = runner;
             runner.StartCoroutine(runner.Run());
             return true;
@@ -80,7 +88,7 @@ namespace LightSouls.World
                 yield return m_Fader.FadeOut(m_Fade.FadeOutDuration);
             }
 
-            m_Stats = CaptureStats();
+            m_Stats = CaptureStats(m_RestoreFull);
 
             SceneManager.sceneLoaded += OnSceneLoaded;
             var loading = SceneManager.LoadSceneAsync(m_SceneName, LoadSceneMode.Single);
@@ -129,11 +137,14 @@ namespace LightSouls.World
                 yield return m_Fader.FadeIn(m_Fade.FadeInDuration);
         }
 
-        static PlayerStatsSnapshot? CaptureStats()
+        static PlayerStatsSnapshot? CaptureStats(bool refill)
         {
             var stats = PlayerStats.Instance;
             if (stats == null)
                 return null;
+
+            if (refill)
+                return new PlayerStatsSnapshot(stats.MaxHealth, stats.MaxMana, stats.MaxHealth, stats.MaxMana);
 
             return PlayerStatsSnapshot.Capture(stats);
         }
@@ -141,7 +152,11 @@ namespace LightSouls.World
         void RestoreStats(Scene scene)
         {
             if (!m_Stats.HasValue)
+            {
+                if (m_RestoreFull)
+                    FindInScene<PlayerStats>(scene)?.Revive();
                 return;
+            }
 
             var stats = FindInScene<PlayerStats>(scene);
             if (stats == null)

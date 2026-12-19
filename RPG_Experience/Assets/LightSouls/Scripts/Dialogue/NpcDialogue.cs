@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace LightSouls.Dialogue
 {
@@ -14,6 +15,7 @@ namespace LightSouls.Dialogue
         [SerializeField] TMP_Text m_Body;
         [SerializeField] AudioSource m_WordAudio;
         [SerializeField, TextArea] string[] m_Lines = Array.Empty<string>();
+        [SerializeField] UnityEvent m_Completed = new UnityEvent();
 
         int m_LineIndex = -1;
         int m_VisibleWords;
@@ -22,6 +24,14 @@ namespace LightSouls.Dialogue
 
         bool InRange => m_Viewer != null &&
             (m_Viewer.position - transform.position).sqrMagnitude <= k_TalkRangeSquared;
+
+        public UnityEvent Completed => m_Completed;
+
+        public void SetLines(string[] lines)
+        {
+            Close();
+            m_Lines = lines ?? Array.Empty<string>();
+        }
 
         public void Interact()
         {
@@ -48,6 +58,7 @@ namespace LightSouls.Dialogue
             else
             {
                 Close();
+                m_Completed.Invoke();
             }
         }
 

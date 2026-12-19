@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LightSouls.Spells
 {
@@ -17,6 +18,7 @@ public sealed class SpellGestureInput : MonoBehaviour
     [SerializeField] private InputActionReference castGestureAction;
     [Tooltip("Assign the Transform at the tip of the wand; its world position is sampled while the trigger is held.")]
     [SerializeField] private Transform samplePoint;
+    [SerializeField] private XRGrabInteractable requiredGrab;
     [Tooltip("Seconds between wand-tip samples while the trigger is held.")]
     [SerializeField, Min(0.005f)] private float sampleInterval = 0.02f;
     [Tooltip("Minimum world-space movement required before another point is stored.")]
@@ -66,7 +68,7 @@ public sealed class SpellGestureInput : MonoBehaviour
 
     private void Update()
     {
-        if (!IsConfigured)
+        if (!IsConfigured || (requiredGrab != null && !requiredGrab.isSelected))
         {
             if (recording)
                 CancelGesture();

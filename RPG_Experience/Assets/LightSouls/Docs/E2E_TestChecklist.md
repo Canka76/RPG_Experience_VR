@@ -99,6 +99,16 @@ Mark each row `PASS` or `FAIL` (or `N/A` if blocked by a dependency) and record 
 | 20 | *(Placeholder – Elif)* Trigger enemy aggro and receive an enemy attack. | Enemy AI detects player, plays attack animation/telegraph, and damages player via `IDamageable` (`PlayerStats.TakeDamage`). | | | |
 | 21 | *(Placeholder – Elif)* Perform player weapon/spell attack against an enemy. | Spell/ability consumes mana via `IManaUser.TrySpendMana`, deals damage to enemy `IDamageable`, and updates encounter/quest state on enemy defeat. | | | |
 
+### Hub → Wolf Arena → Hub
+
+Open `Assets/LightSouls/Scenes/Hub.unity` for Editor Play Mode; Hub is first in the build scene list. Try grabbing the sword and staff before speaking to the NPC, then walk away mid-conversation and try again. Only dismissing the final line should unlock the rack and open **Kurt Arenası**. Read the optional scroll for the objective.
+
+Take just one weapon and enter the arena. Verify that only that weapon is on the arrival rack. The sword damages wolves on a swing; with the staff held, hold the right trigger, draw a closed inverted triangle, point the staff, and release to cast. Casting spends mana. Let the wolves defeat you once to check that the arena restarts at the entry with the acquired gear and full health/mana.
+
+Defeat all wolves, use **Atölyeye Dön**, and finish the NPC’s follow-up conversation. The reward refills health and mana once; repeat the conversation to confirm it does not reward again. Revisiting the cleared arena should offer the return door without spawning wolves.
+
+For authoring, configure the linked pickup gates and the turn-in event on `HubQuestGiver`, the text on the quest scroll asset, and wave counts/timing on `WaveEncounter`. The tutorial book and boss route are not part of this loop.
+
 ### Standalone wolf wave test
 
 Open `Assets/LightSouls/Scenes/WolfWaveTest.unity` and enter Play Mode with a headset or the XR Interaction Simulator. Grab the training sword and defeat the wolves. Select **Wolf Waves** in the Hierarchy to edit **Wave Counts** (default `1`, `3`, `5`) and **Wave Timeout Seconds** (default `45`). Assign at least as many distinct **Spawn Points** as the largest wave. The next wave starts when the current one is defeated or when its timer expires, whichever comes first. Surviving wolves stay in the arena; the victory message appears only after every wolf is defeated.
