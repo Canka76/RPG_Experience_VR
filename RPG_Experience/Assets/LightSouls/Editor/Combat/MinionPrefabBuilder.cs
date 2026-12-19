@@ -477,7 +477,7 @@ namespace LightSouls.EditorTools
                 surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             }
 
-            surface.BuildNavMesh();
+            NavMeshBaking.BakeAndSave(surface);
             Debug.Log("[Minions] NavMesh baked. Re-bake (NavMeshSurface > Bake) after changing the level.");
         }
     }
