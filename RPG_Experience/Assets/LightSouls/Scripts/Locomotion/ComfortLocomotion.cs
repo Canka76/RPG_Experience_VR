@@ -5,23 +5,43 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 namespace LightSouls.Locomotion
 {
+    /// <summary>How the left thumbstick moves the player.</summary>
+    public enum LocomotionMode
+    {
+        /// <summary>Left stick aims a teleport arc; needs Teleportation Areas/Anchors.</summary>
+        Teleport,
+        /// <summary>Left stick walks continuously in the head's facing direction.</summary>
+        SmoothMove,
+    }
+
     /// <summary>
     /// K1.3 + K1.4 – Applies the LIGHTSOULS comfort locomotion scheme to the XR rig at startup:
     /// <list type="bullet">
-    /// <item>Left thumbstick: teleport (continuous movement providers are turned off).</item>
+    /// <item>Left thumbstick: teleport, or smooth walking when <see cref="m_Mode"/> is <see cref="LocomotionMode.SmoothMove"/>.</item>
     /// <item>Right thumbstick: snap turn by <see cref="m_SnapTurnDegrees"/> (left hand turn input ignored).</item>
-    /// <item>Teleport and snap turn both fade in the tunneling vignette to reduce motion sickness.</item>
+    /// <item>Movement and snap turn fade in the tunneling vignette to reduce motion sickness.</item>
     /// </list>
     /// Which hand's stick starts teleport is decided by the ControllerInputActionManagers;
-    /// the editor menu "LightSouls/Setup/Configure Comfort Locomotion" sets those up.
+    /// the editor menu "LightSouls/Setup/Configure Comfort Locomotion" sets those up, and smooth mode
+    /// switches the left hand's manager to smooth motion at runtime.
     /// Put this on the XR Origin root.
     /// </summary>
     [DisallowMultipleComponent]
     public class ComfortLocomotion : MonoBehaviour
     {
+        const string k_LeftKeyword = "Left";
+
+        [Header("Movement (left stick)")]
+        [SerializeField, Tooltip("Teleport: aim and release to jump (needs Teleportation Areas). Smooth Move: walk with the stick.")]
+        LocomotionMode m_Mode = LocomotionMode.Teleport;
+
+        [SerializeField, Range(0.5f, 6f), Tooltip("Walking speed in metres per second (Smooth Move only).")]
+        float m_MoveSpeed = 2f;
+
         [Header("Snap turn (right stick)")]
         [SerializeField, Range(15f, 90f), Tooltip("Degrees rotated per snap turn.")]
         float m_SnapTurnDegrees = 45f;
@@ -46,9 +66,60 @@ namespace LightSouls.Locomotion
             var teleport = GetComponentInChildren<TeleportationProvider>(true);
 
             ConfigureSnapTurn(snapTurn);
-            ConfigureTeleport(teleport);
-            DisableContinuousLocomotion();
-            RegisterWithVignette(teleport, snapTurn);
+
+            if (m_Mode == LocomotionMode.SmoothMove)
+            {
+                DisableAll<ContinuousTurnProvider>();
+                DisableAll<GrabMoveProvider>();
+                DisableAll<TwoHandedGrabMoveProvider>();
+                var move = ConfigureSmoothMove();
+                RegisterWithVignette(move, 0f, snapTurn);
+            }
+            else
+            {
+                ConfigureTeleport(teleport);
+                DisableContinuousLocomotion();
+                RegisterWithVignette(teleport, m_TeleportDelay, snapTurn);
+            }
+        }
+
+        ContinuousMoveProvider ConfigureSmoothMove()
+        {
+            var move = GetComponentInChildren<ContinuousMoveProvider>(true);
+            if (move == null)
+            {
+                Debug.LogWarning("[ComfortLocomotion] No ContinuousMoveProvider found on the rig; smooth movement is unavailable.", this);
+                return null;
+            }
+
+            move.enabled = true;
+            move.moveSpeed = m_MoveSpeed;
+            move.enableFly = false;
+
+            // Only the left stick walks: the right stick is reserved for snap turn.
+            move.rightHandMoveInput.DisableDirectActionIfModeUsed();
+            move.rightHandMoveInput.bypass = null;
+            move.rightHandMoveInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
+
+            // The Starter Assets managers enable either the move or the teleport actions per hand.
+            foreach (var manager in GetComponentsInChildren<ControllerInputActionManager>(true))
+            {
+                if (IsLeftHand(manager.transform))
+                    manager.smoothMotionEnabled = true;
+            }
+
+            return move;
+        }
+
+        bool IsLeftHand(Transform start)
+        {
+            for (var current = start; current != null && current != transform; current = current.parent)
+            {
+                if (current.name.IndexOf(k_LeftKeyword, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+
+            return false;
         }
 
         void ConfigureSnapTurn(SnapTurnProvider snapTurn)
@@ -96,7 +167,7 @@ namespace LightSouls.Locomotion
                 provider.enabled = false;
         }
 
-        void RegisterWithVignette(TeleportationProvider teleport, SnapTurnProvider snapTurn)
+        void RegisterWithVignette(LocomotionProvider movement, float movementDelay, SnapTurnProvider snapTurn)
         {
             if (m_Vignette == null)
                 m_Vignette = GetComponentInChildren<TunnelingVignetteController>(true);
@@ -111,7 +182,7 @@ namespace LightSouls.Locomotion
                 m_Vignette.gameObject.SetActive(true);
             m_Vignette.enabled = true;
 
-            RegisterProvider(teleport, m_TeleportDelay);
+            RegisterProvider(movement, movementDelay);
             RegisterProvider(snapTurn, m_SnapTurnDelay);
         }
 
