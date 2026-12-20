@@ -72,7 +72,7 @@ namespace LightSouls.EditorTools
                     "Sonunda geldin, yolcu! Işıkköy'e hoş geldin.",
                     "Ormanın ışığı her gece biraz daha sönüyor. Kurtlar köyümüzün kapısına dayandı.",
                     "Önce köylülerle konuş, sonra atölyeme gel. Seni orada savaşa hazırlayacağım.",
-                    "Atölyemin kapısı hemen yanımda. Seni içeride bekliyorum."
+                    "Atölyem şu evde, kapısının üstünde tabelası var. Tokmağı tut, kapıyı aç ve içeri gir."
                 }
             },
             new Villager
@@ -184,11 +184,8 @@ namespace LightSouls.EditorTools
             if (viewer == null)
                 Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
 
-            var oldDoor = GameObject.Find("Story_WorkshopDoor");
-            Vector3? keptDoorPos = oldDoor != null ? oldDoor.transform.position : (Vector3?)null;
-            var keptDoorRot = oldDoor != null ? oldDoor.transform.rotation : Quaternion.identity;
             DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
-            AddVillageColliders();
+            RemoveExtraVillageColliders();
             AddWristStatus(origin);
             var root = new GameObject("Story_VillageNpcs").transform;
             var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
@@ -227,39 +224,15 @@ namespace LightSouls.EditorTools
                     usta = character;
             }
 
-            // Door to Usta's workshop (the Hub scene), next to Usta.
-            var anchor = usta != null ? usta : (origin != null ? origin.transform : null);
-            var doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LightSouls/Prefabs/World/TransitionDoor.prefab");
-            if (anchor != null && doorPrefab != null)
+            // Title over Bilge Usta. The workshop door is one of the empty houses: see MakeSelectedHouseWorkshop.
+            if (usta != null)
             {
-                var door = (GameObject)PrefabUtility.InstantiatePrefab(doorPrefab);
-                door.name = "Story_WorkshopDoor";
-                var forward = Flat(anchor.forward);
-                var pos = anchor.position + Vector3.Cross(Vector3.up, forward) * 3f + forward * 1.5f;
-                if (keptDoorPos.HasValue)
-                    door.transform.SetPositionAndRotation(keptDoorPos.Value, keptDoorRot);   // keep where you placed it
-                else
-                    door.transform.SetPositionAndRotation(new Vector3(pos.x, anchor.position.y, pos.z), Quaternion.LookRotation(forward));
-                forward = Flat(door.transform.forward);
-                var doorSo = new SerializedObject(door.GetComponent<SceneTransitionDoor>());
-                doorSo.FindProperty("m_TargetScene").stringValue = "Hub";
-                doorSo.FindProperty("m_SpawnPointId").stringValue = "hub-entry";
-                doorSo.FindProperty("m_RequireOpen").boolValue = true;   // opened by the "Kapıyı aç" handle, then walk in
-                doorSo.ApplyModifiedPropertiesWithoutUndo();
-                var playerSide = origin != null && door.transform.InverseTransformPoint(origin.transform.position).z > 0f ? 1f : -1f;
-
                 var font = root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
-                var sign = CreateBanner("Sign", "Usta'nın Atölyesi", font, door.transform.position + Vector3.up * 3.2f,
-                    Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
-                sign.transform.SetParent(door.transform, true);
-                sign.GetComponent<TextMeshPro>().fontSize = 3f;
-                sign.transform.rotation = Quaternion.LookRotation(door.transform.forward * -playerSide);
-                AddOpenHandle(door.GetComponent<SceneTransitionDoor>(), playerSide, font);
-
                 CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
-                    anchor.position + Vector3.up * 4.3f, Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
-                Debug.Log($"[Story] Workshop door placed at {door.transform.position}. Move it in the Scene view if it is inside a house.");
+                    usta.position + Vector3.up * 4.3f, Quaternion.LookRotation(-Flat(usta.forward)), new Color(1f, 0.85f, 0.45f));
             }
+            if (GameObject.Find(k_HouseDoorName) == null)
+                Debug.LogWarning("[Story] No workshop door yet: click an empty house in the Scene view, then LightSouls > Story > Make Selected House Usta's Workshop.");
 
             // Old prototype props: the real sword, staff and training target are in Usta's workshop.
             foreach (var name in new[] { "SwordPlaceholder", "TargetDummy", "Spell System" })
@@ -274,35 +247,116 @@ namespace LightSouls.EditorTools
             Debug.Log("[Story] AnaScene saved: 4 talking villagers and the workshop door.");
         }
 
-        /// <summary>A grabbable "Kapıyı aç" handle beside the door: grip it (G in the simulator) and the door swings open.</summary>
-        static void AddOpenHandle(SceneTransitionDoor door, float playerSide, TMP_FontAsset font)
+        const string k_HouseDoorName = "Story_UstaHouseDoor";
+
+        /// <summary>
+        /// Turns the empty house you selected into Usta's workshop entrance: its real door panel swings open when the
+        /// "Kapıyı aç" knocker beside it is grabbed, and stepping onto the doorstep then loads the Hub.
+        /// </summary>
+        [MenuItem("LightSouls/Story/Make Selected House Usta's Workshop")]
+        static void MakeSelectedHouseWorkshop()
         {
-            var t = door.transform;
-            var halfWidth = 1f;
-            var depth = 0.2f;
-            if (RendererBoundsUtility.TryGetBounds(t, t, out var b))
+            var selected = Selection.activeTransform;
+            if (selected == null)
             {
-                halfWidth = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
-                depth = Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z));
+                EditorUtility.DisplayDialog("Usta's Workshop", "Önce Scene görünümünde boş evlerden birine tıkla (duvarına ya da kapısına).", "Tamam");
+                return;
             }
 
+            var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
+            var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var pick = selected.GetComponent<Renderer>() != null ? selected.GetComponent<Renderer>().bounds.center : selected.position;
+
+            var panel = renderers.Where(r => r.name.StartsWith("SM_Door_Exterior_001") && !r.name.Contains("Frame"))
+                .OrderBy(r => (r.bounds.center - pick).sqrMagnitude).FirstOrDefault();
+            if (panel == null)
+            {
+                EditorUtility.DisplayDialog("Usta's Workshop", "Köy modelinde kapı (SM_Door_Exterior_001...) bulunamadı.", "Tamam");
+                return;
+            }
+            var house = renderers.Where(r => r.name.StartsWith("House_") && !r.name.Contains("InteriorBlock"))
+                .OrderBy(r => (r.bounds.center - panel.bounds.center).sqrMagnitude).FirstOrDefault();
+
+            var db = panel.bounds;
+            var widthAxis = db.size.x >= db.size.z ? Vector3.right : Vector3.forward;
+            var normal = Vector3.Cross(Vector3.up, widthAxis);
+            var inside = house != null ? house.bounds.center : db.center - normal;
+            if (Vector3.Dot(db.center - inside, normal) < 0f)
+                normal = -normal;                                    // normal now points out of the house
+            var halfWidth = Vector3.Dot(db.extents, new Vector3(Mathf.Abs(widthAxis.x), 0f, Mathf.Abs(widthAxis.z)));
+            var floorY = db.min.y;
+            var doorCenter = new Vector3(db.center.x, floorY, db.center.z);
+            var hinge = doorCenter - widthAxis * halfWidth;
+
+            // Swing outward, toward the player: the house interior is a solid block.
+            var a = Quaternion.AngleAxis(100f, Vector3.up) * (doorCenter - hinge);
+            var openAngle = Vector3.Dot(a, normal) > 0f ? 100f : -100f;
+
+            DestroyNamed(k_HouseDoorName, "Story_WorkshopDoor");
+            var root = new GameObject(k_HouseDoorName).transform;
+            root.SetPositionAndRotation(doorCenter + normal * 0.6f, Quaternion.LookRotation(normal));
+
+            var trigger = root.gameObject.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = new Vector3(0f, 1.1f, 0f);
+            trigger.size = new Vector3(halfWidth * 2f, 2.2f, 1.0f);
+
+            var door = root.gameObject.AddComponent<SceneTransitionDoor>();
+            var doorSo = new SerializedObject(door);
+            var template = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LightSouls/Prefabs/World/TransitionDoor.prefab");
+            var templateDoor = template != null ? template.GetComponent<SceneTransitionDoor>() : null;
+            if (templateDoor != null)
+                doorSo.CopyFromSerializedProperty(new SerializedObject(templateDoor).FindProperty("m_Fade"));
+            doorSo.FindProperty("m_TargetScene").stringValue = "Hub";
+            doorSo.FindProperty("m_SpawnPointId").stringValue = "hub-entry";
+            doorSo.FindProperty("m_RequireOpen").boolValue = true;
+            doorSo.ApplyModifiedPropertiesWithoutUndo();
+
+            panel.gameObject.isStatic = false;                       // static batching would freeze the panel
+            var swing = root.gameObject.AddComponent<HingeSwing>();
+            var swingSo = new SerializedObject(swing);
+            swingSo.FindProperty("m_Panel").objectReferenceValue = panel.transform;
+            swingSo.FindProperty("m_HingeWorld").vector3Value = hinge;
+            swingSo.FindProperty("m_OpenAngle").floatValue = openAngle;
+            swingSo.ApplyModifiedPropertiesWithoutUndo();
+            UnityEventTools.AddVoidPersistentListener(door.Opened, swing.Open);
+
+            var font = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(t => t.font).FirstOrDefault(f => f != null);
+            var facePlayer = Quaternion.LookRotation(-normal);
+            var sign = CreateBanner("Sign", "Usta'nın Atölyesi", font, doorCenter + Vector3.up * (db.size.y + 0.45f) + normal * 0.15f,
+                facePlayer, new Color(1f, 0.85f, 0.45f));
+            sign.transform.SetParent(root, true);
+            sign.GetComponent<TextMeshPro>().fontSize = 2.5f;
+
+            // Knocker on the latch side (opposite the hinge), just outside the wall.
+            AddOpenHandle(door, root, doorCenter + widthAxis * (halfWidth + 0.3f) + normal * 0.12f + Vector3.up * 1.15f, facePlayer, font);
+
+            EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+            EditorSceneManager.SaveScene(root.gameObject.scene);
+            Selection.activeTransform = root;
+            Debug.Log($"[Story] '{(house != null ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name}. Scene saved.");
+        }
+
+        /// <summary>A grabbable "Kapıyı aç" knocker: grip it (G in the simulator) and the door opens.</summary>
+        static void AddOpenHandle(SceneTransitionDoor door, Transform parent, Vector3 position, Quaternion rotation, TMP_FontAsset font)
+        {
             var handle = new GameObject("Open Handle").transform;
-            handle.SetParent(t, false);
-            handle.localPosition = new Vector3(halfWidth + 0.35f, 1.2f, playerSide * (depth + 0.15f));
-            handle.localRotation = playerSide > 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            handle.SetParent(parent, false);
+            handle.SetPositionAndRotation(position, rotation);
 
             var wood = EditorAssetUtility.GetOrCreateMaterial("M_Story_Handle", new Color(0.55f, 0.35f, 0.15f));
             var brass = EditorAssetUtility.GetOrCreateMaterial("M_Story_HandleRing", new Color(1f, 0.75f, 0.3f));
             brass.EnableKeyword("_EMISSION");
             brass.SetColor("_EmissionColor", new Color(0.6f, 0.4f, 0.1f));
-            EditorAssetUtility.CreatePart("Plate", PrimitiveType.Cube, handle, Vector3.zero, new Vector3(0.3f, 0.3f, 0.05f), wood, keepCollider: false);
-            EditorAssetUtility.CreatePart("Knob", PrimitiveType.Sphere, handle, new Vector3(0f, 0f, -0.05f), Vector3.one * 0.1f, brass, keepCollider: false);
+            EditorAssetUtility.CreatePart("Plate", PrimitiveType.Cube, handle, Vector3.zero, new Vector3(0.22f, 0.22f, 0.04f), wood, keepCollider: false);
+            EditorAssetUtility.CreatePart("Knocker", PrimitiveType.Sphere, handle, new Vector3(0f, 0f, -0.05f), Vector3.one * 0.09f, brass, keepCollider: false);
             var box = handle.gameObject.AddComponent<BoxCollider>();
-            box.size = new Vector3(0.4f, 0.4f, 0.2f);
+            box.size = new Vector3(0.35f, 0.35f, 0.2f);
 
             var label = new GameObject("Label").AddComponent<TextMeshPro>();
             label.transform.SetParent(handle, false);
-            label.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+            label.transform.localPosition = new Vector3(0f, 0.28f, 0f);
             label.text = "Kapıyı aç\n<size=70%>(kavra)</size>";
             if (font != null)
                 label.font = font;
@@ -324,21 +378,25 @@ namespace LightSouls.EditorTools
             Debug.Log("[Story] Build scene list: AnaScene → Hub → WolfArena.");
         }
 
-        /// <summary>The village FBX was imported without colliders: give every mesh in it a MeshCollider so the player cannot walk through.</summary>
-        static void AddVillageColliders()
+        /// <summary>
+        /// The village importer already makes COL_* walls and the Ground solid. An earlier version of this tool also put a
+        /// MeshCollider on every visible mesh (branches, rugs, roofs); remove those scene-added ones.
+        /// </summary>
+        static void RemoveExtraVillageColliders()
         {
-            var added = 0;
+            var removed = 0;
             foreach (var village in FindModelInstances(k_VillageModel))
             {
-                foreach (var filter in village.GetComponentsInChildren<MeshFilter>(true))
+                foreach (var collider in village.GetComponentsInChildren<MeshCollider>(true))
                 {
-                    if (filter.sharedMesh == null || filter.GetComponent<Collider>() != null)
+                    if (collider.name.StartsWith("COL_") || collider.name == "Ground" || !PrefabUtility.IsAddedComponentOverride(collider))
                         continue;
-                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
-                    added++;
+                    Object.DestroyImmediate(collider);
+                    removed++;
                 }
             }
-            Debug.Log($"[Story] Village colliders added: {added}.");
+            if (removed > 0)
+                Debug.Log($"[Story] Removed {removed} extra village colliders (the village's own COL_ walls stay).");
         }
 
         /// <summary>Health and mana on the left wrist, set up like the Hub's (same prefab, offset and PlayerStats link).</summary>
