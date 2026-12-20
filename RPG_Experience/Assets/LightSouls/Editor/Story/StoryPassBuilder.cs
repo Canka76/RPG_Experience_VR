@@ -186,6 +186,7 @@ namespace LightSouls.EditorTools
 
             DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
             AddVillageColliders();
+            AddWristStatus(origin);
             var root = new GameObject("Story_VillageNpcs").transform;
             var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
             Transform usta = null;
@@ -287,6 +288,32 @@ namespace LightSouls.EditorTools
                 }
             }
             Debug.Log($"[Story] Village colliders added: {added}.");
+        }
+
+        /// <summary>Health and mana on the left wrist, set up like the Hub's (same prefab, offset and PlayerStats link).</summary>
+        static void AddWristStatus(Unity.XR.CoreUtils.XROrigin origin)
+        {
+            if (origin == null)
+                return;
+            var left = origin.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Left Controller");
+            var stats = Object.FindFirstObjectByType<LightSouls.Player.PlayerStats>(FindObjectsInactive.Include);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LightSouls/Prefabs/UI/WristStatus.prefab");
+            if (left == null || stats == null || prefab == null)
+            {
+                Debug.LogWarning("[Story] Wrist status not added: Left Controller, PlayerStats or the WristStatus prefab is missing.");
+                return;
+            }
+            if (left.GetComponentInChildren<LightSouls.UI.WristStatusView>(true) != null)
+                return;
+
+            var wrist = (GameObject)PrefabUtility.InstantiatePrefab(prefab, left);
+            wrist.name = "WristStatus";
+            wrist.transform.localPosition = new Vector3(0f, 0.0165f, -0.055f);
+            wrist.transform.localRotation = new Quaternion(0.57357645f, 0f, 0f, 0.81915206f);
+            var view = wrist.GetComponentInChildren<LightSouls.UI.WristStatusView>(true);
+            var so = new SerializedObject(view);
+            so.FindProperty("m_Stats").objectReferenceValue = stats;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void AddBodyCollider(Transform character)
