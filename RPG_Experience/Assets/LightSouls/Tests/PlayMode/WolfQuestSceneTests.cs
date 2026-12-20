@@ -71,9 +71,17 @@ namespace LightSouls.Tests.PlayMode
             MoveViewerToNpc();
             yield return null;
             FinishConversation();
-            Assert.That(hubDoor.IsOpen, Is.True);
+            Assert.That(hubDoor.IsOpen, Is.False, "Accepting the quest should only unlock the rack.");
+            MoveViewerInto(hubDoor);
+            yield return null;
+            yield return null;
+            Assert.That(SceneTransitioner.IsRunning, Is.False, "The wolf route was available before a weapon was acquired.");
+
             AcquireSword();
-            yield return EnterDoor(hubDoor, "WolfArena");
+            Assert.That(hubDoor.IsOpen, Is.True);
+            Assert.That(SceneTransitioner.IsRunning, Is.True, "Acquiring a weapon while already in the door should start the transition.");
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == "WolfArena" && !SceneTransitioner.IsRunning,
+                "The first weapon did not let the player through the wolf door.");
             Assert.That(GearIds(), Is.EqualTo(new[] { "sword" }));
 
             var arenaDoor = Find<SceneTransitionDoor>();
@@ -112,6 +120,8 @@ namespace LightSouls.Tests.PlayMode
             FinishConversation();
             AcquireSword();
             yield return EnterDoor(Find<SceneTransitionDoor>(), "WolfArena");
+            Assert.That(Wolves(), Is.Empty, "The first wave spawned before the player could prepare.");
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after preparation.");
             var stats = Find<PlayerStats>();
             var maxHealth = stats.MaxHealth;
             var maxMana = stats.MaxMana;
@@ -132,18 +142,23 @@ namespace LightSouls.Tests.PlayMode
             Assert.That(revived.MaxHealth, Is.EqualTo(maxHealth));
             Assert.That(revived.MaxMana, Is.EqualTo(maxMana));
             Assert.That(GearIds(), Is.EqualTo(new[] { "sword" }));
-            Assert.That(Wolves(), Has.Length.EqualTo(1));
+            Assert.That(Wolves(), Is.Empty, "The retry skipped preparation.");
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after retry preparation.");
         }
 
         [UnityTest]
         public IEnumerator AcquiredStaffCastsADamagingFireballUsingPlayerMana()
         {
             FinishConversation();
+            var hubDoor = Find<SceneTransitionDoor>();
+            Assert.That(hubDoor.IsOpen, Is.False);
             AcquireGear("staff");
-            yield return EnterDoor(Find<SceneTransitionDoor>(), "WolfArena");
+            Assert.That(hubDoor.IsOpen, Is.True, "The staff alone must be enough to open the wolf route.");
+            yield return EnterDoor(hubDoor, "WolfArena");
             var staff = Find<QuestGearPickup>();
             Assert.That(staff.Id, Is.EqualTo("staff"));
             Assert.That(staff.GetComponent<SpellGestureInput>().IsConfigured, Is.True);
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after preparation.");
             var wolf = Wolves().Single();
             var target = wolf.GetComponentInChildren<CapsuleCollider>().bounds.center;
             staff.transform.SetPositionAndRotation(target + Vector3.back * 2f, Quaternion.identity);

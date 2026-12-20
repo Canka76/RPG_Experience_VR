@@ -11,7 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/LightSouls/Scenes/WolfArena.unity
     guid: 558ec7f54e5008b4e927dc0ee19fc1a0
-  - enabled: 1
+  - enabled: 0
     path: Assets/_Project/Scenes/SampleScene.unity
     guid: 55daccc09a3b69647bbab145b54a3ab3
   m_configObjects:

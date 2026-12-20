@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a14b9748592f164d91604a64f2fbc05, type: 3}
   m_Name: HealthPotion
   m_EditorClassIdentifier: 
-  m_DisplayName: Health Potion
+  m_DisplayName: "Can \u0130ksiri"
   m_LiquidColor: {r: 0.85, g: 0.08, b: 0.1, a: 1}
   m_Effects:
   - {fileID: 11400000, guid: fef4710baa2519847afd25929c34aa5b, type: 2}

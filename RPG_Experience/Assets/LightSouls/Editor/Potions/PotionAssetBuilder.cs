@@ -42,12 +42,12 @@ namespace LightSouls.EditorTools
 
             var healthEffect = LoadOrCreateAsset<RestoreHealthEffect>("RestoreHealth40", e => e.Amount = k_RestoreAmount);
             var healthPotion = LoadOrCreateAsset<PotionDefinition>("HealthPotion",
-                d => d.Configure("Health Potion", s_HealthColor, healthEffect));
+                d => d.Configure("Can İksiri", s_HealthColor, healthEffect));
             CreatePrefabIfMissing("HealthPotion", healthPotion, LoadOrCreateLiquidMaterial("HealthPotionLiquid", s_HealthColor), glass, burst);
 
             var manaEffect = LoadOrCreateAsset<RestoreManaEffect>("RestoreMana40", e => e.Amount = k_RestoreAmount);
             var manaPotion = LoadOrCreateAsset<PotionDefinition>("ManaPotion",
-                d => d.Configure("Mana Potion", s_ManaColor, manaEffect));
+                d => d.Configure("Mana İksiri", s_ManaColor, manaEffect));
             CreatePrefabIfMissing("ManaPotion", manaPotion, LoadOrCreateLiquidMaterial("ManaPotionLiquid", s_ManaColor), glass, burst);
 
             AssetDatabase.SaveAssets();

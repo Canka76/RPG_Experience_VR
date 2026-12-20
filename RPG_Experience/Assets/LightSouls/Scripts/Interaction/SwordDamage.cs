@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace LightSouls.Interaction
 {
@@ -23,6 +24,8 @@ namespace LightSouls.Interaction
         [Tooltip("Optional layer filter for valid damageable targets.")]
         [SerializeField] private bool filterTargetLayers;
         [SerializeField] private LayerMask targetLayers = ~0;
+
+        [SerializeField] private UnityEvent onHit = new UnityEvent();
 
         private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
             new HashSet<LightSouls.Player.IDamageable>();
@@ -88,8 +91,9 @@ namespace LightSouls.Interaction
                     || damageable.IsDead || damagedTargets.Contains(damageable))
                     continue;
 
-                damageable.TakeDamage(damage);
                 damagedTargets.Add(damageable);
+                if (damageable.TakeDamage(damage) > 0f)
+                    onHit.Invoke();
                 return;
             }
         }

@@ -1,3 +1,4 @@
+using System;
 using LightSouls.Quest;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -16,6 +17,7 @@ namespace LightSouls.Interaction
         bool m_DefaultKinematic;
 
         public string Id => m_Id;
+        public event Action Acquired;
 
         void Awake()
         {
@@ -40,7 +42,11 @@ namespace LightSouls.Interaction
                 ApplyLock();
         }
 
-        void OnSelected(SelectEnterEventArgs _) => WolfQuestRun.TryAcquireGear(m_Id);
+        void OnSelected(SelectEnterEventArgs _)
+        {
+            if (WolfQuestRun.TryAcquireGear(m_Id))
+                Acquired?.Invoke();
+        }
 
         void ApplyLock()
         {
