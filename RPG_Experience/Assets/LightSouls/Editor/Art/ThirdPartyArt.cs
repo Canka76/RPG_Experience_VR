@@ -20,16 +20,13 @@ namespace LightSouls.EditorTools
         public const string VillageHdriPath = k_PolyHaven + "/HDRI/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
         public const string HubHdriPath = k_PolyHaven + "/HDRI/rustig_koppie_puresky_4k.hdr";
         public const string ForestHdriPath = k_PolyHaven + "/HDRI/kloofendal_misty_morning_puresky_4k.hdr";
-        public const string WolfArenaHdriPath = k_PolyHaven + "/HDRI/table_mountain_2_puresky_4k.hdr";
+        public const string WolfArenaHdriPath = k_PolyHaven + "/HDRI/kloofendal_overcast_puresky_4k.hdr";
 
         // G3 – Ground and architectural PBR material sets.
         public static readonly string ForestGroundMaterialPath = PolyHavenMaterial("ForestGround04", "forest_ground_04");
         public static readonly string BrownMudLeavesMaterialPath = PolyHavenMaterial("BrownMudLeaves01", "brown_mud_leaves_01");
-        public static readonly string SparseGrassMaterialPath = PolyHavenMaterial("SparseGrass", "sparse_grass");
-        public static readonly string MossyRockMaterialPath = PolyHavenMaterial("MossyRock", "mossy_rock");
         public static readonly string SandstoneCracksMaterialPath = PolyHavenMaterial("SandstoneCracks", "sandstone_cracks");
         public static readonly string CobblestoneFloorMaterialPath = PolyHavenMaterial("CobblestoneFloor04", "cobblestone_floor_04");
-        public static readonly string CastleWallSlatesMaterialPath = PolyHavenMaterial("CastleWallSlates", "castle_wall_slates");
 
         public static readonly string CastleDoorMaterialPath =
             PbrMaterialPaths.MaterialPath(k_PolyHaven + "/LargeCastleDoor", "large_castle_door", transparent: false);

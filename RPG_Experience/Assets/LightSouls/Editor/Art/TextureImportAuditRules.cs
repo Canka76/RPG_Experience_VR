@@ -52,19 +52,13 @@ namespace LightSouls.EditorTools
             "Assets/ThirdParty/PolyHaven/LargeIronGate/",
             "Assets/ThirdParty/PolyHaven/ForestGround04/",
             "Assets/ThirdParty/PolyHaven/BrownMudLeaves01/",
-            "Assets/ThirdParty/PolyHaven/SparseGrass/",
-            "Assets/ThirdParty/PolyHaven/MossyRock/",
             "Assets/ThirdParty/PolyHaven/SandstoneCracks/",
             "Assets/ThirdParty/PolyHaven/CobblestoneFloor04/",
-            "Assets/ThirdParty/PolyHaven/CastleWallSlates/",
-            "Assets/ThirdParty/PolyHaven/RockFace01/",
-            "Assets/ThirdParty/PolyHaven/RockFace02/",
             "Assets/ThirdParty/PolyHaven/RockMossSet01/",
             "Assets/ThirdParty/PolyHaven/RockMossSet02/",
             "Assets/ThirdParty/PolyHaven/Rock07/",
             "Assets/ThirdParty/PolyHaven/Rock09/",
-            "Assets/ThirdParty/PolyHaven/TreeStump01/",
-            "Assets/ThirdParty/PolyHaven/DeadTreeTrunk/"
+            "Assets/ThirdParty/PolyHaven/TreeStump01/"
         };
 
         static readonly Regex s_ResolutionOrIndexToken = new Regex(@"^(\d+k(-[a-z]+)?|\d+)$", RegexOptions.IgnoreCase);

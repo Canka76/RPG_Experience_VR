@@ -31,7 +31,7 @@ namespace LightSouls.Tests
         [TestCase("Assets/ThirdParty/PolyHaven/LargeCastleDoor/textures/large_castle_door_diff_2k.png", 2048)]
         [TestCase("Assets/ThirdParty/PolyHaven/LargeIronGate/textures/large_iron_gate_diff_2k.png", 2048)]
         [TestCase("Assets/ThirdParty/PolyHaven/SandstoneCracks/sandstone_cracks_diff_2k.jpg", 2048)]
-        [TestCase("Assets/ThirdParty/PolyHaven/RockFace01/textures/rock_face_01_diff_2k.jpg", 2048)]
+        [TestCase("Assets/ThirdParty/PolyHaven/Rock07/textures/rock_07_diff_2k.jpg", 2048)]
         [TestCase("Assets/ThirdParty/PolyHaven/Fern02/textures/fern_02_diff_2k.jpg", 1024)]
         [TestCase("Assets/ThirdParty/PolyHaven/WoodenLantern01/textures/wooden_lantern_01_diff_2k.jpg", 1024)]
         [TestCase("Assets/Sahne Dosyaları/Karakterler/Black Smith/BlackSmith.jpg", 1024)]
