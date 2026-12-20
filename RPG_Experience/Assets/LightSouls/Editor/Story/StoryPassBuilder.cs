@@ -232,7 +232,7 @@ namespace LightSouls.EditorTools
                     usta.position + Vector3.up * 4.3f, Quaternion.LookRotation(-Flat(usta.forward)), new Color(1f, 0.85f, 0.45f));
             }
             if (GameObject.Find(k_HouseDoorName) == null)
-                Debug.LogWarning("[Story] No workshop door yet: click an empty house in the Scene view, then LightSouls > Story > Make Selected House Usta's Workshop.");
+                BuildHouseDoor(null);
 
             // Old prototype props: the real sword, staff and training target are in Usta's workshop.
             foreach (var name in new[] { "SwordPlaceholder", "TargetDummy", "Spell System" })
@@ -256,14 +256,23 @@ namespace LightSouls.EditorTools
         [MenuItem("LightSouls/Story/Make Selected House Usta's Workshop")]
         static void MakeSelectedHouseWorkshop()
         {
+            var selected = Selection.activeTransform;
+            Vector3? pick = null;
+            if (selected != null && selected.gameObject.scene.IsValid())
+                pick = selected.GetComponent<Renderer>() != null ? selected.GetComponent<Renderer>().bounds.center : selected.position;
+            if (BuildHouseDoor(pick))
+                EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+        }
+
+        /// <summary>Builds the workshop entrance on the empty house nearest to <paramref name="pickPoint"/> (default: Bilge Usta). False if no house door was found.</summary>
+        static bool BuildHouseDoor(Vector3? pickPoint)
+        {
             var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             var houses = renderers.Where(r => r.name.StartsWith("House_") && !r.name.Contains("InteriorBlock")).ToArray();
 
-            // Selected object (a house wall or door), else the empty house nearest to Bilge Usta.
-            var selected = Selection.activeTransform;
             Vector3 pick;
-            if (selected != null && selected.gameObject.scene.IsValid())
-                pick = selected.GetComponent<Renderer>() != null ? selected.GetComponent<Renderer>().bounds.center : selected.position;
+            if (pickPoint.HasValue)
+                pick = pickPoint.Value;
             else
             {
                 var sorcerer = FindModelInstance($"{k_Characters}/Sorcerer/Sorcerer.fbx");
@@ -276,8 +285,11 @@ namespace LightSouls.EditorTools
                 .OrderBy(r => (r.bounds.center - pick).sqrMagnitude).FirstOrDefault();
             if (panel == null)
             {
-                EditorUtility.DisplayDialog("Usta's Workshop", "Boş evlerde kapı (SM_Door_Exterior_001...) bulunamadı. AnaScene açık mı?", "Tamam");
-                return;
+                var doorNames = string.Join(", ", renderers.Where(x => x.name.ToLowerInvariant().Contains("door")).Select(x => x.name).Distinct().Take(40));
+                var houseNames = string.Join(", ", houses.Select(x => x.name));
+                Debug.LogError($"[Story] No house door found. Houses: [{houseNames}]  Door meshes: [{doorNames}]");
+                EditorUtility.DisplayDialog("Usta's Workshop", "Boş evlerde kapı bulunamadı. Console'daki kırmızı [Story] satırını Claude'a gönder.", "Tamam");
+                return false;
             }
             var house = houses
                 .OrderBy(r => (r.bounds.center - panel.bounds.center).sqrMagnitude).FirstOrDefault();
@@ -338,9 +350,9 @@ namespace LightSouls.EditorTools
             AddOpenHandle(door, root, doorCenter + widthAxis * (halfWidth + 0.3f) + normal * 0.12f + Vector3.up * 1.15f, facePlayer, font);
 
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
-            EditorSceneManager.SaveScene(root.gameObject.scene);
             Selection.activeTransform = root;
-            Debug.Log($"[Story] '{(house != null ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name}. Scene saved.");
+            Debug.Log($"[Story] '{(house != null ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name} at {panel.bounds.center}.");
+            return true;
         }
 
         /// <summary>A grabbable "Kapıyı aç" knocker: grip it (G in the simulator) and the door opens.</summary>
@@ -467,6 +479,9 @@ namespace LightSouls.EditorTools
 
         static void HidePlaceholder(Transform npc)
         {
+            var affordance = npc.Find("Affordance");
+            if (affordance != null)
+                affordance.gameObject.SetActive(false);
             foreach (var r in npc.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r.GetComponent<TMP_Text>() != null || IsUnder(r.transform, "Dialogue Panel") || IsUnder(r.transform, "Talk Prompt"))
