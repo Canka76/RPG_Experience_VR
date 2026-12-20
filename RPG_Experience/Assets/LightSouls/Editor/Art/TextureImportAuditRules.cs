@@ -24,7 +24,8 @@ namespace LightSouls.EditorTools
 
         static readonly string[] s_ExcludedPrefixes =
         {
-            "Assets/Samples/"
+            "Assets/Samples/",
+            "Assets/ThirdParty/PolyHaven/HDRI/"
         };
 
         static readonly string[] s_ExcludedSubstrings =
@@ -48,7 +49,22 @@ namespace LightSouls.EditorTools
             "Assets/Sahne Dosyaları/Mats/",
             "Assets/ThirdParty/AmbientCG/",
             "Assets/ThirdParty/PolyHaven/LargeCastleDoor/",
-            "Assets/ThirdParty/PolyHaven/LargeIronGate/"
+            "Assets/ThirdParty/PolyHaven/LargeIronGate/",
+            "Assets/ThirdParty/PolyHaven/ForestGround04/",
+            "Assets/ThirdParty/PolyHaven/BrownMudLeaves01/",
+            "Assets/ThirdParty/PolyHaven/SparseGrass/",
+            "Assets/ThirdParty/PolyHaven/MossyRock/",
+            "Assets/ThirdParty/PolyHaven/SandstoneCracks/",
+            "Assets/ThirdParty/PolyHaven/CobblestoneFloor04/",
+            "Assets/ThirdParty/PolyHaven/CastleWallSlates/",
+            "Assets/ThirdParty/PolyHaven/RockFace01/",
+            "Assets/ThirdParty/PolyHaven/RockFace02/",
+            "Assets/ThirdParty/PolyHaven/RockMossSet01/",
+            "Assets/ThirdParty/PolyHaven/RockMossSet02/",
+            "Assets/ThirdParty/PolyHaven/Rock07/",
+            "Assets/ThirdParty/PolyHaven/Rock09/",
+            "Assets/ThirdParty/PolyHaven/TreeStump01/",
+            "Assets/ThirdParty/PolyHaven/DeadTreeTrunk/"
         };
 
         static readonly Regex s_ResolutionOrIndexToken = new Regex(@"^(\d+k(-[a-z]+)?|\d+)$", RegexOptions.IgnoreCase);

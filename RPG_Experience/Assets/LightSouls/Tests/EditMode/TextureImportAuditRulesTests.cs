@@ -9,6 +9,7 @@ namespace LightSouls.Tests
         [TestCase("Assets/Samples/XR Interaction Toolkit/3.4.1/foo.png", true)]
         [TestCase("Assets/TextMesh Pro/Fonts/Atlas.png", true)]
         [TestCase("Assets/VRTemplateAssets/Sprites/icon.png", true)]
+        [TestCase("Assets/ThirdParty/PolyHaven/HDRI/kloofendal_48d_partly_cloudy_puresky_4k.hdr", true)]
         [TestCase("Packages/com.unity.render-pipelines.universal/Textures/noise.png", true)]
         [TestCase("Assets/Sahne Dosyaları/Medieval Pack/MI_Wood_Planks_004_Normal.png", false)]
         [TestCase("Assets/ThirdParty/PolyHaven/LargeCastleDoor/textures/door_diff_2k.png", false)]
@@ -29,6 +30,10 @@ namespace LightSouls.Tests
         [TestCase("Assets/ThirdParty/AmbientCG/Bricks089/Bricks089_2K-JPG_Color.jpg", 2048)]
         [TestCase("Assets/ThirdParty/PolyHaven/LargeCastleDoor/textures/large_castle_door_diff_2k.png", 2048)]
         [TestCase("Assets/ThirdParty/PolyHaven/LargeIronGate/textures/large_iron_gate_diff_2k.png", 2048)]
+        [TestCase("Assets/ThirdParty/PolyHaven/SandstoneCracks/sandstone_cracks_diff_2k.jpg", 2048)]
+        [TestCase("Assets/ThirdParty/PolyHaven/RockFace01/textures/rock_face_01_diff_2k.jpg", 2048)]
+        [TestCase("Assets/ThirdParty/PolyHaven/Fern02/textures/fern_02_diff_2k.jpg", 1024)]
+        [TestCase("Assets/ThirdParty/PolyHaven/WoodenLantern01/textures/wooden_lantern_01_diff_2k.jpg", 1024)]
         [TestCase("Assets/Sahne Dosyaları/Karakterler/Black Smith/BlackSmith.jpg", 1024)]
         [TestCase("Assets/ThirdParty/PolyHaven/WoodenCrate01/textures/wooden_crate_01_diff_2k.png", 1024)]
         public void GetAndroidMaxSize_SplitsEnvironmentsAndProps(string path, int expectedMaxSize)
