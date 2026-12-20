@@ -37,11 +37,11 @@ namespace LightSouls.EditorTools
         // ------------------------------------------------------------------ story text
         static readonly string[] k_UstaIntro =
         {
-            "Hoş geldin, yolcu. Burası Işıkköy. Ormanın ışığı her gece biraz daha sönüyor.",
+            "Atölyeme hoş geldin. Seni burada ormana hazırlayacağım.",
             "Karanlık kurtları çıldırttı. Başlarında gölgeye bürünmüş bir Alfa Kurt var.",
-            "Köylülerle konuş, sana yol gösterirler. Raftaki kılıcı ve asayı artık alabilirsin.",
-            "Asayı sağ eline al, tetiği basılı tutup ters üçgen çiz ve bırak. Önce kuklada dene.",
-            "Hazır olduğunda orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
+            "Soldaki raftan kılıcı ve asayı al. İksirler de aynı rafta.",
+            "Asayı sağ eline al, tetiği basılı tutup ters üçgen çiz ve bırak. Sağdaki kuklada dene.",
+            "Hazır olduğunda arkadaki orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
         };
         static readonly string[] k_UstaAwaitingGear = { "Önce raftan bir silah al. Kılıç da asa da iş görür." };
         static readonly string[] k_UstaActive = { "Orman kapısı açık. Kurtları dağıt, Alfa'yı yen ve bana dön." };
@@ -256,25 +256,30 @@ namespace LightSouls.EditorTools
         [MenuItem("LightSouls/Story/Make Selected House Usta's Workshop")]
         static void MakeSelectedHouseWorkshop()
         {
+            var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var houses = renderers.Where(r => r.name.StartsWith("House_") && !r.name.Contains("InteriorBlock")).ToArray();
+
+            // Selected object (a house wall or door), else the empty house nearest to Bilge Usta.
             var selected = Selection.activeTransform;
-            if (selected == null)
+            Vector3 pick;
+            if (selected != null && selected.gameObject.scene.IsValid())
+                pick = selected.GetComponent<Renderer>() != null ? selected.GetComponent<Renderer>().bounds.center : selected.position;
+            else
             {
-                EditorUtility.DisplayDialog("Usta's Workshop", "Önce Scene görünümünde boş evlerden birine tıkla (duvarına ya da kapısına).", "Tamam");
-                return;
+                var sorcerer = FindModelInstance($"{k_Characters}/Sorcerer/Sorcerer.fbx");
+                pick = sorcerer != null ? sorcerer.position : Vector3.zero;
             }
 
-            var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
-            var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            var pick = selected.GetComponent<Renderer>() != null ? selected.GetComponent<Renderer>().bounds.center : selected.position;
-
+            // Only doors that belong to an empty house (not the shops).
             var panel = renderers.Where(r => r.name.StartsWith("SM_Door_Exterior_001") && !r.name.Contains("Frame"))
+                .Where(r => houses.Any(h => h.bounds.SqrDistance(r.bounds.center) < 4f))
                 .OrderBy(r => (r.bounds.center - pick).sqrMagnitude).FirstOrDefault();
             if (panel == null)
             {
-                EditorUtility.DisplayDialog("Usta's Workshop", "Köy modelinde kapı (SM_Door_Exterior_001...) bulunamadı.", "Tamam");
+                EditorUtility.DisplayDialog("Usta's Workshop", "Boş evlerde kapı (SM_Door_Exterior_001...) bulunamadı. AnaScene açık mı?", "Tamam");
                 return;
             }
-            var house = renderers.Where(r => r.name.StartsWith("House_") && !r.name.Contains("InteriorBlock"))
+            var house = houses
                 .OrderBy(r => (r.bounds.center - panel.bounds.center).sqrMagnitude).FirstOrDefault();
 
             var db = panel.bounds;
@@ -495,18 +500,16 @@ namespace LightSouls.EditorTools
             var viewer = ustaSo.FindProperty("m_Viewer").objectReferenceValue as Transform;
             SetSpeaker(usta.gameObject, "Bilge Usta");
             ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");
-
-            // Layout relative to Usta, facing the player entry.
-            var entry = FindEntry("hub-entry");
-            var ustaPos = usta.transform.position;
-            var toEntry = Flat((entry != null ? entry.position : ustaPos + usta.transform.forward * 3f) - ustaPos);
+            WorkshopRoomBuilder.Build(usta.transform);   // closed room, everything in walking order
 
             DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
             // Title over Usta at the start, hidden when the quest is accepted. Ending banner shown on turn-in.
             var font = usta.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
-            var bannerRotation = Quaternion.LookRotation(-toEntry);
+            // Middle of the room under the ceiling, read from the entry side.
             var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
-                ustaPos + Vector3.up * 2.7f, bannerRotation, new Color(0.7f, 1f, 0.75f));
+                new Vector3(0f, 2.5f, 5.5f), Quaternion.identity, new Color(0.7f, 1f, 0.75f));
+            ending.GetComponent<TextMeshPro>().fontSize = 3f;
+            ending.GetComponent<TextMeshPro>().rectTransform.sizeDelta = new Vector2(5f, 1.4f);
             ending.SetActive(false);
 
             CleanEvent(giver.Accepted, giver);
