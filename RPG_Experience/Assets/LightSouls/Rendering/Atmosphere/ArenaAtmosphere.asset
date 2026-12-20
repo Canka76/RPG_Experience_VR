@@ -12,23 +12,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 772366c8795d35d41b5bb7cb780b95cd, type: 3}
   m_Name: ArenaAtmosphere
   m_EditorClassIdentifier: 
-  m_HdriTexture: {fileID: 2800000, guid: eb0460ed612d46c4caf6bfa12802e8c4, type: 3}
+  m_HdriTexture: {fileID: 2800000, guid: ae266cf4f04a4233bb53939a6b55428a, type: 3}
   m_SkyboxMaterial: {fileID: 2100000, guid: c11cd34104328874bba28cda587c8616, type: 2}
-  m_Exposure: 1
+  m_Exposure: 0.55
   m_Rotation: 0
-  m_HorizonFogHeight: 0.06
-  m_HorizonFogFalloff: 0.22
+  m_HorizonFogHeight: 0.2
+  m_HorizonFogFalloff: 0.4
   m_FogBlendStrength: 1
-  m_GroundColor: {r: 0.17, g: 0.16, b: 0.14, a: 1}
+  m_GroundColor: {r: 0.08, g: 0.085, b: 0.09, a: 1}
   m_GroundFadeRange: 0.08
   m_EnableFog: 1
   m_FogMode: 2
-  m_FogColor: {r: 0.7031111, g: 0.75542444, b: 0.76954275, a: 1}
-  m_FogDensity: 0.004
-  m_SunDirectionToSky: {x: 0.64826065, y: 0.122410625, z: -0.7515143}
-  m_SunColor: {r: 1, g: 0.9391872, b: 0.6762678, a: 1}
-  m_SunIntensity: 2.4
-  m_AmbientIntensity: 1
-  m_ReflectionIntensity: 1
+  m_FogColor: {r: 0.27826256, g: 0.30238968, b: 0.3274756, a: 1}
+  m_FogDensity: 0.035
+  m_FogColorTint: {r: 0.4, g: 0.42, b: 0.43, a: 1}
+  m_SunDirectionToSky: {x: 0.7495351, y: 0.40092784, z: -0.5267391}
+  m_SunColor: {r: 0.8, g: 0.8365791, b: 0.89417434, a: 1}
+  m_SunColorTint: {r: 0.8, g: 0.88, b: 1, a: 1}
+  m_SunIntensity: 0.7
+  m_AmbientIntensity: 0.8
+  m_ReflectionIntensity: 0.7
   m_DefaultReflectionResolution: 128
-  m_ReflectionProbes: []
+  m_ReflectionProbes:
+  - Name: RP_Arena
+    Position: {x: 0, y: 2.5, z: 0}
+    Size: {x: 34, y: 12, z: 34}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 1
+    BlendDistance: 2

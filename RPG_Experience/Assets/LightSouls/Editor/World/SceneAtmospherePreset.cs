@@ -26,10 +26,14 @@ namespace LightSouls.EditorTools
         [SerializeField] FogMode m_FogMode = FogMode.Exponential;
         [SerializeField] Color m_FogColor = new Color(0.65f, 0.72f, 0.80f, 1f);
         [SerializeField, Min(0f)] float m_FogDensity = 0.006f;
+        [SerializeField, Tooltip("Artistic multiplier on the fog colour derived from the HDRI horizon (white = unchanged). Darken for gloomy scenes.")]
+        Color m_FogColorTint = Color.white;
 
         [Header("Sun & Environment")]
         [SerializeField] Vector3 m_SunDirectionToSky = new Vector3(0.3f, 0.8f, 0.5f);
         [SerializeField] Color m_SunColor = Color.white;
+        [SerializeField, Tooltip("Artistic multiplier on the sun colour derived from the HDRI (white = unchanged). Cool it for overcast moods.")]
+        Color m_SunColorTint = Color.white;
         [SerializeField, Min(0f)] float m_SunIntensity = 2.2f;
         [SerializeField, Range(0f, 4f)] float m_AmbientIntensity = 1f;
         [SerializeField, Range(0f, 1f)] float m_ReflectionIntensity = 1f;
@@ -84,8 +88,8 @@ namespace LightSouls.EditorTools
         public void SetDerivedAtmosphere(Vector3 sunDirectionToSky, Color sunColor, Color fogColor)
         {
             m_SunDirectionToSky = sunDirectionToSky.normalized;
-            m_SunColor = sunColor;
-            m_FogColor = fogColor;
+            m_SunColor = sunColor * m_SunColorTint;
+            m_FogColor = fogColor * m_FogColorTint;
         }
 
         /// <summary>Replaces the stored reflection probe layout.</summary>

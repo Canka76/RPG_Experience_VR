@@ -74,7 +74,7 @@ namespace LightSouls.EditorTools
             new PresetSpec("Village", "kloofendal_48d_partly_cloudy_puresky_4k.hdr", 1.0f, 0f, 0.006f, 2.2f, 1.0f, 1.0f),
             new PresetSpec("Hub", "rustig_koppie_puresky_4k.hdr", 1.0f, 0f, 0.005f, 2.0f, 1.0f, 1.0f),
             new PresetSpec("Forest", "kloofendal_misty_morning_puresky_4k.hdr", 0.95f, 0f, 0.012f, 1.7f, 1.0f, 0.9f),
-            new PresetSpec("Arena", "table_mountain_2_puresky_4k.hdr", 1.0f, 0f, 0.004f, 2.4f, 1.0f, 1.0f)
+            new PresetSpec("Arena", "kloofendal_overcast_puresky_4k.hdr", 0.55f, 0f, 0.035f, 0.7f, 0.8f, 0.7f) // gloomy, foggy overcast
         };
 
         static bool s_BakeTrackingActive;

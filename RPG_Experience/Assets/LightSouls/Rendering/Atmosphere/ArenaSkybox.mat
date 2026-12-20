@@ -24,19 +24,19 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Tex:
-        m_Texture: {fileID: 2800000, guid: eb0460ed612d46c4caf6bfa12802e8c4, type: 3}
+        m_Texture: {fileID: 2800000, guid: ae266cf4f04a4233bb53939a6b55428a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Exposure: 1
+    - _Exposure: 0.55
     - _FogBlendStrength: 1
     - _GroundFadeRange: 0.08
-    - _HorizonFogFalloff: 0.22
-    - _HorizonFogHeight: 0.06
+    - _HorizonFogFalloff: 0.4
+    - _HorizonFogHeight: 0.2
     - _Rotation: 0
     m_Colors:
-    - _GroundColor: {r: 0.17, g: 0.16, b: 0.14, a: 1}
+    - _GroundColor: {r: 0.08, g: 0.085, b: 0.09, a: 1}
     - _Tint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

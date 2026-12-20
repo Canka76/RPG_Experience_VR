@@ -25,10 +25,19 @@ MonoBehaviour:
   m_FogMode: 2
   m_FogColor: {r: 0.7056544, g: 0.8335759, b: 0.9950288, a: 1}
   m_FogDensity: 0.005
+  m_FogColorTint: {r: 1, g: 1, b: 1, a: 1}
   m_SunDirectionToSky: {x: 0.71136993, y: 0.49289823, z: -0.50100327}
   m_SunColor: {r: 1, g: 0.8457834, b: 0.8457834, a: 1}
+  m_SunColorTint: {r: 1, g: 1, b: 1, a: 1}
   m_SunIntensity: 2
   m_AmbientIntensity: 1
   m_ReflectionIntensity: 1
   m_DefaultReflectionResolution: 128
-  m_ReflectionProbes: []
+  m_ReflectionProbes:
+  - Name: RP_Courtyard
+    Position: {x: 0, y: 2.5, z: 1.5}
+    Size: {x: 18, y: 8, z: 18}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 1
+    BlendDistance: 1.5
