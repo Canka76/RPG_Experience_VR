@@ -26,7 +26,21 @@ namespace LightSouls.Tests
         [TestCase("Paper006_2K-JPG_Roughness", "Paper006", PbrTextureSlot.Roughness)]
         [TestCase("Bricks089_2K-JPG_AmbientOcclusion", "Bricks089", PbrTextureSlot.AmbientOcclusion)]
         [TestCase("Wood035_4K-PNG_ROUGHNESS", "Wood035", PbrTextureSlot.Roughness)]
+        [TestCase("Wood061_1K-JPG_NormalGL", "Wood061", PbrTextureSlot.Normal)]
         public void TryParse_AmbientCGNames_ExtractSetAndSlot(string fileName, string expectedSet, PbrTextureSlot expectedSlot)
+        {
+            Assert.IsTrue(PbrTextureName.TryParse(fileName, out var setName, out var slot));
+            Assert.AreEqual(expectedSet, setName);
+            Assert.AreEqual(expectedSlot, slot);
+        }
+
+        [TestCase("MI_Wood_Planks_004_Normal", "MI_Wood_Planks_004", PbrTextureSlot.Normal)]
+        [TestCase("MI_Branch_Pine_Short_Normal_1", "MI_Branch_Pine_Short", PbrTextureSlot.Normal)]
+        [TestCase("MI_Decorative_Metal_01_MetallicRoughness", "MI_Decorative_Metal_01", PbrTextureSlot.MetallicRoughness)]
+        [TestCase("MI_Roof_Tiles_Displaced_001_Specular", "MI_Roof_Tiles_Displaced_001", PbrTextureSlot.Specular)]
+        [TestCase("MI_Wood_Planks_004_Occlusion", "MI_Wood_Planks_004", PbrTextureSlot.AmbientOcclusion)]
+        [TestCase("aerial_grass_rock_nor_gl_2k", "aerial_grass_rock", PbrTextureSlot.Normal)]
+        public void TryParse_SceneAndMedievalPackNames_ExtractSetAndSlot(string fileName, string expectedSet, PbrTextureSlot expectedSlot)
         {
             Assert.IsTrue(PbrTextureName.TryParse(fileName, out var setName, out var slot));
             Assert.AreEqual(expectedSet, setName);
