@@ -28,5 +28,14 @@ namespace LightSouls.Tests
         {
             Assert.AreEqual(expected, VillageMaterialRules.IsEmissiveMaterial(name));
         }
+
+        [TestCase("M_Potion_0", true)]
+        [TestCase("M_Brew", true)]
+        [TestCase("M_LanternGlass", false)]
+        [TestCase("M_Ember", false)]
+        public void IsPotionOrBrewMaterial_SeparatesPotionsFromFlickerLights(string name, bool expected)
+        {
+            Assert.AreEqual(expected, VillageMaterialRules.IsPotionOrBrewMaterial(name));
+        }
     }
 }

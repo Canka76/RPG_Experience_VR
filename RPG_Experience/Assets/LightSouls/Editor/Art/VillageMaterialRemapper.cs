@@ -23,6 +23,57 @@ namespace LightSouls.EditorTools
         const string k_TextureSearchRoot = "Assets/Sahne Dosyaları";
         const string k_LitShaderName = "Universal Render Pipeline/Lit";
         const float k_DefaultFountainTiling = 2f;
+        const string k_PolyHavenRoot = "Assets/ThirdParty/PolyHaven";
+
+        static readonly Color s_FountainTint = new Color(0.86f, 0.83f, 0.78f, 1f);
+
+        readonly struct SurfaceOverride
+        {
+            public readonly string PolyHavenFolder;
+            public readonly string SetName;
+            public readonly float Tiling;
+            public readonly bool KeepTint;
+            public readonly bool NormalOnly;
+            public readonly float BumpScale;
+            public readonly float? MetallicOverride;
+            public readonly float? SmoothnessOverride;
+            public readonly bool NeutralizeAlbedo;
+
+            public SurfaceOverride(string folder, string setName, float tiling, bool keepTint = true,
+                bool normalOnly = false, float bumpScale = 1f, float? metallic = null, float? smoothness = null,
+                bool neutralizeAlbedo = false)
+            {
+                PolyHavenFolder = folder;
+                SetName = setName;
+                Tiling = tiling;
+                KeepTint = keepTint;
+                NormalOnly = normalOnly;
+                BumpScale = bumpScale;
+                MetallicOverride = metallic;
+                SmoothnessOverride = smoothness;
+                NeutralizeAlbedo = neutralizeAlbedo;
+            }
+        }
+
+        static readonly Dictionary<string, SurfaceOverride> s_SurfaceOverrides =
+            new Dictionary<string, SurfaceOverride>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "M_StallCloth_R", new SurfaceOverride("RoughLinen", "rough_linen", 1.5f, neutralizeAlbedo: true) },
+                { "M_StallCloth_B", new SurfaceOverride("RoughLinen", "rough_linen", 1.5f, neutralizeAlbedo: true) },
+                { "M_ClothPurple", new SurfaceOverride("VelourVelvet", "velour_velvet", 2f, neutralizeAlbedo: true) },
+                { "M_Leather", new SurfaceOverride("BrownLeather", "brown_leather", 3f) },
+                { "M_Iron", new SurfaceOverride("RustyMetal02", "rusty_metal_02", 2f, metallic: 0.5f) },
+                { "M_Steel", new SurfaceOverride("MetalPlate", "metal_plate", 2f) },
+                { "M_Book_0", new SurfaceOverride("BookPattern", "book_pattern", 3f, neutralizeAlbedo: true) },
+                { "M_Book_1", new SurfaceOverride("BookPattern", "book_pattern", 3f, neutralizeAlbedo: true) },
+                { "M_Book_2", new SurfaceOverride("BookPattern", "book_pattern", 3f, neutralizeAlbedo: true) },
+                { "M_Book_3", new SurfaceOverride("BookPattern", "book_pattern", 3f, neutralizeAlbedo: true) },
+                { "M_Book_4", new SurfaceOverride("BookPattern", "book_pattern", 3f, neutralizeAlbedo: true) },
+                { "M_Shield_0", new SurfaceOverride("MetalPlate", "metal_plate", 1f, normalOnly: true, bumpScale: 0.4f, metallic: 0f, smoothness: 0.35f) },
+                { "M_Shield_1", new SurfaceOverride("MetalPlate", "metal_plate", 1f, normalOnly: true, bumpScale: 0.4f, metallic: 0f, smoothness: 0.35f) },
+                { "M_Shield_2", new SurfaceOverride("MetalPlate", "metal_plate", 1f, normalOnly: true, bumpScale: 0.4f, metallic: 0f, smoothness: 0.35f) },
+                { "MI_Decorative_Stones_New", new SurfaceOverride("CobblestoneFloor04", "cobblestone_floor_04", 1.5f, keepTint: false) }
+            };
 
         [MenuItem(k_MenuPath)]
         public static void Remap()
@@ -110,6 +161,17 @@ namespace LightSouls.EditorTools
                 var externalPath = $"{k_OutputMaterialsFolder}/{SanitizeFileName(embeddedName)}.mat";
                 var existingExternal = AssetDatabase.LoadAssetAtPath<Material>(externalPath);
 
+                // Preserve custom LightSouls/* shaders (foliage wind, emissive flicker) configured in G3b.
+                if (existingExternal != null &&
+                    existingExternal.shader != null &&
+                    existingExternal.shader.name.StartsWith("LightSouls/", StringComparison.Ordinal))
+                {
+                    importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), embeddedName), existingExternal);
+                    remappedCount++;
+                    sb.AppendLine($"  [PRESERVE] {embeddedName} (shader='{existingExternal.shader.name}')");
+                    continue;
+                }
+
                 Material sourceMat = null;
                 if (embeddedByName.TryGetValue(embeddedName, out var embeddedMat))
                     sourceMat = embeddedMat;
@@ -140,7 +202,12 @@ namespace LightSouls.EditorTools
                 {
                     ApplySandstoneReplacement(mat, litShader, sandstoneMat, k_DefaultFountainTiling);
                     sandstoneCount++;
-                    sb.AppendLine($"  [FOUNTAIN] {embeddedName} (base='{baseTexFile}', objs=[{rendererHint}]) -> SandstoneCracks tiling=({k_DefaultFountainTiling},{k_DefaultFountainTiling})");
+                    sb.AppendLine($"  [FOUNTAIN] {embeddedName} (base='{baseTexFile}', objs=[{rendererHint}]) -> SandstoneCracks tiling=({k_DefaultFountainTiling},{k_DefaultFountainTiling}) tint={s_FountainTint}");
+                }
+                else if (s_SurfaceOverrides.TryGetValue(embeddedName, out var ov) &&
+                         TryApplySurfaceOverride(mat, litShader, sourceMat, ov, packedCache))
+                {
+                    sb.AppendLine($"  [OVERRIDE] {embeddedName} (objs=[{rendererHint}]) -> {ov.PolyHavenFolder} tiling={ov.Tiling} normalOnly={ov.NormalOnly} neutral={ov.NeutralizeAlbedo} metal={ov.MetallicOverride?.ToString("0.00") ?? "map"}");
                 }
                 else
                 {
@@ -223,10 +290,136 @@ namespace LightSouls.EditorTools
                    ContainsIgnoreCase(embeddedName, "Fountain_Stone");
         }
 
+        static bool TryApplySurfaceOverride(
+            Material target,
+            Shader litShader,
+            Material sourceMat,
+            SurfaceOverride ov,
+            Dictionary<string, Texture2D> packedCache)
+        {
+            var srcMatPath = PbrMaterialPaths.MaterialPath($"{k_PolyHavenRoot}/{ov.PolyHavenFolder}", ov.SetName, transparent: false);
+            var srcMat = AssetDatabase.LoadAssetAtPath<Material>(srcMatPath);
+            if (srcMat == null)
+                return false;
+
+            var tint = ov.KeepTint ? GetBaseColor(sourceMat) : Color.white;
+            target.shader = litShader;
+            target.SetColor("_BaseColor", tint);
+
+            var scale = new Vector2(ov.Tiling, ov.Tiling);
+            if (ov.NormalOnly)
+            {
+                target.SetTexture("_BaseMap", null);
+                SetMapAndKeyword(target, "_BumpMap", srcMat.GetTexture("_BumpMap"), "_NORMALMAP");
+                target.SetFloat("_BumpScale", ov.BumpScale);
+                SetTiling(target, "_BumpMap", scale);
+                SetMapAndKeyword(target, "_MetallicGlossMap", null, "_METALLICSPECGLOSSMAP");
+                SetMapAndKeyword(target, "_OcclusionMap", null, "_OCCLUSIONMAP");
+                target.SetFloat("_Metallic", ov.MetallicOverride ?? 0f);
+                target.SetFloat("_Smoothness", ov.SmoothnessOverride ?? 0.35f);
+                target.SetFloat("_SmoothnessTextureChannel", 0f);
+                return true;
+            }
+
+            var srcBaseMap = srcMat.GetTexture("_BaseMap") as Texture2D;
+            if (ov.NeutralizeAlbedo && srcBaseMap != null)
+            {
+                target.SetTexture("_BaseMap", GetOrCreateNeutralAlbedo(srcBaseMap, ov.PolyHavenFolder, ov.SetName, packedCache));
+            }
+            else
+            {
+                CopyTextureSlot(srcMat, target, "_BaseMap", null);
+            }
+
+            SetMapAndKeyword(target, "_BumpMap", srcMat.GetTexture("_BumpMap"), "_NORMALMAP");
+            target.SetFloat("_BumpScale", ov.BumpScale);
+
+            var ms = srcMat.GetTexture("_MetallicGlossMap") as Texture2D;
+            if (ov.MetallicOverride.HasValue && ms != null)
+            {
+                // URP Lit ignores _Metallic slider when _MetallicGlossMap is bound; bake constant metallic into R.
+                ms = GetOrCreateMetallicOverrideMap(ms, ov.PolyHavenFolder, ov.SetName, ov.MetallicOverride.Value, packedCache);
+            }
+
+            SetMapAndKeyword(target, "_MetallicGlossMap", ms, "_METALLICSPECGLOSSMAP");
+            target.SetFloat("_Metallic", ms != null ? 0f : (ov.MetallicOverride ?? 0f));
+            target.SetFloat("_Smoothness", ov.SmoothnessOverride ?? (ms != null ? 1f : 0.3f));
+            target.SetFloat("_SmoothnessTextureChannel", 0f);
+            SetMapAndKeyword(target, "_OcclusionMap", srcMat.GetTexture("_OcclusionMap"), "_OCCLUSIONMAP");
+            target.SetFloat("_OcclusionStrength", 1f);
+
+            SetTiling(target, "_BaseMap", scale);
+            SetTiling(target, "_BumpMap", scale);
+            SetTiling(target, "_MetallicGlossMap", scale);
+            SetTiling(target, "_OcclusionMap", scale);
+            return true;
+        }
+
+        static Texture2D GetOrCreateNeutralAlbedo(
+            Texture2D srcAlbedo,
+            string folder,
+            string setName,
+            Dictionary<string, Texture2D> cache)
+        {
+            var outPath = $"{k_PolyHavenRoot}/{folder}/{setName}_neutral_albedo.png";
+            if (cache.TryGetValue(outPath, out var cached))
+                return cached;
+
+            var srcPath = AssetDatabase.GetAssetPath(srcAlbedo);
+            var raw = LoadRawPixels(srcPath, out var width, out var height);
+            double sumL = 0.0;
+            var luma = new float[raw.Length];
+            for (var i = 0; i < raw.Length; i++)
+            {
+                var l = (0.2126f * raw[i].r + 0.7152f * raw[i].g + 0.0722f * raw[i].b) / 255f;
+                luma[i] = l;
+                sumL += l;
+            }
+
+            var meanL = raw.Length > 0 ? (float)(sumL / raw.Length) : 0.5f;
+            const float targetMean = 0.85f;
+            var contrastScale = Mathf.Clamp(targetMean / Mathf.Max(meanL, 0.15f), 0.7f, 1.5f);
+
+            var outPixels = new Color32[raw.Length];
+            for (var i = 0; i < raw.Length; i++)
+            {
+                var v = (byte)Mathf.RoundToInt(Mathf.Clamp01(targetMean + (luma[i] - meanL) * contrastScale) * 255f);
+                outPixels[i] = new Color32(v, v, v, 255);
+            }
+
+            var tex = WriteOrReuseSrgbPng(outPath, outPixels, width, height);
+            cache[outPath] = tex;
+            return tex;
+        }
+
+        static Texture2D GetOrCreateMetallicOverrideMap(
+            Texture2D srcMetallicSmoothness,
+            string folder,
+            string setName,
+            float metallicValue,
+            Dictionary<string, Texture2D> cache)
+        {
+            var pct = Mathf.RoundToInt(Mathf.Clamp01(metallicValue) * 100f);
+            var outPath = $"{k_PolyHavenRoot}/{folder}/{setName}_m{pct:00}_MetallicSmoothness.png";
+            if (cache.TryGetValue(outPath, out var cached))
+                return cached;
+
+            var srcPath = AssetDatabase.GetAssetPath(srcMetallicSmoothness);
+            var raw = LoadRawPixels(srcPath, out var width, out var height);
+            var metalByte = (byte)Mathf.RoundToInt(Mathf.Clamp01(metallicValue) * 255f);
+            var outPixels = new Color32[raw.Length];
+            for (var i = 0; i < raw.Length; i++)
+                outPixels[i] = new Color32(metalByte, 0, 0, raw[i].a);
+
+            var tex = WriteOrReuseLinearPng(outPath, outPixels, width, height);
+            cache[outPath] = tex;
+            return tex;
+        }
+
         static void ApplySandstoneReplacement(Material target, Shader litShader, Material sandstoneMat, float tiling)
         {
             target.shader = litShader;
-            target.SetColor("_BaseColor", Color.white);
+            target.SetColor("_BaseColor", s_FountainTint);
             CopyTextureSlot(sandstoneMat, target, "_BaseMap", null);
             SetMapAndKeyword(target, "_BumpMap", sandstoneMat.GetTexture("_BumpMap"), "_NORMALMAP");
             target.SetFloat("_BumpScale", 1f);
@@ -463,6 +656,56 @@ namespace LightSouls.EditorTools
                 if (importer.textureType != TextureImporterType.Default) { importer.textureType = TextureImporterType.Default; changed = true; }
                 if (importer.sRGBTexture) { importer.sRGBTexture = false; changed = true; }
                 if (importer.alphaSource != TextureImporterAlphaSource.FromInput) { importer.alphaSource = TextureImporterAlphaSource.FromInput; changed = true; }
+                if (importer.alphaIsTransparency) { importer.alphaIsTransparency = false; changed = true; }
+                if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
+                if (!importer.streamingMipmaps) { importer.streamingMipmaps = true; changed = true; }
+
+                var targetAniso = TextureImportAuditRules.GetAnisoLevel(assetPath);
+                if (importer.anisoLevel != targetAniso) { importer.anisoLevel = targetAniso; changed = true; }
+
+                var defaultMax = TextureImportAuditRules.GetDefaultMaxSize(width, height);
+                if (importer.maxTextureSize != defaultMax) { importer.maxTextureSize = defaultMax; changed = true; }
+
+                changed |= EnsurePlatform(importer, "Standalone", TextureImportAuditRules.GetStandaloneMaxSize(width, height), TextureImporterFormat.BC7);
+                changed |= EnsurePlatform(importer, "Android", TextureImportAuditRules.GetAndroidMaxSize(assetPath), TextureImporterFormat.ASTC_6x6);
+
+                if (changed)
+                    importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        static Texture2D WriteOrReuseSrgbPng(string assetPath, Color32[] pixels, int width, int height)
+        {
+            var fullPath = Path.GetFullPath(assetPath);
+            byte[] pngBytes;
+            var temp = new Texture2D(width, height, TextureFormat.RGBA32, mipChain: false, linear: false);
+            try
+            {
+                temp.SetPixels32(pixels);
+                temp.Apply();
+                pngBytes = temp.EncodeToPNG();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(temp);
+            }
+
+            var needsWrite = !File.Exists(fullPath) || !File.ReadAllBytes(fullPath).SequenceEqual(pngBytes);
+            if (needsWrite)
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            }
+
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                var changed = false;
+                if (importer.textureType != TextureImporterType.Default) { importer.textureType = TextureImporterType.Default; changed = true; }
+                if (!importer.sRGBTexture) { importer.sRGBTexture = true; changed = true; }
+                if (importer.alphaSource != TextureImporterAlphaSource.None) { importer.alphaSource = TextureImporterAlphaSource.None; changed = true; }
                 if (importer.alphaIsTransparency) { importer.alphaIsTransparency = false; changed = true; }
                 if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
                 if (!importer.streamingMipmaps) { importer.streamingMipmaps = true; changed = true; }

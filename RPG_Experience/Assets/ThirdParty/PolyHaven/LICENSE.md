@@ -61,6 +61,17 @@ Generated files are **not** from Poly Haven. "LightSouls/Art/Create URP Material
 | WoodenBarrels01 | `wooden_barrels_01` | <https://polyhaven.com/a/wooden_barrels_01> | Model 2K | Hub barrel cluster |
 | WoodenBucket01 | `wooden_bucket_01` | <https://polyhaven.com/a/wooden_bucket_01> | Model 2K | Hub prop |
 
+### G4 Overhaul Drop (2026-12-20 — Flat Village Surface Textures)
+
+| Folder | Asset id | Source URL | Type | Notes |
+|---|---|---|---|---|
+| RoughLinen | `rough_linen` | <https://polyhaven.com/a/rough_linen> | Material 2K | Stall canopies (`M_StallCloth_R/B`) |
+| VelourVelvet | `velour_velvet` | <https://polyhaven.com/a/velour_velvet> | Material 2K | Wizard rug (`M_ClothPurple`) |
+| BrownLeather | `brown_leather` | <https://polyhaven.com/a/brown_leather> | Material 2K | Grips/leather (`M_Leather`) |
+| RustyMetal02 | `rusty_metal_02` | <https://polyhaven.com/a/rusty_metal_02> | Material 2K | Village iron (`M_Iron`) |
+| MetalPlate | `metal_plate` | <https://polyhaven.com/a/metal_plate> | Material 2K | Village steel (`M_Steel`) & shield normal |
+| BookPattern | `book_pattern` | <https://polyhaven.com/a/book_pattern> | Material 2K | Wizard books (`M_Book_0..4`; `col1` renamed to `diff`) |
+
 Total about 161 MB (initial pack) + G3 drop, all at 2K (HDRIs 4K).
 
 ## Notes for level designers
