@@ -77,3 +77,7 @@ RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[jJ][pP][gG] filter=lfs diff=lf
 RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
 RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/*.[bB][iI][nN] filter=lfs diff=lfs merge=lfs -text
 RPG_Experience/Assets/Decrepit?Dungeon?LITE/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Assets/LightSouls/Scenes
+RPG_Experience/Assets/LightSouls/Scenes/**/*.[eE][xX][rR] filter=lfs diff=lfs merge=lfs -text
+RPG_Experience/Assets/LightSouls/Scenes/**/LightingData.asset filter=lfs diff=lfs merge=lfs -text

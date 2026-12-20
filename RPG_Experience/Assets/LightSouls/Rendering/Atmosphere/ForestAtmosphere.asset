@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772366c8795d35d41b5bb7cb780b95cd, type: 3}
+  m_Name: ForestAtmosphere
+  m_EditorClassIdentifier: 
+  m_HdriTexture: {fileID: 2800000, guid: 950759b7297bcb941afc8b8970553f1d, type: 3}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 1059c799866083d44a90bd7fc0412f9a, type: 2}
+  m_Exposure: 0.95
+  m_Rotation: 0
+  m_HorizonFogHeight: 0.06
+  m_HorizonFogFalloff: 0.22
+  m_FogBlendStrength: 1
+  m_GroundColor: {r: 0.17, g: 0.16, b: 0.14, a: 1}
+  m_GroundFadeRange: 0.08
+  m_EnableFog: 1
+  m_FogMode: 2
+  m_FogColor: {r: 0.9292916, g: 0.92876357, b: 0.95004374, a: 1}
+  m_FogDensity: 0.012
+  m_SunDirectionToSky: {x: 0.54825896, y: 0.6897591, z: -0.47291067}
+  m_SunColor: {r: 0.9298118, g: 0.95454067, b: 1, a: 1}
+  m_SunIntensity: 1.7
+  m_AmbientIntensity: 1
+  m_ReflectionIntensity: 0.9
+  m_DefaultReflectionResolution: 128
+  m_ReflectionProbes: []

@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772366c8795d35d41b5bb7cb780b95cd, type: 3}
+  m_Name: VillageAtmosphere
+  m_EditorClassIdentifier: 
+  m_HdriTexture: {fileID: 2800000, guid: 346557469cd789841bf7b04f649b5ba1, type: 3}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 0d0e81aa270be814c937e019a1e746f0, type: 2}
+  m_Exposure: 1
+  m_Rotation: 0
+  m_HorizonFogHeight: 0.06
+  m_HorizonFogFalloff: 0.22
+  m_FogBlendStrength: 1
+  m_GroundColor: {r: 0.17, g: 0.16, b: 0.14, a: 1}
+  m_GroundFadeRange: 0.08
+  m_EnableFog: 1
+  m_FogMode: 2
+  m_FogColor: {r: 0.6925814, g: 0.7283402, b: 0.8166873, a: 1}
+  m_FogDensity: 0.006
+  m_SunDirectionToSky: {x: 0.5455452, y: 0.7448209, z: -0.38421634}
+  m_SunColor: {r: 1, g: 0.9838063, b: 0.9167673, a: 1}
+  m_SunIntensity: 2.2
+  m_AmbientIntensity: 1
+  m_ReflectionIntensity: 1
+  m_DefaultReflectionResolution: 128
+  m_ReflectionProbes:
+  - Name: RP_MainPlaza
+    Position: {x: -30.974596, y: 2.54, z: -51.9419}
+    Size: {x: 38, y: 12, z: 44}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 1
+    BlendDistance: 2
+  - Name: RP_Iksirci
+    Position: {x: -18.40342, y: 1.8, z: -58.441902}
+    Size: {x: 14.942352, y: 9.529412, z: 16}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 2
+    BlendDistance: 1.5
+  - Name: RP_Buyucu
+    Position: {x: -43.545776, y: 1.8, z: -58.441902}
+    Size: {x: 14.942352, y: 9.529412, z: 16}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 2
+    BlendDistance: 1.5
+  - Name: RP_Demirci
+    Position: {x: -43.545776, y: 1.8, z: -45.441895}
+    Size: {x: 14.942352, y: 9.529412, z: 16}
+    Resolution: 128
+    BoxProjection: 1
+    Importance: 2
+    BlendDistance: 1.5
