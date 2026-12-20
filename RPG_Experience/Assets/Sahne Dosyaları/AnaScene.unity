@@ -296,6 +296,55 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8429981633443581382, guid: 6c8af5c8012f01440af6cb2bc3eb987c, type: 3}
   m_PrefabInstance: {fileID: 1876337346}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &568577929
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 568577931}
+  - component: {fileID: 568577930}
+  m_Layer: 0
+  m_Name: Wind
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &568577930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568577929}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4003d918cddc94f4cab3bad4e77c4ce7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_WindZone: {fileID: 0}
+  m_Strength: 0.6
+  m_GustStrength: 0.4
+  m_GustFrequency: 0.2
+  m_Turbulence: 0.3
+--- !u!4 &568577931
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568577929}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &647790684 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1767192434, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
@@ -623,6 +672,7 @@ MonoBehaviour:
   projectilePrefab: {fileID: 1921561960977911585, guid: baed7043e8582c8428d22877b0a4b140, type: 3}
   spawnPoint: {fileID: 1571766828}
   manaUserComponent: {fileID: 2055522267}
+  usePlayerMana: 0
   manaCost: 10
 --- !u!114 &1244626175
 MonoBehaviour:
@@ -638,6 +688,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   gestureInput: {fileID: 1244626176}
   projectionFrame: {fileID: 647790684}
+  useMainCameraFrame: 0
   requiredSimilarity: 0.8
   maximumClosureRatio: 0.3
   attempts:
@@ -662,6 +713,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   castGestureAction: {fileID: 7904272356298805229, guid: c348712bda248c246b8c49b3db54643f, type: 3}
   samplePoint: {fileID: 1571766828}
+  requiredGrab: {fileID: 0}
   sampleInterval: 0.02
   minimumSampleDistance: 0.01
   maximumSampleCount: 2048
@@ -1684,3 +1736,4 @@ SceneRoots:
   - {fileID: 1244626177}
   - {fileID: 1203699128}
   - {fileID: 1994291191}
+  - {fileID: 568577931}
