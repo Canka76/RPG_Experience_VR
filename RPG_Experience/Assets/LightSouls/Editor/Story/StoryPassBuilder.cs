@@ -231,8 +231,8 @@ namespace LightSouls.EditorTools
                 CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
                     usta.position + Vector3.up * 4.3f, Quaternion.LookRotation(-Flat(usta.forward)), new Color(1f, 0.85f, 0.45f));
             }
-            if (GameObject.Find(k_HouseDoorName) == null)
-                BuildHouseDoor(null);
+            var existingDoor = GameObject.Find(k_HouseDoorName);
+            BuildHouseDoor(existingDoor != null ? existingDoor.transform.position : (Vector3?)null);
 
             // Old prototype props: the real sword, staff and training target are in Usta's workshop.
             foreach (var name in new[] { "SwordPlaceholder", "TargetDummy", "Spell System" })
@@ -352,7 +352,7 @@ namespace LightSouls.EditorTools
             sign.GetComponent<TextMeshPro>().fontSize = 2.5f;
 
             // Knocker on the latch side (opposite the hinge), just outside the wall.
-            AddOpenHandle(door, root, doorCenter + widthAxis * (halfWidth + 0.3f) + normal * 0.12f + Vector3.up * 1.15f, facePlayer, font);
+            AddOpenHandle(door, root, doorCenter + widthAxis * (halfWidth + 0.45f) + normal * 0.2f + Vector3.up * 1.15f, facePlayer, font);
 
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
             Selection.activeTransform = root;
@@ -378,13 +378,14 @@ namespace LightSouls.EditorTools
 
             var label = new GameObject("Label").AddComponent<TextMeshPro>();
             label.transform.SetParent(handle, false);
-            label.transform.localPosition = new Vector3(0f, 0.28f, 0f);
+            label.transform.localPosition = new Vector3(0f, 0.3f, -0.3f);   // local -Z faces the player: in front of wall and door
             label.text = "Kapıyı aç\n<size=70%>(kavra)</size>";
             if (font != null)
                 label.font = font;
-            label.fontSize = 1.4f;
+            label.fontSize = 1.2f;
             label.alignment = TextAlignmentOptions.Center;
-            label.rectTransform.sizeDelta = new Vector2(1f, 0.4f);
+            label.enableWordWrapping = false;
+            label.rectTransform.sizeDelta = new Vector2(0.9f, 0.4f);
 
             var interactable = handle.gameObject.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
             UnityEventTools.AddVoidPersistentListener(interactable.selectEntered, door.Open);
