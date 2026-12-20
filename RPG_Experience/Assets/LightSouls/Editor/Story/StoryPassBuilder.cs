@@ -184,6 +184,9 @@ namespace LightSouls.EditorTools
             if (viewer == null)
                 Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
 
+            var oldDoor = GameObject.Find("Story_WorkshopDoor");
+            Vector3? keptDoorPos = oldDoor != null ? oldDoor.transform.position : (Vector3?)null;
+            var keptDoorRot = oldDoor != null ? oldDoor.transform.rotation : Quaternion.identity;
             DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
             AddVillageColliders();
             AddWristStatus(origin);
@@ -206,11 +209,11 @@ namespace LightSouls.EditorTools
                 var front = Flat(character.forward);
                 var depth = 0.3f;
                 if (RendererBoundsUtility.TryGetBounds(character, character, out var cb))
-                    depth = cb.extents.z * character.lossyScale.z;
+                    depth = Mathf.Max(0.2f, cb.max.z * character.lossyScale.z);
                 var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, root);
                 npc.name = "Talk_" + v.Name;
                 npc.transform.SetPositionAndRotation(
-                    character.position + front * (depth + 0.25f) + Vector3.up * k_NpcPivotHeight,
+                    character.position + front * (depth + 0.4f) + Vector3.up * k_NpcPivotHeight,
                     Quaternion.LookRotation(-front));
                 HidePlaceholder(npc.transform);
 
@@ -233,18 +236,25 @@ namespace LightSouls.EditorTools
                 door.name = "Story_WorkshopDoor";
                 var forward = Flat(anchor.forward);
                 var pos = anchor.position + Vector3.Cross(Vector3.up, forward) * 3f + forward * 1.5f;
-                door.transform.SetPositionAndRotation(new Vector3(pos.x, anchor.position.y, pos.z), Quaternion.LookRotation(forward));
+                if (keptDoorPos.HasValue)
+                    door.transform.SetPositionAndRotation(keptDoorPos.Value, keptDoorRot);   // keep where you placed it
+                else
+                    door.transform.SetPositionAndRotation(new Vector3(pos.x, anchor.position.y, pos.z), Quaternion.LookRotation(forward));
+                forward = Flat(door.transform.forward);
                 var doorSo = new SerializedObject(door.GetComponent<SceneTransitionDoor>());
                 doorSo.FindProperty("m_TargetScene").stringValue = "Hub";
                 doorSo.FindProperty("m_SpawnPointId").stringValue = "hub-entry";
-                doorSo.FindProperty("m_RequireOpen").boolValue = false;
+                doorSo.FindProperty("m_RequireOpen").boolValue = true;   // opened by the "Kapıyı aç" handle, then walk in
                 doorSo.ApplyModifiedPropertiesWithoutUndo();
+                var playerSide = origin != null && door.transform.InverseTransformPoint(origin.transform.position).z > 0f ? 1f : -1f;
 
                 var font = root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
                 var sign = CreateBanner("Sign", "Usta'nın Atölyesi", font, door.transform.position + Vector3.up * 3.2f,
                     Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
                 sign.transform.SetParent(door.transform, true);
                 sign.GetComponent<TextMeshPro>().fontSize = 3f;
+                sign.transform.rotation = Quaternion.LookRotation(door.transform.forward * -playerSide);
+                AddOpenHandle(door.GetComponent<SceneTransitionDoor>(), playerSide, font);
 
                 CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
                     anchor.position + Vector3.up * 4.3f, Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
@@ -262,6 +272,47 @@ namespace LightSouls.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[Story] AnaScene saved: 4 talking villagers and the workshop door.");
+        }
+
+        /// <summary>A grabbable "Kapıyı aç" handle beside the door: grip it (G in the simulator) and the door swings open.</summary>
+        static void AddOpenHandle(SceneTransitionDoor door, float playerSide, TMP_FontAsset font)
+        {
+            var t = door.transform;
+            var halfWidth = 1f;
+            var depth = 0.2f;
+            if (RendererBoundsUtility.TryGetBounds(t, t, out var b))
+            {
+                halfWidth = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+                depth = Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z));
+            }
+
+            var handle = new GameObject("Open Handle").transform;
+            handle.SetParent(t, false);
+            handle.localPosition = new Vector3(halfWidth + 0.35f, 1.2f, playerSide * (depth + 0.15f));
+            handle.localRotation = playerSide > 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+
+            var wood = EditorAssetUtility.GetOrCreateMaterial("M_Story_Handle", new Color(0.55f, 0.35f, 0.15f));
+            var brass = EditorAssetUtility.GetOrCreateMaterial("M_Story_HandleRing", new Color(1f, 0.75f, 0.3f));
+            brass.EnableKeyword("_EMISSION");
+            brass.SetColor("_EmissionColor", new Color(0.6f, 0.4f, 0.1f));
+            EditorAssetUtility.CreatePart("Plate", PrimitiveType.Cube, handle, Vector3.zero, new Vector3(0.3f, 0.3f, 0.05f), wood, keepCollider: false);
+            EditorAssetUtility.CreatePart("Knob", PrimitiveType.Sphere, handle, new Vector3(0f, 0f, -0.05f), Vector3.one * 0.1f, brass, keepCollider: false);
+            var box = handle.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.4f, 0.4f, 0.2f);
+
+            var label = new GameObject("Label").AddComponent<TextMeshPro>();
+            label.transform.SetParent(handle, false);
+            label.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+            label.text = "Kapıyı aç\n<size=70%>(kavra)</size>";
+            if (font != null)
+                label.font = font;
+            label.fontSize = 1.4f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.rectTransform.sizeDelta = new Vector2(1f, 0.4f);
+
+            var interactable = handle.gameObject.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
+            UnityEventTools.AddVoidPersistentListener(interactable.selectEntered, door.Open);
+            UnityEventTools.AddBoolPersistentListener(interactable.selectEntered, label.gameObject.SetActive, false);
         }
 
         static void SetBuildScenes()
