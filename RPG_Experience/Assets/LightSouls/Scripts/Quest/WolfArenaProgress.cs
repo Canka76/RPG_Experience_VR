@@ -19,24 +19,35 @@ namespace LightSouls.Quest
         [SerializeField, Min(0f)] float m_PreparationSeconds = 5f;
         [SerializeField, Min(0f)] float m_DefeatMessageSeconds = 2f;
         [SerializeField] FadeSettings m_RetryFade = new FadeSettings();
+        [Header("Boss (optional)")]
+        [SerializeField, Tooltip("Inactive in the scene; woken after the last wave. Empty = the arena clears with the waves.")]
+        BossAI m_Boss;
+        [SerializeField, Min(0f)] float m_BossIntroSeconds = 3f;
 
         bool m_AttemptActive;
         bool m_CombatStarted;
+        bool m_BossStarted;
 
         void OnEnable()
         {
             m_Encounter.Completed.AddListener(OnEncounterCompleted);
             m_Player.Died.AddListener(OnPlayerDied);
+            if (m_Boss != null)
+                m_Boss.Died.AddListener(OnBossDied);
         }
 
         void OnDisable()
         {
             m_Encounter.Completed.RemoveListener(OnEncounterCompleted);
             m_Player.Died.RemoveListener(OnPlayerDied);
+            if (m_Boss != null)
+                m_Boss.Died.RemoveListener(OnBossDied);
         }
 
         void Start()
         {
+            if (m_Boss != null)
+                m_Boss.gameObject.SetActive(false);
             switch (WolfQuestRun.Stage)
             {
                 case WolfQuestStage.Active:
@@ -52,10 +63,41 @@ namespace LightSouls.Quest
 
         public void OnEncounterCompleted()
         {
-            if (!m_AttemptActive || !m_CombatStarted || m_Player.IsDead || !WolfQuestRun.TryClear())
+            if (!m_AttemptActive || !m_CombatStarted || m_Player.IsDead)
+                return;
+            if (m_Boss != null && !m_BossStarted)
+            {
+                m_BossStarted = true;
+                StartCoroutine(WakeBoss());
+                return;
+            }
+            if (m_Boss == null)
+                Clear();
+        }
+
+        public void OnBossDied()
+        {
+            if (m_BossStarted && m_AttemptActive && !m_Player.IsDead)
+                Clear();
+        }
+
+        void Clear()
+        {
+            if (!WolfQuestRun.TryClear())
                 return;
             m_AttemptActive = false;
             ShowVictory();
+        }
+
+        IEnumerator WakeBoss()
+        {
+            ShowMessage("Uluma yankılanıyor...\nAlfa Kurt geliyor!");
+            yield return new WaitForSecondsRealtime(m_BossIntroSeconds);
+            if (!m_AttemptActive)
+                yield break;
+            if (m_StatusMessage != null)
+                m_StatusMessage.gameObject.SetActive(false);
+            m_Boss.gameObject.SetActive(true);
         }
 
         IEnumerator PrepareAttempt()
@@ -80,9 +122,9 @@ namespace LightSouls.Quest
 
         void ShowVictory()
         {
-            ShowMessage("Kurtlar yenildi\nAtölyeye dön");
+            ShowMessage(m_Boss != null ? "Alfa Kurt yenildi!\nOrmanın ışığı geri döndü · Köye dön" : "Kurtlar yenildi\nAtölyeye dön");
             if (m_ExitSign != null)
-                m_ExitSign.text = "Atölyeye dön";
+                m_ExitSign.text = "Köye dön";
             m_Exit.Open();
         }
 

@@ -1,0 +1,613 @@
+using System.Collections.Generic;
+using System.Linq;
+using LightSouls.Combat;
+using LightSouls.Dialogue;
+using LightSouls.Quest;
+using LightSouls.World;
+using TMPro;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Events;
+
+namespace LightSouls.EditorTools
+{
+    /// <summary>
+    /// Story pass for the delivery build: "Işıkköy'ün Son Işığı".
+    /// Hub = the village (Bilge Usta plus three villagers, story dialogue, title and ending banners).
+    /// WolfArena = the Dark Forest (trees, fog) with the Alpha Wolf boss after the last wave.
+    /// Every step can be re-run: objects named Story_* are rebuilt each time.
+    /// </summary>
+    public static class StoryPassBuilder
+    {
+        const string k_HubScene = "Assets/LightSouls/Scenes/Hub.unity";
+        const string k_ArenaScene = "Assets/LightSouls/Scenes/WolfArena.unity";
+        const string k_NpcPrefab = "Assets/LightSouls/Prefabs/Dialogue/WorkshopNpc.prefab";
+        const string k_Quest = "Assets/LightSouls/Data/Quests/WolfTrial.asset";
+        const string k_Characters = "Assets/Sahne Dosyaları/Karakterler";
+        const string k_Nature = "Assets/ThirdParty/Environments/SunTemple/Prefabs/Natural";
+        const string k_WolfBossFolder = "Assets/Hatogame_new/BossMonsterPack1/Wolfboss";
+        const string k_BossController = "Assets/LightSouls/Prefabs/Combat/AlphaWolf.controller";
+
+        const string k_Undo = "LightSouls Story Pass";
+
+        // ------------------------------------------------------------------ story text
+        static readonly string[] k_UstaIntro =
+        {
+            "Hoş geldin, yolcu. Burası Işıkköy. Ormanın ışığı her gece biraz daha sönüyor.",
+            "Karanlık kurtları çıldırttı. Başlarında gölgeye bürünmüş bir Alfa Kurt var.",
+            "Köylülerle konuş, sana yol gösterirler. Raftaki kılıcı ve asayı artık alabilirsin.",
+            "Asayı sağ eline al, tetiği basılı tutup ters üçgen çiz ve bırak. Önce kuklada dene.",
+            "Hazır olduğunda orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
+        };
+        static readonly string[] k_UstaAwaitingGear = { "Önce raftan bir silah al. Kılıç da asa da iş görür." };
+        static readonly string[] k_UstaActive = { "Orman kapısı açık. Kurtları dağıt, Alfa'yı yen ve bana dön." };
+        static readonly string[] k_UstaCleared =
+        {
+            "Alfa Kurt düştü! Ormanın ışığını yeniden hissediyorum.",
+            "Işıkköy sana borçlu, kahraman. Al, gücünü yenile."
+        };
+        static readonly string[] k_UstaTurnedIn = { "Işık geri döndü. Köyümüz artık güvende. Teşekkürler, kahraman." };
+
+        struct Villager
+        {
+            public string Name, Model, Controller, Material;
+            public string[] Lines;
+            public Vector2 Offset;   // x = to Usta's right, y = toward the player entry (metres)
+        }
+
+        static readonly Villager[] k_Villagers =
+        {
+            new Villager
+            {
+                Name = "Demirci", Model = "Black Smith/BlackSmith.fbx", Controller = "Black Smith/BS_Idle.controller", Material = "Black Smith/BlackSmith.mat",
+                Offset = new Vector2(2.8f, 0.8f),
+                Lines = new[]
+                {
+                    "Raftaki kılıcı ben dövdüm. Kurt dişinden serttir, merak etme.",
+                    "Kılıcı kavra ve güçlü savur. Hafif dokunuş kurdu durdurmaz.",
+                    "Alfa Kurt'un derisi kalındır. Önce yan tarafına vur, sonra geri çekil."
+                }
+            },
+            new Villager
+            {
+                Name = "Tüccar", Model = "Merchant/Merchant.fbx", Controller = "Merchant/M_Idle.controller", Material = "Merchant/Merchant.mat",
+                Offset = new Vector2(-2.8f, 0.8f),
+                Lines = new[]
+                {
+                    "Kırmızı şişe can, mavi şişe mana verir. Raftan alabilirsin.",
+                    "Şişeyi kavra, ağzına götür ve eğ. Biraz bekle, etkisini hissedeceksin.",
+                    "Bu seferlik bedava. Işık dönerse dükkânım yine açılır!"
+                }
+            },
+            new Villager
+            {
+                Name = "Terzi", Model = "Tailor/Tailor.fbx", Controller = "Tailor/T_Idle.controller", Material = "Tailor/Tailor.mat",
+                Offset = new Vector2(-4.8f, 2.6f),
+                Lines = new[]
+                {
+                    "Dün gece ormandan korkunç bir uluma geldi. Herkes kapısını kilitledi.",
+                    "Eskiden orman geceleri parlardı. Alfa Kurt o ışığı yutuyor.",
+                    "Sol bileğine bak: can ve mana orada. Kırmızı biterse geri çekil!"
+                }
+            },
+        };
+
+        // ------------------------------------------------------------------ menu
+        [MenuItem("LightSouls/Story/Build Full Story Pass (Hub + Forest)")]
+        static void BuildAll()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            BuildQuestText();
+            BuildHub();
+            BuildArena();
+            EditorSceneManager.OpenScene(k_HubScene);
+            Debug.Log("[Story] Done. Hub and WolfArena were saved. Open the Hub and press Play.");
+        }
+
+        [MenuItem("LightSouls/Story/1 · Village (Hub)")]
+        static void BuildHubMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            BuildQuestText();
+            BuildHub();
+        }
+
+        [MenuItem("LightSouls/Story/2 · Dark Forest + Alpha Wolf (WolfArena)")]
+        static void BuildArenaMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            BuildArena();
+        }
+
+        // ------------------------------------------------------------------ quest scroll
+        static void BuildQuestText()
+        {
+            var quest = AssetDatabase.LoadAssetAtPath<QuestDefinition>(k_Quest);
+            if (quest == null)
+            {
+                Debug.LogWarning($"[Story] Quest asset missing: {k_Quest}");
+                return;
+            }
+
+            var so = new SerializedObject(quest);
+            so.FindProperty("m_Title").stringValue = "Karanlık Orman";
+            so.FindProperty("m_Description").stringValue =
+                "Gölgeye bürünen Alfa Kurt ormanın ışığını yutuyor. Sürüyü dağıt, Alfa'yı yen ve Işıkköy'e dön.";
+            SetStrings(so.FindProperty("m_Objectives"), new[]
+            {
+                "Bilge Usta'yla konuş ve raftan silahını al.",
+                "Kuklada ateş topu rününü dene.",
+                "Ormandaki kurt sürüsünü dağıt.",
+                "Alfa Kurt'u yen.",
+                "Köye dön ve Bilge Usta'yla konuş."
+            });
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(quest);
+            AssetDatabase.SaveAssets();
+        }
+
+        // ------------------------------------------------------------------ hub
+        static void BuildHub()
+        {
+            var scene = EditorSceneManager.OpenScene(k_HubScene, OpenSceneMode.Single);
+            var giver = Object.FindFirstObjectByType<HubQuestGiver>(FindObjectsInactive.Include);
+            if (giver == null)
+            {
+                Debug.LogError("[Story] HubQuestGiver not found in the Hub.");
+                return;
+            }
+
+            var giverSo = new SerializedObject(giver);
+            var usta = (NpcDialogue)giverSo.FindProperty("m_Dialogue").objectReferenceValue;
+            SetStrings(giverSo.FindProperty("m_AwaitingGearLines"), k_UstaAwaitingGear);
+            SetStrings(giverSo.FindProperty("m_ActiveLines"), k_UstaActive);
+            SetStrings(giverSo.FindProperty("m_ClearedLines"), k_UstaCleared);
+            SetStrings(giverSo.FindProperty("m_TurnedInLines"), k_UstaTurnedIn);
+            giverSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var ustaSo = new SerializedObject(usta);
+            SetStrings(ustaSo.FindProperty("m_Lines"), k_UstaIntro);
+            ustaSo.ApplyModifiedPropertiesWithoutUndo();
+            var viewer = ustaSo.FindProperty("m_Viewer").objectReferenceValue as Transform;
+            SetSpeaker(usta.gameObject, "Bilge Usta");
+            ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");
+
+            // Layout relative to Usta, facing the player entry.
+            var entry = FindEntry("hub-entry");
+            var ustaPos = usta.transform.position;
+            var toEntry = Flat((entry != null ? entry.position : ustaPos + usta.transform.forward * 3f) - ustaPos);
+            var right = Vector3.Cross(Vector3.up, toEntry);
+
+            DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
+            var villagersRoot = new GameObject("Story_Villagers").transform;
+            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
+            foreach (var v in k_Villagers)
+            {
+                var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, villagersRoot);
+                npc.name = "Villager_" + v.Name;
+                var pos = ustaPos + right * v.Offset.x + toEntry * v.Offset.y;
+                var face = entry != null ? Flat(entry.position - pos) : toEntry;
+                npc.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(face));
+
+                var dialogue = npc.GetComponentInChildren<NpcDialogue>(true);
+                var so = new SerializedObject(dialogue);
+                SetStrings(so.FindProperty("m_Lines"), v.Lines);
+                so.FindProperty("m_Viewer").objectReferenceValue = viewer;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                SetSpeaker(npc, v.Name);
+                ReplaceVisual(dialogue.transform, $"{k_Characters}/{v.Model}", $"{k_Characters}/{v.Controller}", $"{k_Characters}/{v.Material}");
+            }
+
+            // Title over Usta at the start, hidden when the quest is accepted. Ending banner shown on turn-in.
+            var font = usta.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
+            var bannerRotation = Quaternion.LookRotation(-toEntry);
+            var title = CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
+                ustaPos + Vector3.up * 2.7f, bannerRotation, new Color(1f, 0.85f, 0.45f));
+            var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
+                ustaPos + Vector3.up * 2.7f, bannerRotation, new Color(0.7f, 1f, 0.75f));
+            ending.SetActive(false);
+
+            CleanEvent(giver.Accepted, giver);
+            CleanEvent(giver.TurnedIn, giver);
+            UnityEventTools.AddBoolPersistentListener(giver.Accepted, new UnityAction<bool>(title.SetActive), false);
+            UnityEventTools.AddBoolPersistentListener(giver.TurnedIn, new UnityAction<bool>(ending.SetActive), true);
+            EditorUtility.SetDirty(giver);
+
+            RenameSigns("Kurt Arenas", "Karanlık Orman");
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[Story] Hub saved: Bilge Usta, 3 villagers, title and ending banners. Move villagers in the Scene view if one stands in a wall.");
+        }
+
+        // ------------------------------------------------------------------ arena
+        static void BuildArena()
+        {
+            var scene = EditorSceneManager.OpenScene(k_ArenaScene, OpenSceneMode.Single);
+            var progress = Object.FindFirstObjectByType<WolfArenaProgress>(FindObjectsInactive.Include);
+            if (progress == null)
+            {
+                Debug.LogError("[Story] WolfArenaProgress not found in WolfArena.");
+                return;
+            }
+
+            var progressSo = new SerializedObject(progress);
+            var entrySpawn = progressSo.FindProperty("m_Entry").objectReferenceValue as SpawnPoint;
+            var status = progressSo.FindProperty("m_StatusMessage").objectReferenceValue as TMP_Text;
+            var boundary = GameObject.Find("ArenaBoundary");
+            var center = boundary != null ? boundary.transform.position : Vector3.zero;
+            var entry = entrySpawn != null ? entrySpawn.transform.position : center - Vector3.forward * 6f;
+
+            DestroyNamed("Story_Forest", "Story_AlphaWolf");
+            BuildForest(center);
+            var boss = BuildBoss(center, entry, status != null ? status.font : null);
+
+            progressSo.FindProperty("m_Boss").objectReferenceValue = boss;
+            progressSo.ApplyModifiedPropertiesWithoutUndo();
+            boss.gameObject.SetActive(false);
+
+            RenameSigns("Kurt Arenas", "Karanlık Orman");
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[Story] WolfArena saved: forest, fog, Alpha Wolf boss (wakes after the last wave).");
+        }
+
+        static void BuildForest(Vector3 center)
+        {
+            var root = new GameObject("Story_Forest").transform;
+            root.position = center;
+
+            // Dark ground beyond the walls. No collider, so the NavMesh and teleport areas stay as they are.
+            var ground = EditorAssetUtility.CreatePart("Forest Ground", PrimitiveType.Plane, root, new Vector3(0f, -0.02f, 0f),
+                new Vector3(9f, 1f, 9f), EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestGround", new Color(0.16f, 0.22f, 0.13f)), keepCollider: false);
+            ground.isStatic = true;
+
+            var trees = LoadPrefabs("Fol_TallTree_A", "Fol_TallTree_B", "Fol_Pine_A", "Fol_Pine_B");
+            var props = LoadPrefabs("Rock_Boulder_A", "Rock_Boulder_B", "Rock_Boulder_C", "Fol_Bush_A", "Fol_Bush_A_Grouped", "Prop_Stone_Grouped_A");
+            var doors = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(d => d.transform.position).ToArray();
+            var rng = new System.Random(7);
+
+            void Scatter(List<GameObject> prefabs, int count, float minRadius, float maxRadius, float minScale, float maxScale)
+            {
+                if (prefabs.Count == 0)
+                    return;
+                for (var i = 0; i < count; i++)
+                {
+                    var angle = (float)(rng.NextDouble() * Mathf.PI * 2f);
+                    var radius = Mathf.Lerp(minRadius, maxRadius, (float)rng.NextDouble());
+                    var pos = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+                    if (doors.Any(d => Vector2.Distance(new Vector2(d.x, d.z), new Vector2(pos.x, pos.z)) < 3f))
+                        continue;
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[rng.Next(prefabs.Count)], root);
+                    go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
+                    go.transform.localScale *= Mathf.Lerp(minScale, maxScale, (float)rng.NextDouble());
+                    go.isStatic = true;
+                }
+            }
+
+            Scatter(trees, 90, 11f, 30f, 0.8f, 1.3f);
+            Scatter(props, 35, 10f, 18f, 0.7f, 1.2f);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.03f;
+            RenderSettings.fogColor = new Color(0.13f, 0.17f, 0.16f);
+            RenderSettings.ambientIntensity = 0.8f;
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (light.type != LightType.Directional)
+                    continue;
+                light.color = new Color(0.72f, 0.8f, 1f);
+                light.intensity = 0.85f;
+            }
+        }
+
+        static BossAI BuildBoss(Vector3 center, Vector3 entry, TMP_FontAsset font)
+        {
+            var away = Flat(center - entry);
+            var pos = center + away * 4f;
+            if (NavMesh.SamplePosition(pos, out var hit, 4f, NavMesh.AllAreas))
+                pos = hit.position;
+            else
+                Debug.LogWarning("[Story] No NavMesh under the boss spawn. Re-bake the WolfArena NavMesh.");
+
+            var root = new GameObject("Story_AlphaWolf");
+            root.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(-away));
+
+            var modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{k_WolfBossFolder}/Perfabs/Wolfboss_A.prefab");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab, root.transform);
+            model.name = "Model";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            foreach (var c in model.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(c);
+
+            // Normalise the size: about 1.7 m tall.
+            if (RendererBoundsUtility.TryGetBounds(root.transform, model.transform, out var b) && b.size.y > 0.01f)
+                model.transform.localScale *= 1.7f / b.size.y;
+            RendererBoundsUtility.TryGetBounds(root.transform, model.transform, out b);
+
+            var animator = model.GetComponentInChildren<Animator>();
+            if (animator == null)
+                animator = model.AddComponent<Animator>();
+            animator.runtimeAnimatorController = BuildBossController();
+            animator.applyRootMotion = false;
+
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.direction = 2;
+            capsule.center = b.center;
+            capsule.radius = Mathf.Max(0.35f, Mathf.Min(b.size.x, b.size.y) * 0.5f);
+            capsule.height = Mathf.Max(capsule.radius * 2f, b.size.z);
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.7f;
+            agent.height = b.size.y;
+            agent.speed = 3.2f;
+            agent.acceleration = 10f;
+            agent.angularSpeed = 300f;
+
+            var ai = root.AddComponent<BossAI>();
+            var aiSo = new SerializedObject(ai);
+            aiSo.FindProperty("agent").objectReferenceValue = agent;
+            aiSo.FindProperty("animator").objectReferenceValue = animator;
+            aiSo.FindProperty("maxHealth").floatValue = 220f;
+            aiSo.FindProperty("meleeRange").floatValue = Mathf.Max(2.6f, b.size.z * 0.5f + 1.4f);
+            aiSo.FindProperty("rangedRange").floatValue = Mathf.Max(2.2f, b.size.z * 0.5f + 1.0f);   // < melee range: walks up and bites
+            aiSo.FindProperty("meleeDamage").floatValue = 12f;
+            aiSo.FindProperty("meleeCooldown").floatValue = 2.2f;
+            aiSo.FindProperty("telegraphDuration").floatValue = 0.6f;
+            aiSo.ApplyModifiedPropertiesWithoutUndo();
+
+            BuildNameplate(root.transform, ai, font, b.max.y + 0.5f);
+            return ai;
+        }
+
+        static void BuildNameplate(Transform boss, BossAI ai, TMP_FontAsset font, float height)
+        {
+            var plate = new GameObject("Nameplate").transform;
+            plate.SetParent(boss, false);
+            plate.localPosition = new Vector3(0f, height, 0f);
+
+            var label = new GameObject("Name").AddComponent<TextMeshPro>();
+            label.transform.SetParent(plate, false);
+            label.text = "Alfa Kurt";
+            if (font != null)
+                label.font = font;
+            label.fontSize = 3f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = new Color(1f, 0.55f, 0.45f);
+            label.rectTransform.sizeDelta = new Vector2(3f, 0.6f);
+
+            var back = EditorAssetUtility.CreatePart("Bar Back", PrimitiveType.Cube, plate, new Vector3(0f, -0.35f, 0.01f),
+                new Vector3(1.65f, 0.14f, 0.02f), EditorAssetUtility.GetOrCreateMaterial("M_Story_BarBack", new Color(0.08f, 0.08f, 0.08f)), keepCollider: false);
+            back.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var pivot = EditorAssetUtility.CreateEmpty("Fill Pivot", plate, new Vector3(-0.8f, -0.35f, 0f));
+            pivot.localScale = new Vector3(1.6f, 1f, 1f);
+            var fillMat = EditorAssetUtility.GetOrCreateMaterial("M_Story_BarFill", new Color(0.85f, 0.12f, 0.1f));
+            fillMat.EnableKeyword("_EMISSION");
+            fillMat.SetColor("_EmissionColor", new Color(0.85f, 0.12f, 0.1f));
+            var fill = EditorAssetUtility.CreatePart("Fill", PrimitiveType.Cube, pivot, new Vector3(0.5f, 0f, 0f), new Vector3(1f, 0.1f, 0.02f), fillMat, keepCollider: false);
+            fill.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var nameplate = plate.gameObject.AddComponent<BossNameplate>();
+            var so = new SerializedObject(nameplate);
+            so.FindProperty("m_Boss").objectReferenceValue = ai;
+            so.FindProperty("m_Fill").objectReferenceValue = pivot;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static AnimatorController BuildBossController()
+        {
+            var idle = LoadClip("battleidle", loop: true) ?? LoadClip("idle", loop: true);
+            var run = LoadClip("run", loop: true);
+            var bite = LoadClip("attack1", loop: false);
+            var swipe = LoadClip("attack2", loop: false) ?? bite;
+            var die = LoadClip("die", loop: false);
+
+            AssetDatabase.DeleteAsset(k_BossController);
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(k_BossController);
+            controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("MeleeAttack", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("RangedAttack", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+
+            var machine = controller.layers[0].stateMachine;
+            var sIdle = machine.AddState("Idle"); sIdle.motion = idle;
+            var sRun = machine.AddState("Run"); sRun.motion = run;
+            var sBite = machine.AddState("Bite"); sBite.motion = bite;
+            var sSwipe = machine.AddState("Swipe"); sSwipe.motion = swipe;
+            var sDie = machine.AddState("Die"); sDie.motion = die;
+            machine.defaultState = sIdle;
+
+            var go = sIdle.AddTransition(sRun); go.AddCondition(AnimatorConditionMode.If, 0f, "IsMoving"); go.hasExitTime = false; go.duration = 0.15f;
+            var stop = sRun.AddTransition(sIdle); stop.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsMoving"); stop.hasExitTime = false; stop.duration = 0.15f;
+            foreach (var (state, trigger) in new[] { (sBite, "MeleeAttack"), (sSwipe, "RangedAttack") })
+            {
+                var t = machine.AddAnyStateTransition(state);
+                t.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+                t.canTransitionToSelf = false;
+                t.duration = 0.1f;
+                var back = state.AddTransition(sIdle);
+                back.hasExitTime = true;
+                back.exitTime = 0.95f;
+                back.duration = 0.1f;
+            }
+            var toDie = machine.AddAnyStateTransition(sDie);
+            toDie.AddCondition(AnimatorConditionMode.If, 0f, "Die");
+            toDie.canTransitionToSelf = false;
+            toDie.duration = 0.1f;
+            return controller;
+        }
+
+        static AnimationClip LoadClip(string name, bool loop)
+        {
+            var path = $"{k_WolfBossFolder}/Animation/Wolfboss@{name}.FBX";
+            if (loop && AssetImporter.GetAtPath(path) is ModelImporter importer)
+            {
+                var clips = importer.clipAnimations.Length > 0 ? importer.clipAnimations : importer.defaultClipAnimations;
+                if (clips.Any(c => !c.loopTime))
+                {
+                    foreach (var c in clips)
+                        c.loopTime = true;
+                    importer.clipAnimations = clips;
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+        }
+
+        // ------------------------------------------------------------------ helpers
+        /// <summary>Hides the placeholder primitives of an NPC and puts a rigged character model in their place.</summary>
+        static void ReplaceVisual(Transform npc, string modelPath, string controllerPath, string materialPath)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null)
+            {
+                Debug.LogWarning($"[Story] Model missing: {modelPath}. Keeping the placeholder body.");
+                return;
+            }
+
+            var old = npc.Find("Story_Model");
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+
+            foreach (var r in npc.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.GetComponent<TMP_Text>() != null || IsUnder(r.transform, "Dialogue Panel") || IsUnder(r.transform, "Talk Prompt"))
+                    continue;
+                r.enabled = false;
+            }
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, npc);
+            instance.name = "Story_Model";
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            foreach (var c in instance.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(c);
+
+            // Feet on the NPC's floor, about 1.75 m tall.
+            if (RendererBoundsUtility.TryGetBounds(npc, instance.transform, out var b) && b.size.y > 0.01f)
+            {
+                instance.transform.localScale *= 1.75f / b.size.y;
+                RendererBoundsUtility.TryGetBounds(npc, instance.transform, out b);
+                var floor = FloorOffset(npc);
+                instance.transform.localPosition = new Vector3(0f, floor - b.min.y, 0f);
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material != null)
+            {
+                foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
+            }
+
+            var animator = instance.GetComponent<Animator>();
+            if (animator == null)
+                animator = instance.AddComponent<Animator>();
+            animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
+            animator.applyRootMotion = false;
+        }
+
+        /// <summary>Lowest point of the old placeholder body in NPC space. 0 when it has none.</summary>
+        static float FloorOffset(Transform npc)
+        {
+            var body = npc.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r => !r.enabled && !IsUnder(r.transform, "Story_Model")).ToArray();
+            return RendererBoundsUtility.TryGetBounds(npc, body, out var b) ? Mathf.Min(0f, b.min.y) : 0f;
+        }
+
+        static bool IsUnder(Transform t, string name)
+        {
+            for (; t != null; t = t.parent)
+                if (t.name == name)
+                    return true;
+            return false;
+        }
+
+        static void SetSpeaker(GameObject npc, string name)
+        {
+            foreach (var text in npc.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (text.gameObject.name != "Speaker")
+                    continue;
+                text.text = name;
+                EditorUtility.SetDirty(text);
+            }
+        }
+
+        static GameObject CreateBanner(string name, string text, TMP_FontAsset font, Vector3 position, Quaternion rotation, Color color)
+        {
+            var tmp = new GameObject(name).AddComponent<TextMeshPro>();
+            tmp.transform.SetPositionAndRotation(position, rotation);
+            tmp.text = text;
+            if (font != null)
+                tmp.font = font;
+            tmp.fontSize = 4.5f;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = color;
+            tmp.rectTransform.sizeDelta = new Vector2(6f, 2f);
+            return tmp.gameObject;
+        }
+
+        static void RenameSigns(string contains, string replacement)
+        {
+            foreach (var text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (text.text == null || !text.text.Contains(contains))
+                    continue;
+                text.text = replacement;
+                EditorUtility.SetDirty(text);
+            }
+        }
+
+        static Transform FindEntry(string id)
+        {
+            var spawns = Object.FindObjectsByType<SpawnPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            return (spawns.FirstOrDefault(s => s.Id == id) ?? spawns.FirstOrDefault())?.transform;
+        }
+
+        static List<GameObject> LoadPrefabs(params string[] names) =>
+            names.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{k_Nature}/{n}.prefab")).Where(p => p != null).ToList();
+
+        static void DestroyNamed(params string[] names)
+        {
+            foreach (var root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+                if (names.Contains(root.name))
+                    Object.DestroyImmediate(root);
+        }
+
+        /// <summary>Removes persistent listeners whose target was deleted (left over from an earlier run).</summary>
+        static void CleanEvent(UnityEventBase evt, Object owner)
+        {
+            for (var i = evt.GetPersistentEventCount() - 1; i >= 0; i--)
+            {
+                var target = evt.GetPersistentTarget(i);
+                if (target == null || (target is GameObject go && go.name.StartsWith("Story_")))
+                    UnityEventTools.RemovePersistentListener(evt, i);
+            }
+            EditorUtility.SetDirty(owner);
+        }
+
+        static void SetStrings(SerializedProperty array, IReadOnlyList<string> values)
+        {
+            array.arraySize = values.Count;
+            for (var i = 0; i < values.Count; i++)
+                array.GetArrayElementAtIndex(i).stringValue = values[i];
+        }
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 0.0001f ? v.normalized : Vector3.forward;
+        }
+    }
+}

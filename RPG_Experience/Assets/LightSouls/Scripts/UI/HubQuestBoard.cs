@@ -35,11 +35,11 @@ namespace LightSouls.UI
         {
             m_Text.text = WolfQuestRun.Stage switch
             {
-                WolfQuestStage.Intro => "Kurt Sınavı\nUstayı işaret et ve kavrama tuşuyla konuş.",
-                WolfQuestStage.Active when m_ArenaDoor.IsOpen => "Arena açık\nİstersen önce asayı eğitim hedefinde dene.",
-                WolfQuestStage.Active => "Görev alındı\nRaftan bir silah al.",
-                WolfQuestStage.Cleared => "Kurtlar yenildi\nGörevi teslim etmek için ustayla konuş.",
-                WolfQuestStage.TurnedIn => "Kurt Sınavı tamamlandı\nCan ve mana yenilendi.",
+                WolfQuestStage.Intro => "Işıkköy\nBilge Usta'yı işaret et ve kavrama tuşuyla konuş.\nKöylülerle de konuşabilirsin.",
+                WolfQuestStage.Active when m_ArenaDoor.IsOpen => "Orman kapısı açık\nÖnce asayla kuklada ateş topunu dene.",
+                WolfQuestStage.Active => "Görev alındı\nRaftan kılıcı veya asayı al.",
+                WolfQuestStage.Cleared => "Alfa Kurt yenildi\nBilge Usta'yla konuş.",
+                WolfQuestStage.TurnedIn => "Işık geri döndü\nOyun tamamlandı · Teşekkürler!",
                 _ => string.Empty
             };
         }
