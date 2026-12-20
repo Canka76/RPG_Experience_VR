@@ -13,6 +13,9 @@ namespace LightSouls.EditorTools
         public const string FoliageShaderName = "LightSouls/Foliage";
         public const string EmissiveFlickerShaderName = "LightSouls/Emissive Flicker";
 
+        const float k_NeedleSmoothness = 0.18f;
+        const float k_BarkSmoothness = 0.12f;
+
         /// <summary>Configures a foliage card/needle material (alpha clip, double-sided, alpha-to-coverage, translucency).</summary>
         public static void ConfigureFoliageCards(Material material, float windHeight, float cutoff = 0.45f,
             float flutterScale = 1f, float windScale = 1f, float translucencyStrength = 0.6f)
@@ -42,6 +45,8 @@ namespace LightSouls.EditorTools
 
             material.SetFloat("_UseMaskMap", 0f);
             material.DisableKeyword("_MASKMAP");
+            // Needles are matte: imported smoothness (often 1 from the Lit conversion) mirrors the sky and turns pines frosty blue.
+            material.SetFloat("_Smoothness", k_NeedleSmoothness);
 
             material.SetColor("_TranslucencyColor", new Color(0.55f, 0.65f, 0.25f, 1f));
             material.SetFloat("_TranslucencyStrength", translucencyStrength);
@@ -86,6 +91,7 @@ namespace LightSouls.EditorTools
 
             material.SetFloat("_UseMaskMap", 0f);
             material.DisableKeyword("_MASKMAP");
+            material.SetFloat("_Smoothness", k_BarkSmoothness);
 
             material.SetFloat("_TranslucencyStrength", 0f);
             material.SetFloat("_WindScale", windScale);
