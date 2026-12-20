@@ -268,7 +268,13 @@ namespace LightSouls.EditorTools
         static bool BuildHouseDoor(Vector3? pickPoint)
         {
             var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            var houses = renderers.Where(r => r.name.StartsWith("House_") && !r.name.Contains("InteriorBlock")).ToArray();
+            // House_* are empty parent nodes in the village model; their bounds come from their child meshes.
+            var houses = Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Where(t => t.name.StartsWith("House_") && !t.name.Contains("InteriorBlock"))
+                .Select(t => (t, t.GetComponentsInChildren<Renderer>()))
+                .Where(h => h.Item2.Length > 0)
+                .Select(h => (name: h.t.name, bounds: h.Item2.Skip(1).Aggregate(h.Item2[0].bounds, (b, x) => { b.Encapsulate(x.bounds); return b; })))
+                .ToArray();
 
             Vector3 pick;
             if (pickPoint.HasValue)
@@ -281,7 +287,6 @@ namespace LightSouls.EditorTools
 
             // Only doors that belong to an empty house (not the shops).
             var panel = renderers.Where(r => r.name.StartsWith("SM_Door_Exterior_001") && !r.name.Contains("Frame"))
-                .Where(r => houses.Any(h => h.bounds.SqrDistance(r.bounds.center) < 4f))
                 .OrderBy(r => (r.bounds.center - pick).sqrMagnitude).FirstOrDefault();
             if (panel == null)
             {
@@ -297,7 +302,7 @@ namespace LightSouls.EditorTools
             var db = panel.bounds;
             var widthAxis = db.size.x >= db.size.z ? Vector3.right : Vector3.forward;
             var normal = Vector3.Cross(Vector3.up, widthAxis);
-            var inside = house != null ? house.bounds.center : db.center - normal;
+            var inside = houses.Length > 0 ? house.bounds.center : db.center - normal;
             if (Vector3.Dot(db.center - inside, normal) < 0f)
                 normal = -normal;                                    // normal now points out of the house
             var halfWidth = Vector3.Dot(db.extents, new Vector3(Mathf.Abs(widthAxis.x), 0f, Mathf.Abs(widthAxis.z)));
@@ -351,7 +356,7 @@ namespace LightSouls.EditorTools
 
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
             Selection.activeTransform = root;
-            Debug.Log($"[Story] '{(house != null ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name} at {panel.bounds.center}.");
+            Debug.Log($"[Story] '{(houses.Length > 0 ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name} at {panel.bounds.center}.");
             return true;
         }
 
