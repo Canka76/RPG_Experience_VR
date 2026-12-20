@@ -59,6 +59,8 @@ namespace LightSouls.EditorTools
         }
 
         const string k_VillageScene = "Assets/Sahne Dosyaları/AnaScene.unity";
+        const string k_VillageModel = "Assets/Sahne Dosyaları/Baslangic_Koyu_Unity/Baslangic_Koyu.fbx";
+        const float k_NpcPivotHeight = 1.45f;   // WorkshopNpc's pivot sits at head height (its capsule reaches 1.35 m below it)
 
         static readonly Villager[] k_Villagers =
         {
@@ -183,6 +185,7 @@ namespace LightSouls.EditorTools
                 Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
 
             DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
+            AddVillageColliders();
             var root = new GameObject("Story_VillageNpcs").transform;
             var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
             Transform usta = null;
@@ -196,10 +199,18 @@ namespace LightSouls.EditorTools
                     continue;
                 }
 
-                // The talking NPC (collider, prompt, dialogue panel) stands where the village character is; its placeholder body is hidden.
+                // The talking NPC (prompt, dialogue panel, pointable collider) floats just in front of the character's chest.
+                // Its pivot is at head height and its readable side is local -Z, so it is turned away from the character's front.
+                AddBodyCollider(character);
+                var front = Flat(character.forward);
+                var depth = 0.3f;
+                if (RendererBoundsUtility.TryGetBounds(character, character, out var cb))
+                    depth = cb.extents.z * character.lossyScale.z;
                 var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, root);
                 npc.name = "Talk_" + v.Name;
-                npc.transform.SetPositionAndRotation(character.position, Quaternion.LookRotation(Flat(character.forward)));
+                npc.transform.SetPositionAndRotation(
+                    character.position + front * (depth + 0.25f) + Vector3.up * k_NpcPivotHeight,
+                    Quaternion.LookRotation(-front));
                 HidePlaceholder(npc.transform);
 
                 var dialogue = npc.GetComponentInChildren<NpcDialogue>(true);
@@ -220,7 +231,7 @@ namespace LightSouls.EditorTools
                 var door = (GameObject)PrefabUtility.InstantiatePrefab(doorPrefab);
                 door.name = "Story_WorkshopDoor";
                 var forward = Flat(anchor.forward);
-                var pos = anchor.position + Vector3.Cross(Vector3.up, forward) * 3f;
+                var pos = anchor.position + Vector3.Cross(Vector3.up, forward) * 3f + forward * 1.5f;
                 door.transform.SetPositionAndRotation(new Vector3(pos.x, anchor.position.y, pos.z), Quaternion.LookRotation(forward));
                 var doorSo = new SerializedObject(door.GetComponent<SceneTransitionDoor>());
                 doorSo.FindProperty("m_TargetScene").stringValue = "Hub";
@@ -235,7 +246,7 @@ namespace LightSouls.EditorTools
                 sign.GetComponent<TextMeshPro>().fontSize = 3f;
 
                 CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
-                    anchor.position + Vector3.up * 3.2f, Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
+                    anchor.position + Vector3.up * 4.3f, Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
                 Debug.Log($"[Story] Workshop door placed at {door.transform.position}. Move it in the Scene view if it is inside a house.");
             }
 
@@ -259,6 +270,45 @@ namespace LightSouls.EditorTools
             list.AddRange(EditorBuildSettings.scenes.Where(s => !wanted.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false)));
             EditorBuildSettings.scenes = list.ToArray();
             Debug.Log("[Story] Build scene list: AnaScene → Hub → WolfArena.");
+        }
+
+        /// <summary>The village FBX was imported without colliders: give every mesh in it a MeshCollider so the player cannot walk through.</summary>
+        static void AddVillageColliders()
+        {
+            var added = 0;
+            foreach (var village in FindModelInstances(k_VillageModel))
+            {
+                foreach (var filter in village.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh == null || filter.GetComponent<Collider>() != null)
+                        continue;
+                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                    added++;
+                }
+            }
+            Debug.Log($"[Story] Village colliders added: {added}.");
+        }
+
+        static void AddBodyCollider(Transform character)
+        {
+            if (character.GetComponent<Collider>() != null || !RendererBoundsUtility.TryGetBounds(character, character, out var b))
+                return;
+            var capsule = character.gameObject.AddComponent<CapsuleCollider>();
+            capsule.center = b.center;
+            capsule.height = b.size.y;
+            capsule.radius = Mathf.Max(0.1f, Mathf.Min(b.extents.x, b.extents.z));
+        }
+
+        static IEnumerable<Transform> FindModelInstances(string modelPath)
+        {
+            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!PrefabUtility.IsAnyPrefabInstanceRoot(go))
+                    continue;
+                var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(go);
+                if (source != null && AssetDatabase.GetAssetPath(source) == modelPath)
+                    yield return go.transform;
+            }
         }
 
         static Transform FindModelInstance(string modelPath)
@@ -598,7 +648,8 @@ namespace LightSouls.EditorTools
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, npc);
             instance.name = "Story_Model";
             instance.transform.localPosition = Vector3.zero;
-            instance.transform.localRotation = Quaternion.identity;
+            // The NPC's readable side is its local -Z, so the character faces -Z (toward the player).
+            instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             foreach (var c in instance.GetComponentsInChildren<Collider>(true))
                 Object.DestroyImmediate(c);
 
@@ -608,7 +659,8 @@ namespace LightSouls.EditorTools
                 instance.transform.localScale *= 1.75f / b.size.y;
                 RendererBoundsUtility.TryGetBounds(npc, instance.transform, out b);
                 var floor = FloorOffset(npc);
-                instance.transform.localPosition = new Vector3(0f, floor - b.min.y, 0f);
+                // Stand just behind the prompt and dialogue panel (they sit at local z = -0.17).
+                instance.transform.localPosition = new Vector3(0f, floor - b.min.y, Mathf.Max(0.1f, b.extents.z));
             }
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
@@ -625,12 +677,15 @@ namespace LightSouls.EditorTools
             animator.applyRootMotion = false;
         }
 
-        /// <summary>Lowest point of the old placeholder body in NPC space. 0 when it has none.</summary>
+        /// <summary>Floor height below the NPC pivot, in NPC space: a raycast to the scene floor, else the bottom of its capsule.</summary>
         static float FloorOffset(Transform npc)
         {
-            var body = npc.GetComponentsInChildren<MeshRenderer>(true)
-                .Where(r => !r.enabled && !IsUnder(r.transform, "Story_Model")).ToArray();
-            return RendererBoundsUtility.TryGetBounds(npc, body, out var b) ? Mathf.Min(0f, b.min.y) : 0f;
+            Physics.SyncTransforms();
+            var hits = Physics.RaycastAll(npc.position + Vector3.up * 0.1f, Vector3.down, 5f)
+                .Where(h => !h.collider.transform.IsChildOf(npc)).OrderBy(h => h.distance).ToArray();
+            if (hits.Length > 0)
+                return npc.InverseTransformPoint(hits[0].point).y;
+            return -(k_NpcPivotHeight - 0.1f);
         }
 
         static bool IsUnder(Transform t, string name)
