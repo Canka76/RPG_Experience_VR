@@ -12,10 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51b15d7eef7f88a4a8abef8217f2524a, type: 3}
   m_Name: WolfTrial
   m_EditorClassIdentifier: 
-  m_Title: "Kurt S\u0131nav\u0131"
-  m_Description: "Ormandaki kurt s\xFCr\xFCs\xFCn\xFC da\u011F\u0131t ve at\xF6lyeye
+  m_Title: "Karanl\u0131k Orman"
+  m_Description: "G\xF6lgeye b\xFCr\xFCnen Alfa Kurt orman\u0131n \u0131\u015F\u0131\u011F\u0131n\u0131
+    yutuyor. S\xFCr\xFCy\xFC da\u011F\u0131t, Alfa'y\u0131 yen ve I\u015F\u0131kk\xF6y'e
     d\xF6n."
   m_Objectives:
-  - "Ustayla konu\u015Fup donan\u0131m\u0131n\u0131 al."
-  - "Arenadaki b\xFCt\xFCn kurtlar\u0131 yen."
-  - "At\xF6lyeye d\xF6n ve ustayla konu\u015F."
+  - "Bilge Usta'yla konu\u015F ve raftan silah\u0131n\u0131 al."
+  - "Kuklada ate\u015F topu r\xFCn\xFCn\xFC dene."
+  - "Ormandaki kurt s\xFCr\xFCs\xFCn\xFC da\u011F\u0131t."
+  - Alfa Kurt'u yen.
+  - "K\xF6ye d\xF6n ve Bilge Usta'yla konu\u015F."

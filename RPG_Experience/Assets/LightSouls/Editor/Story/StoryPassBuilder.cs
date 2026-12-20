@@ -17,7 +17,7 @@ namespace LightSouls.EditorTools
 {
     /// <summary>
     /// Story pass for the delivery build: "Işıkköy'ün Son Işığı".
-    /// Hub = the village (Bilge Usta plus three villagers, story dialogue, title and ending banners).
+    /// AnaScene = the village (Bilge Usta and three villagers talk; door to the workshop). Hub = Usta's workshop (quest, gear, ending banner).
     /// WolfArena = the Dark Forest (trees, fog) with the Alpha Wolf boss after the last wave.
     /// Every step can be re-run: objects named Story_* are rebuilt each time.
     /// </summary>
@@ -54,43 +54,52 @@ namespace LightSouls.EditorTools
 
         struct Villager
         {
-            public string Name, Model, Controller, Material;
+            public string Name, Model;
             public string[] Lines;
-            public Vector2 Offset;   // x = to Usta's right, y = toward the player entry (metres)
         }
+
+        const string k_VillageScene = "Assets/Sahne Dosyaları/AnaScene.unity";
 
         static readonly Villager[] k_Villagers =
         {
             new Villager
             {
-                Name = "Demirci", Model = "Black Smith/BlackSmith.fbx", Controller = "Black Smith/BS_Idle.controller", Material = "Black Smith/BlackSmith.mat",
-                Offset = new Vector2(2.8f, 0.8f),
+                Name = "Bilge Usta", Model = "Sorcerer/Sorcerer.fbx",
                 Lines = new[]
                 {
-                    "Raftaki kılıcı ben dövdüm. Kurt dişinden serttir, merak etme.",
+                    "Sonunda geldin, yolcu! Işıkköy'e hoş geldin.",
+                    "Ormanın ışığı her gece biraz daha sönüyor. Kurtlar köyümüzün kapısına dayandı.",
+                    "Önce köylülerle konuş, sonra atölyeme gel. Seni orada savaşa hazırlayacağım.",
+                    "Atölyemin kapısı hemen yanımda. Seni içeride bekliyorum."
+                }
+            },
+            new Villager
+            {
+                Name = "Demirci", Model = "Black Smith/BlackSmith.fbx",
+                Lines = new[]
+                {
+                    "Ustanın atölyesindeki kılıcı ben dövdüm. Kurt dişinden serttir, merak etme.",
                     "Kılıcı kavra ve güçlü savur. Hafif dokunuş kurdu durdurmaz.",
-                    "Alfa Kurt'un derisi kalındır. Önce yan tarafına vur, sonra geri çekil."
+                    "Alfa Kurt'un derisi kalındır. Vur ve geri çekil, sakın arkanı dönme."
                 }
             },
             new Villager
             {
-                Name = "Tüccar", Model = "Merchant/Merchant.fbx", Controller = "Merchant/M_Idle.controller", Material = "Merchant/Merchant.mat",
-                Offset = new Vector2(-2.8f, 0.8f),
+                Name = "Tüccar", Model = "Merchant/Merchant.fbx",
                 Lines = new[]
                 {
-                    "Kırmızı şişe can, mavi şişe mana verir. Raftan alabilirsin.",
+                    "Ustanın rafında iksirler var. Kırmızı şişe can, mavi şişe mana verir.",
                     "Şişeyi kavra, ağzına götür ve eğ. Biraz bekle, etkisini hissedeceksin.",
-                    "Bu seferlik bedava. Işık dönerse dükkânım yine açılır!"
+                    "Işık geri dönerse dükkânım yine açılır. Sana güveniyoruz!"
                 }
             },
             new Villager
             {
-                Name = "Terzi", Model = "Tailor/Tailor.fbx", Controller = "Tailor/T_Idle.controller", Material = "Tailor/Tailor.mat",
-                Offset = new Vector2(-4.8f, 2.6f),
+                Name = "Terzi", Model = "Tailor/Tailor.fbx",
                 Lines = new[]
                 {
                     "Dün gece ormandan korkunç bir uluma geldi. Herkes kapısını kilitledi.",
-                    "Eskiden orman geceleri parlardı. Alfa Kurt o ışığı yutuyor.",
+                    "Eskiden orman geceleri parlardı. Şimdi Alfa Kurt o ışığı yutuyor.",
                     "Sol bileğine bak: can ve mana orada. Kırmızı biterse geri çekil!"
                 }
             },
@@ -103,13 +112,24 @@ namespace LightSouls.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
             BuildQuestText();
+            BuildVillage();
             BuildHub();
             BuildArena();
-            EditorSceneManager.OpenScene(k_HubScene);
-            Debug.Log("[Story] Done. Hub and WolfArena were saved. Open the Hub and press Play.");
+            SetBuildScenes();
+            EditorSceneManager.OpenScene(k_VillageScene);
+            Debug.Log("[Story] Done. AnaScene (village), Hub (workshop) and WolfArena (forest) were saved. AnaScene is the first scene: press Play.");
         }
 
-        [MenuItem("LightSouls/Story/1 · Village (Hub)")]
+        [MenuItem("LightSouls/Story/0 · Village (AnaScene)")]
+        static void BuildVillageMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            BuildVillage();
+            SetBuildScenes();
+        }
+
+        [MenuItem("LightSouls/Story/1 · Workshop (Hub)")]
         static void BuildHubMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -153,6 +173,117 @@ namespace LightSouls.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        // ------------------------------------------------------------------ village
+        static void BuildVillage()
+        {
+            var scene = EditorSceneManager.OpenScene(k_VillageScene, OpenSceneMode.Single);
+            var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
+            var viewer = origin != null && origin.Camera != null ? origin.Camera.transform : null;
+            if (viewer == null)
+                Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
+
+            DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
+            var root = new GameObject("Story_VillageNpcs").transform;
+            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
+            Transform usta = null;
+
+            foreach (var v in k_Villagers)
+            {
+                var character = FindModelInstance($"{k_Characters}/{v.Model}");
+                if (character == null)
+                {
+                    Debug.LogWarning($"[Story] {v.Model} is not placed in AnaScene; {v.Name} skipped.");
+                    continue;
+                }
+
+                // The talking NPC (collider, prompt, dialogue panel) stands where the village character is; its placeholder body is hidden.
+                var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, root);
+                npc.name = "Talk_" + v.Name;
+                npc.transform.SetPositionAndRotation(character.position, Quaternion.LookRotation(Flat(character.forward)));
+                HidePlaceholder(npc.transform);
+
+                var dialogue = npc.GetComponentInChildren<NpcDialogue>(true);
+                var so = new SerializedObject(dialogue);
+                SetStrings(so.FindProperty("m_Lines"), v.Lines);
+                so.FindProperty("m_Viewer").objectReferenceValue = viewer;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                SetSpeaker(npc, v.Name);
+                if (v.Name == "Bilge Usta")
+                    usta = character;
+            }
+
+            // Door to Usta's workshop (the Hub scene), next to Usta.
+            var anchor = usta != null ? usta : (origin != null ? origin.transform : null);
+            var doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LightSouls/Prefabs/World/TransitionDoor.prefab");
+            if (anchor != null && doorPrefab != null)
+            {
+                var door = (GameObject)PrefabUtility.InstantiatePrefab(doorPrefab);
+                door.name = "Story_WorkshopDoor";
+                var forward = Flat(anchor.forward);
+                var pos = anchor.position + Vector3.Cross(Vector3.up, forward) * 3f;
+                door.transform.SetPositionAndRotation(new Vector3(pos.x, anchor.position.y, pos.z), Quaternion.LookRotation(forward));
+                var doorSo = new SerializedObject(door.GetComponent<SceneTransitionDoor>());
+                doorSo.FindProperty("m_TargetScene").stringValue = "Hub";
+                doorSo.FindProperty("m_SpawnPointId").stringValue = "hub-entry";
+                doorSo.FindProperty("m_RequireOpen").boolValue = false;
+                doorSo.ApplyModifiedPropertiesWithoutUndo();
+
+                var font = root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
+                var sign = CreateBanner("Sign", "Usta'nın Atölyesi", font, door.transform.position + Vector3.up * 3.2f,
+                    Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
+                sign.transform.SetParent(door.transform, true);
+                sign.GetComponent<TextMeshPro>().fontSize = 3f;
+
+                CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
+                    anchor.position + Vector3.up * 3.2f, Quaternion.LookRotation(-forward), new Color(1f, 0.85f, 0.45f));
+                Debug.Log($"[Story] Workshop door placed at {door.transform.position}. Move it in the Scene view if it is inside a house.");
+            }
+
+            // Old prototype props: the real sword, staff and training target are in Usta's workshop.
+            foreach (var name in new[] { "SwordPlaceholder", "TargetDummy", "Spell System" })
+            {
+                var go = GameObject.Find(name);
+                if (go != null)
+                    go.SetActive(false);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[Story] AnaScene saved: 4 talking villagers and the workshop door.");
+        }
+
+        static void SetBuildScenes()
+        {
+            var wanted = new[] { k_VillageScene, k_HubScene, k_ArenaScene };
+            var list = wanted.Select(p => new EditorBuildSettingsScene(p, true)).ToList();
+            list.AddRange(EditorBuildSettings.scenes.Where(s => !wanted.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false)));
+            EditorBuildSettings.scenes = list.ToArray();
+            Debug.Log("[Story] Build scene list: AnaScene → Hub → WolfArena.");
+        }
+
+        static Transform FindModelInstance(string modelPath)
+        {
+            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!PrefabUtility.IsAnyPrefabInstanceRoot(go))
+                    continue;
+                var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(go);
+                if (source != null && AssetDatabase.GetAssetPath(source) == modelPath)
+                    return go.transform;
+            }
+            return null;
+        }
+
+        static void HidePlaceholder(Transform npc)
+        {
+            foreach (var r in npc.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.GetComponent<TMP_Text>() != null || IsUnder(r.transform, "Dialogue Panel") || IsUnder(r.transform, "Talk Prompt"))
+                    continue;
+                r.enabled = false;
+            }
+        }
+
         // ------------------------------------------------------------------ hub
         static void BuildHub()
         {
@@ -183,40 +314,17 @@ namespace LightSouls.EditorTools
             var entry = FindEntry("hub-entry");
             var ustaPos = usta.transform.position;
             var toEntry = Flat((entry != null ? entry.position : ustaPos + usta.transform.forward * 3f) - ustaPos);
-            var right = Vector3.Cross(Vector3.up, toEntry);
 
             DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
-            var villagersRoot = new GameObject("Story_Villagers").transform;
-            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
-            foreach (var v in k_Villagers)
-            {
-                var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, villagersRoot);
-                npc.name = "Villager_" + v.Name;
-                var pos = ustaPos + right * v.Offset.x + toEntry * v.Offset.y;
-                var face = entry != null ? Flat(entry.position - pos) : toEntry;
-                npc.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(face));
-
-                var dialogue = npc.GetComponentInChildren<NpcDialogue>(true);
-                var so = new SerializedObject(dialogue);
-                SetStrings(so.FindProperty("m_Lines"), v.Lines);
-                so.FindProperty("m_Viewer").objectReferenceValue = viewer;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                SetSpeaker(npc, v.Name);
-                ReplaceVisual(dialogue.transform, $"{k_Characters}/{v.Model}", $"{k_Characters}/{v.Controller}", $"{k_Characters}/{v.Material}");
-            }
-
             // Title over Usta at the start, hidden when the quest is accepted. Ending banner shown on turn-in.
             var font = usta.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
             var bannerRotation = Quaternion.LookRotation(-toEntry);
-            var title = CreateBanner("Story_TitleBanner", "LightSouls\n<size=60%>Işıkköy'ün Son Işığı</size>", font,
-                ustaPos + Vector3.up * 2.7f, bannerRotation, new Color(1f, 0.85f, 0.45f));
             var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
                 ustaPos + Vector3.up * 2.7f, bannerRotation, new Color(0.7f, 1f, 0.75f));
             ending.SetActive(false);
 
             CleanEvent(giver.Accepted, giver);
             CleanEvent(giver.TurnedIn, giver);
-            UnityEventTools.AddBoolPersistentListener(giver.Accepted, new UnityAction<bool>(title.SetActive), false);
             UnityEventTools.AddBoolPersistentListener(giver.TurnedIn, new UnityAction<bool>(ending.SetActive), true);
             EditorUtility.SetDirty(giver);
 
@@ -224,7 +332,7 @@ namespace LightSouls.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[Story] Hub saved: Bilge Usta, 3 villagers, title and ending banners. Move villagers in the Scene view if one stands in a wall.");
+            Debug.Log("[Story] Hub saved: Bilge Usta's workshop dialogue and the ending banner.");
         }
 
         // ------------------------------------------------------------------ arena
