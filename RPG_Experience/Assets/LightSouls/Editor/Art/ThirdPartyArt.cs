@@ -16,6 +16,18 @@ namespace LightSouls.EditorTools
         public const string CastleDoorModelPath = k_PolyHaven + "/LargeCastleDoor/large_castle_door_2k.fbx";
         public const string ChemistrySetModelPath = k_PolyHaven + "/ChemistrySet/chemistry_set_2k.fbx";
 
+        // G3 – Sky HDRIs (2D equirectangular latlong).
+        public const string VillageHdriPath = k_PolyHaven + "/HDRI/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
+        public const string HubHdriPath = k_PolyHaven + "/HDRI/rustig_koppie_puresky_4k.hdr";
+        public const string ForestHdriPath = k_PolyHaven + "/HDRI/kloofendal_misty_morning_puresky_4k.hdr";
+        public const string WolfArenaHdriPath = k_PolyHaven + "/HDRI/kloofendal_overcast_puresky_4k.hdr";
+
+        // G3 – Ground and architectural PBR material sets.
+        public static readonly string ForestGroundMaterialPath = PolyHavenMaterial("ForestGround04", "forest_ground_04");
+        public static readonly string BrownMudLeavesMaterialPath = PolyHavenMaterial("BrownMudLeaves01", "brown_mud_leaves_01");
+        public static readonly string SandstoneCracksMaterialPath = PolyHavenMaterial("SandstoneCracks", "sandstone_cracks");
+        public static readonly string CobblestoneFloorMaterialPath = PolyHavenMaterial("CobblestoneFloor04", "cobblestone_floor_04");
+
         public static readonly string CastleDoorMaterialPath =
             PbrMaterialPaths.MaterialPath(k_PolyHaven + "/LargeCastleDoor", "large_castle_door", transparent: false);
 
@@ -53,5 +65,8 @@ namespace LightSouls.EditorTools
 
         static string AmbientCGMaterial(string assetId) =>
             PbrMaterialPaths.MaterialPath($"{k_AmbientCG}/{assetId}", assetId, transparent: false);
+
+        static string PolyHavenMaterial(string folder, string setName) =>
+            PbrMaterialPaths.MaterialPath($"{k_PolyHaven}/{folder}", setName, transparent: false);
     }
 }

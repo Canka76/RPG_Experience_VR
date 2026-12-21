@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace LightSouls.Spells
@@ -5,6 +6,10 @@ namespace LightSouls.Spells
     /// <summary>Creates a fireball only after a valid rune and optional mana check.</summary>
     public sealed class FireballSpellCaster : MonoBehaviour
     {
+        public enum CastResult { Launched, RejectedRune, InsufficientMana }
+
+        public event Action<CastResult> CastResolved;
+
         [Tooltip("Recognizer whose RuneAccepted event starts the cast.")]
         [SerializeField] private UnistrokeRuneRecognizer recognizer;
         [Tooltip("Projectile prefab or simple cube/capsule carrying FireballProjectile.")]
@@ -13,6 +18,7 @@ namespace LightSouls.Spells
         [SerializeField] private Transform spawnPoint;
         [Tooltip("Optional component implementing IManaUser. Leave empty for placeholder testing without a mana gate.")]
         [SerializeField] private MonoBehaviour manaUserComponent;
+        [SerializeField] private bool usePlayerMana;
         [SerializeField, Min(0f)] private float manaCost = 10f;
 
         private void Awake()
@@ -24,37 +30,54 @@ namespace LightSouls.Spells
         private void OnEnable()
         {
             if (recognizer != null)
+            {
                 recognizer.RuneAccepted += HandleRuneAccepted;
+                recognizer.RuneRejected += HandleRuneRejected;
+            }
         }
 
         private void OnDisable()
         {
             if (recognizer != null)
+            {
                 recognizer.RuneAccepted -= HandleRuneAccepted;
+                recognizer.RuneRejected -= HandleRuneRejected;
+            }
         }
+
+        private void HandleRuneRejected(float similarity) => CastResolved?.Invoke(CastResult.RejectedRune);
 
         private void HandleRuneAccepted(float similarity)
         {
             if (projectilePrefab == null || spawnPoint == null)
                 return;
 
-            if (!TrySpendMana())
-                return;
-
             Vector3 direction = spawnPoint.forward;
             if (direction.sqrMagnitude <= Mathf.Epsilon)
                 return;
+
+            if (!TrySpendMana())
+            {
+                CastResolved?.Invoke(CastResult.InsufficientMana);
+                return;
+            }
 
             FireballProjectile projectile = Instantiate(
                 projectilePrefab,
                 spawnPoint.position,
                 Quaternion.LookRotation(direction.normalized));
             projectile.Launch(direction.normalized);
+            CastResolved?.Invoke(CastResult.Launched);
         }
 
         private bool TrySpendMana()
         {
-            if (manaCost <= 0f || manaUserComponent == null)
+            if (manaCost <= 0f)
+                return true;
+            if (usePlayerMana)
+                return LightSouls.Player.PlayerStats.Instance != null &&
+                    LightSouls.Player.PlayerStats.Instance.TrySpendMana(manaCost);
+            if (manaUserComponent == null)
                 return true;
 
             LightSouls.Player.IManaUser manaUser = manaUserComponent as LightSouls.Player.IManaUser;

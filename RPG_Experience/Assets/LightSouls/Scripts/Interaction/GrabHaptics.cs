@@ -25,6 +25,12 @@ namespace LightSouls.Interaction
         [SerializeField, Min(0f), Tooltip("Haptic duration in seconds on release.")]
         float m_ReleaseDuration = 0.04f;
 
+        [SerializeField, Range(0f, 1f), Tooltip("Haptic strength when a held object lands a hit.")]
+        float m_ImpactAmplitude = 0.65f;
+
+        [SerializeField, Min(0f), Tooltip("Haptic duration in seconds on impact.")]
+        float m_ImpactDuration = 0.1f;
+
         XRBaseInteractable m_Interactable;
 
         void Awake() => m_Interactable = GetComponent<XRBaseInteractable>();
@@ -55,6 +61,12 @@ namespace LightSouls.Interaction
                 return;
 
             Pulse(args.interactorObject, m_ReleaseAmplitude, m_ReleaseDuration);
+        }
+
+        public void PulseImpact()
+        {
+            foreach (var interactor in m_Interactable.interactorsSelecting)
+                Pulse(interactor, m_ImpactAmplitude, m_ImpactDuration);
         }
 
         static void Pulse(IXRInteractor interactor, float amplitude, float duration)

@@ -29,7 +29,44 @@ Generated files are **not** from Poly Haven. "LightSouls/Art/Create URP Material
 | OrnateMedievalDagger | `ornate_medieval_dagger` | <https://polyhaven.com/a/ornate_medieval_dagger> | Sofia Pahaoja | 6,290 | 0.12 × 0.02 × 0.35 m | 13.9 MB |
 | MagnifyingGlass01 | `magnifying_glass_01` | <https://polyhaven.com/a/magnifying_glass_01> | Nazar Borodavka | 7,240 | 0.13 × 0.03 × 0.27 m | 1.5 MB |
 
-Total about 161 MB, all at 2K.
+### G3 Overhaul Drop (2026-12-20 — HDRIs, Material Sets & Nature/Camp Props)
+
+| Folder | Asset id | Source URL | Type | Notes |
+|---|---|---|---|---|
+| HDRI | `kloofendal_48d_partly_cloudy_puresky` | <https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky> | HDRI 4K | AnaScene (village) midday puresky |
+| HDRI | `rustig_koppie_puresky` | <https://polyhaven.com/a/rustig_koppie_puresky> | HDRI 4K | Hub afternoon puresky |
+| HDRI | `kloofendal_misty_morning_puresky` | <https://polyhaven.com/a/kloofendal_misty_morning_puresky> | HDRI 4K | Orman overcast misty puresky |
+| HDRI | `kloofendal_overcast_puresky` | <https://polyhaven.com/a/kloofendal_overcast_puresky> | HDRI 4K | WolfArena gloomy overcast puresky |
+| ForestGround04 | `forest_ground_04` | <https://polyhaven.com/a/forest_ground_04> | Material 2K | Orman / WolfArena forest floor |
+| BrownMudLeaves01 | `brown_mud_leaves_01` | <https://polyhaven.com/a/brown_mud_leaves_01> | Material 2K | Orman paths / arena blend |
+| SandstoneCracks | `sandstone_cracks` | <https://polyhaven.com/a/sandstone_cracks> | Material 2K | Village fountain (`CreamStone_*` replacement) |
+| CobblestoneFloor04 | `cobblestone_floor_04` | <https://polyhaven.com/a/cobblestone_floor_04> | Material 2K | Hub courtyard floor |
+| RockMossSet01 | `rock_moss_set_01` | <https://polyhaven.com/a/rock_moss_set_01> | Model 2K | Forest/arena rock cluster |
+| RockMossSet02 | `rock_moss_set_02` | <https://polyhaven.com/a/rock_moss_set_02> | Model 2K | Forest/arena rock cluster |
+| Rock07 | `rock_07` | <https://polyhaven.com/a/rock_07> | Model 2K | Arena ring rock |
+| Rock09 | `rock_09` | <https://polyhaven.com/a/rock_09> | Model 2K | Arena ring rock |
+| TreeStump01 | `tree_stump_01` | <https://polyhaven.com/a/tree_stump_01> | Model 2K | Forest stump |
+| Fern02 | `fern_02` | <https://polyhaven.com/a/fern_02> | Model 2K | Alpha-cutout ground cover |
+| DryBranchesMedium01 | `dry_branches_medium_01` | <https://polyhaven.com/a/dry_branches_medium_01> | Model 2K | Ground debris |
+| StoneFirePit | `stone_fire_pit` | <https://polyhaven.com/a/stone_fire_pit> | Model 2K | Hub / arena campfire ring |
+| WoodenLantern01 | `wooden_lantern_01` | <https://polyhaven.com/a/wooden_lantern_01> | Model 2K | Hub / arena lantern (glass transparent variant) |
+| KiteShield | `kite_shield` | <https://polyhaven.com/a/kite_shield> | Model 2K | Hub wall decoration (`clamps_and_trim_ao` renamed to `clamps_trim_ao` for PBR grouping) |
+| WoodenAxe | `wooden_axe` | <https://polyhaven.com/a/wooden_axe> | Model 2K | Hub wall decoration |
+| WoodenBarrels01 | `wooden_barrels_01` | <https://polyhaven.com/a/wooden_barrels_01> | Model 2K | Hub barrel cluster |
+| WoodenBucket01 | `wooden_bucket_01` | <https://polyhaven.com/a/wooden_bucket_01> | Model 2K | Hub prop |
+
+### G4 Overhaul Drop (2026-12-20 — Flat Village Surface Textures)
+
+| Folder | Asset id | Source URL | Type | Notes |
+|---|---|---|---|---|
+| RoughLinen | `rough_linen` | <https://polyhaven.com/a/rough_linen> | Material 2K | Stall canopies (`M_StallCloth_R/B`) |
+| VelourVelvet | `velour_velvet` | <https://polyhaven.com/a/velour_velvet> | Material 2K | Wizard rug (`M_ClothPurple`) |
+| BrownLeather | `brown_leather` | <https://polyhaven.com/a/brown_leather> | Material 2K | Grips/leather (`M_Leather`) |
+| RustyMetal02 | `rusty_metal_02` | <https://polyhaven.com/a/rusty_metal_02> | Material 2K | Village iron (`M_Iron`) |
+| MetalPlate | `metal_plate` | <https://polyhaven.com/a/metal_plate> | Material 2K | Village steel (`M_Steel`) & shield normal |
+| BookPattern | `book_pattern` | <https://polyhaven.com/a/book_pattern> | Material 2K | Wizard books (`M_Book_0..4`; `col1` renamed to `diff`) |
+
+Total about 161 MB (initial pack) + G3 drop, all at 2K (HDRIs 4K).
 
 ## Notes for level designers
 - The dressing kit is **not** placed in any scene. Drag the FBX files in and use them.

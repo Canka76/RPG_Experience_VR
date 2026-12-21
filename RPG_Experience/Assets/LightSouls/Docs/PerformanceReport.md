@@ -42,19 +42,23 @@ Runtime components:
 - [ ] **Transparency & Particles**: keep potion / spell particle overdraw compact; disable `Cast Shadows` and `Receive Shadows` on small VFX and UI.
 
 ### Project URP & OpenXR Configuration Audit
-Audited from current project settings (`Assets/Settings/Project Configuration/` & `Assets/XR/Settings/`):
+Audited after G1 tiered configuration (`Assets/Settings/Project Configuration/`, `Assets/LightSouls/Rendering/`, `ProjectSettings/QualitySettings.asset`, & `Assets/XR/Settings/`):
 
-| Setting | Target (Quest) | `Performance URP Config` | `Quality URP Config` | Status |
+| Setting | Target (Quest) | `Performance URP Config` (`Low` / Android) | `Quality URP Config` (`Ultra` / Standalone) | Status |
 |---|---|---|---|---|
 | **MSAA** | `4x` | `4` | `4` | OK |
-| **HDR** | `Off` (0) | `Off` (`0`) | `On` (`1`) | OK on Performance |
+| **HDR** | `Off` (0) | `Off` (`0`) | `On` (`1`) | OK |
 | **Render Scale** | `1.0` | `1.0` | `1.0` | OK |
 | **SRP Batcher** | `On` (1) | `On` (`1`) | `On` (`1`) | OK |
 | **Depth / Opaque Texture** | `Off` (0) | `Off` / `Off` | `Off` / `Off` | OK |
-| **Additional Lights** | `Off` or limited Vertex | `Disabled` (`0`) | `Per Pixel` (`4` max) | OK on Performance |
-| **Main Light Shadowmap** | `1024`–`2048` | **`4096`** | `4096` | **WARN – Lower to 1024/2048 for Quest** |
-| **Shadow Distance / Cascades** | `<= 15 m`, `1` cascade | `2.5 m`, `1` cascade | `10 m`, `1` cascade | OK |
-| **Stereo Render Mode** | `Single-Pass Instanced` | Android OpenXR: `1` (Single-Pass Instanced) | Standalone OpenXR: `0` (Multi-Pass) | Android OK; consider Single-Pass for PCVR |
+| **Additional Lights** | Limited Vertex | `Per Vertex` (`2`), limit `2`, shadows `Off` | `Per Pixel` (`1`), limit `4`, shadows `On` (`2048` atlas) | OK |
+| **Main Light Shadowmap** | `1024`–`2048` | `2048` (soft `Low`) | `4096` (soft `High`) | OK |
+| **Shadow Distance / Cascades / Bias** | `<= 20 m`, `1` cascade | `20 m`, `1` cascade, depth `1` / normal `1` | `40 m`, `4` cascades (`0.067, 0.2, 0.467`), depth `1` / normal `1` | OK |
+| **Reflection Probes** | Off on Quest | Blending `Off`, Box Projection `Off` | Blending `On`, Box Projection `On` | OK |
+| **Renderer Post-Processing / SSAO** | Off on Quest | `Android Preset`: post-processing `Off` | `Standalone Preset`: post-processing `On`, `SSAO` (`DepthNormals`, intensity `0.6`, radius `0.3`, downsample `Off`, after-opaque `Off`) | OK |
+| **Global Volume Profile** | N/A | None | `PC_GlobalVolume.asset` (`ACES`, Bloom `0.3/1.1/0.6`, ColorAdjustments `0/+8/+6`, WhiteBalance `0/0`; not yet placed in scenes) | Ready (Phase 4) |
+| **QualitySettings (LOD / Aniso / Mip Streaming)** | Low default | Default `Low`: `lodBias 1`, `aniso Enable (1)`, `mipLimit 0`, streaming `On` (`256 MB`) | Default `Ultra`: `lodBias 2`, `aniso ForcedOn (2)`, `mipLimit 0`, streaming `On` (`512 MB`) | OK |
+| **Stereo Render Mode** | `Single-Pass Instanced` | Android OpenXR: `1` (Single Pass Instanced) | Standalone OpenXR: `1` (Single Pass Instanced) | OK |
 
 ---
 

@@ -13,7 +13,11 @@ namespace LightSouls.EditorTools
         NormalDirectX,
         Roughness,
         Metallic,
+        /// <summary>Packed metallic/roughness map (linear mask, e.g. glTF / Medieval Pack).</summary>
+        MetallicRoughness,
         AmbientOcclusion,
+        /// <summary>Specular intensity/color mask (linear).</summary>
+        Specular,
         Opacity
     }
 }

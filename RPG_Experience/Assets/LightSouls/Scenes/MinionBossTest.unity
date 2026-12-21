@@ -194,8 +194,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65701212ffb4b2047b1ef10f1e10ef48, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_MeleePrefab: {fileID: 4918570627281226302, guid: a272b12d2230d27439e3dc095140447b, type: 3}
-  m_RangedPrefab: {fileID: 2688688573756433687, guid: 279a48a1bad35914690bae79b84566e6, type: 3}
+  m_MeleePrefab: {fileID: 1392605210649574278, guid: 1dc964424ff04654197425ce7eb1e380, type: 3}
+  m_RangedPrefab: {fileID: 8521620809211784486, guid: b147b4aaa7e1f9b479c7980efd32a550, type: 3}
   m_MeleeCount: 3
   m_RangedCount: 3
   m_Spacing: 1.2
@@ -2073,7 +2073,7 @@ MonoBehaviour:
   playerDamageableComponent: {fileID: 0}
   agent: {fileID: 1704077588}
   projectileSpawnPoint: {fileID: 609221873}
-  rangedProjectilePrefab: {fileID: 1234332631805328429, guid: fae6c5455004e3742ba6c13be634bb88, type: 3}
+  rangedProjectilePrefab: {fileID: 1953868036611097616, guid: dfd7ed80d8c66064487f0bbb1ecf104c, type: 3}
   animator: {fileID: 1177609609}
   movingBool: IsMoving
   meleeAttackTrigger: MeleeAttack
