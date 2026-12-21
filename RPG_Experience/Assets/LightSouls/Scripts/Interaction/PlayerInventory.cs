@@ -17,7 +17,8 @@ namespace LightSouls.Interaction
     ///  - Draw: reach to the weapon and grip it (cross-draw the sword, reach over the right shoulder for the staff).
     ///  - Sheathe: bring the held weapon back to its place and let go: it snaps in.
     ///  - Let go anywhere else (or drop it in a fight): it falls, and after a few seconds returns to its place. Nothing is lost.
-    /// There is no menu over the hand (it crowded the wrist status): the weapons are taken from the body. In the editor,
+    /// There is no menu over the hand (it crowded the wrist status): the weapons are taken from the body, by touching them
+    /// or by gripping an empty hand near their place (<see cref="k_DrawRadius"/>). In the editor,
     /// B brings the sword and U the staff to the right hand (or puts them away), for the XR simulator.
     /// Each scene starts with every carried weapon in its place. Installed on every XR Origin at scene load.
     /// </summary>
@@ -25,19 +26,22 @@ namespace LightSouls.Interaction
     public sealed class PlayerInventory : MonoBehaviour
     {
         const float k_SnapDistance = 0.32f;    // let go this close to the weapon's place and it is put away
+        // Grip an empty hand this close to a sheathed weapon's place (over the right shoulder, at the left hip) and the
+        // weapon comes to that hand: behind the head the staff cannot be seen, so touching its collider was guesswork.
+        const float k_DrawRadius = 0.28f;
         const float k_ReturnSeconds = 4f;      // a dropped weapon comes back after this
         const float k_ReadySeconds = 8f;       // brought to the hand but never gripped: put away again
 
-        // The staff on the back (QuestStaff, ruby staff: grip at its origin, butt 0.33 m behind it, crystal top 0.64 m
-        // ahead, 0.97 m long).
-        const float k_StaffGripToCrown = 0.64f;
-        const float k_StaffGripToButt = 0.33f;
-        const float k_StaffTiltCos = 0.906f;          // 25° off vertical: 0.88 m tall, 0.41 m wide across the back
+        // The staff on the back (QuestStaff, ruby staff scaled to 0.3: grip at its origin, butt 0.10 m behind it, crystal
+        // top 0.19 m ahead, 0.29 m long).
+        const float k_StaffGripToCrown = 0.19f;
+        const float k_StaffGripToButt = 0.10f;
+        const float k_StaffTiltCos = 0.906f;          // 25° off vertical
         const float k_StaffTiltSin = 0.423f;
-        const float k_StaffCrownAboveEyes = 0.2f;     // the crystal's top ~0.1 m over the top of the head
-        const float k_StaffCrownRight = 0.3f;         // above the right shoulder
-        const float k_StaffBehindEyes = 0.2f;         // behind the head and the shoulder blades
-        const float k_StaffReachBelowCrown = 0.35f;   // the shaft behind the right shoulder (0.15 m right, 0.12 m below the eyes)
+        const float k_StaffCrownAboveEyes = -0.05f;   // the crystal just below eye height, behind the right shoulder
+        const float k_StaffCrownRight = 0.2f;         // over the right shoulder
+        const float k_StaffBehindEyes = 0.15f;        // behind the shoulder
+        const float k_StaffReachBelowCrown = 0.1f;    // the middle of the short staff
         const float k_StaffButtClearance = 0.12f;     // lowest the butt may hang above the floor
 
         // The sword at the left hip (QuestSword, saber: grip at its origin, point 0.86 m along its blade).
@@ -71,6 +75,9 @@ namespace LightSouls.Interaction
         Transform m_LeftHand;
         Transform m_RightHand;
         IXRSelectInteractor m_RightInteractor;
+        IXRSelectInteractor m_LeftInteractor;
+        bool m_RightWasSelecting;
+        bool m_LeftWasSelecting;
         float m_BodyYaw;
         bool m_HasYaw;
 
@@ -111,6 +118,7 @@ namespace LightSouls.Interaction
                     m_RightHand = t;
             }
             m_RightInteractor = FindGrabInteractor(m_RightHand);
+            m_LeftInteractor = FindGrabInteractor(m_LeftHand);
 
             // The weapons the player carries, in their places on the body.
             var catalog = GearCatalog.Instance;
@@ -154,6 +162,12 @@ namespace LightSouls.Interaction
                 if (item.Gear == null)
                     continue;
 
+                if (item.GiveRequested && item.Gear.Grab.isSelected)
+                {
+                    item.GiveRequested = false;   // the hand already took it by its collider
+                    item.GiveTo = null;
+                    continue;
+                }
                 if (item.GiveRequested)
                 {
                     item.GiveRequested = false;
@@ -189,6 +203,9 @@ namespace LightSouls.Interaction
                     Holster(item);
                 }
             }
+            DrawFromBody(m_RightInteractor, ref m_RightWasSelecting);
+            DrawFromBody(m_LeftInteractor, ref m_LeftWasSelecting);
+
 #if UNITY_EDITOR
             var keys = Keyboard.current;
             if (keys != null && keys.bKey.wasPressedThisFrame)
@@ -244,6 +261,42 @@ namespace LightSouls.Interaction
                 item.GiveTo = by ?? m_RightInteractor;
                 item.GiveRequested = true;
             }
+        }
+
+        /// <summary>
+        /// The moment <paramref name="hand"/>'s grip goes down with nothing in it, the sheathed weapon whose place is
+        /// within <see cref="k_DrawRadius"/> is handed to it (next frame, as for the editor keys).
+        /// </summary>
+        void DrawFromBody(IXRSelectInteractor hand, ref bool wasSelecting)
+        {
+            if (hand == null)
+                return;
+            var selecting = hand.isSelectActive;
+            var pressed = selecting && !wasSelecting;
+            wasSelecting = selecting;
+            if (!pressed || hand.hasSelection || Head() == null || !(hand is Component handComponent))
+                return;
+
+            var handPosition = handComponent.transform.position;
+            Item best = null;
+            var bestDistance = k_DrawRadius * k_DrawRadius;
+            foreach (var pair in m_Items)
+            {
+                var item = pair.Value;
+                if (item.Gear == null || item.State != State.Holstered || item.Gear.Grab.isSelected || item.GiveRequested)
+                    continue;
+                var pose = PlaceOf(pair.Key, out var reach);
+                var distance = Mathf.Min((handPosition - reach).sqrMagnitude, (handPosition - pose.position).sqrMagnitude);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = item;
+                }
+            }
+            if (best == null)
+                return;
+            best.GiveTo = hand;
+            best.GiveRequested = true;
         }
 
         /// <summary>Brings the weapon into the right hand's grip, waiting there to be gripped.</summary>
@@ -432,9 +485,9 @@ namespace LightSouls.Interaction
 
             if (id == "staff")
             {
-                // Across the back, 25° off vertical: the crystal just above and behind the right side of the head, the
-                // butt behind the small of the back. The hand reaches over the right shoulder to the shaft below the crown; the grab
-                // then brings the grip to the hand.
+                // Behind the right shoulder, 25° off vertical: the crystal just below eye height, the short staff hanging
+                // down the upper back. The hand reaches over the right shoulder to its middle; the grab then brings the
+                // grip to the hand.
                 var dir = (u * k_StaffTiltCos + r * k_StaffTiltSin).normalized;
                 var crown = head + u * k_StaffCrownAboveEyes + r * k_StaffCrownRight - f * k_StaffBehindEyes;
                 var grip = crown - dir * k_StaffGripToCrown;

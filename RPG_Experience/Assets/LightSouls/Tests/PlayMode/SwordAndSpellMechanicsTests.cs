@@ -61,6 +61,7 @@ namespace LightSouls.Tests.PlayMode
         public IEnumerator SetUp()
         {
             typeof(WolfQuestRun).GetMethod("Reset", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            WolfArenaProgress.SkipFight = false;   // these tests play the real forest fight
             m_PreviousIgnoreFailingMessages = LogAssert.ignoreFailingMessages;
             LogAssert.ignoreFailingMessages = true;
             m_Log = new LogCapture();
@@ -73,6 +74,7 @@ namespace LightSouls.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            WolfArenaProgress.SkipFight = true;
             try
             {
                 Time.captureDeltaTime = 0f;

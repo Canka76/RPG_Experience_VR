@@ -25,6 +25,14 @@ namespace LightSouls.Quest
         BossAI m_Boss;
         [SerializeField, Min(0f)] float m_BossIntroSeconds = 3f;
 
+        /// <summary>
+        /// TEMPORARY (until the forest fight can be tested in VR): entering the forest counts as winning it. The player
+        /// arrives, sees the victory line and is taken back to the village with the quest cleared, so the story after
+        /// the forest can be played. Set to false to fight again (the PlayMode tests do).
+        /// </summary>
+        public static bool SkipFight = true;
+        const float k_SkipMessageSeconds = 2.5f;
+
         bool m_AttemptActive;
         bool m_CombatStarted;
         bool m_BossStarted;
@@ -78,6 +86,9 @@ namespace LightSouls.Quest
                 m_Boss.gameObject.SetActive(false);
             switch (WolfQuestRun.Stage)
             {
+                case WolfQuestStage.Active when SkipFight:
+                    StartCoroutine(SkipToExit());
+                    break;
                 case WolfQuestStage.Active:
                     m_AttemptActive = true;
                     StartCoroutine(PrepareAttempt());
@@ -150,6 +161,17 @@ namespace LightSouls.Quest
                 m_StatusMessage.gameObject.SetActive(false);
             m_CombatStarted = true;
             m_Encounter.Begin();
+        }
+
+        IEnumerator SkipToExit()
+        {
+            while (SceneTransitioner.IsRunning)
+                yield return null;
+            Debug.Log("[WolfArena] SkipFight is on: the forest counts as won (temporary, for testing the later story).");
+            Clear();
+            yield return new WaitForSecondsRealtime(k_SkipMessageSeconds);
+            if (m_Exit != null && !SceneTransitioner.IsRunning)
+                SceneTransitioner.TryStart(m_Exit.TargetScene, m_Exit.SpawnPointId, null, this);
         }
 
         void ShowVictory()
