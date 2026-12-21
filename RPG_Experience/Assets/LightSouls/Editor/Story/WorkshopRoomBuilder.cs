@@ -27,6 +27,10 @@ namespace LightSouls.EditorTools
         /// <summary>The village SpawnPoint in front of Usta's courtyard door (built by StoryPassBuilder).</summary>
         public const string CourtyardReturnSpawn = "village-from-avlu";
         const string k_Tex = "Assets/ThirdParty/Environments/SunTemple/Content/Textures/";
+        const string k_PotionPrefabs = "Assets/LightSouls/Prefabs/Potions/";
+        static readonly string[] s_PotionPrefabNames = { "HealthPotion", "ManaPotion" };
+        const string k_PotionSign = "PotionShelfInstructions";
+        const float k_ShelfTop = 0.86f;
 
         static Material s_Beam, s_Board, s_Frame, s_Rug, s_Gold, s_Straw, s_Sack, s_Rope;
 
@@ -49,6 +53,28 @@ namespace LightSouls.EditorTools
             var giver = Object.FindFirstObjectByType<HubQuestGiver>(FindObjectsInactive.Include);
             var usta = giver != null ? new SerializedObject(giver).FindProperty("m_Dialogue").objectReferenceValue as Component : null;
             Build(usta != null ? usta.transform : null);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>
+        /// Only the potions: adds the health and mana potions (and their instruction board) to the Hub if they are
+        /// missing and stands them on the armory rack, right of the "İlk Sınav" quest scroll. Nothing else is moved.
+        /// </summary>
+        [MenuItem("LightSouls/Story/1c · Potions on Workshop Rack (Hub)")]
+        static void PotionsMenu()
+        {
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/LightSouls/Scenes/Hub.unity");
+            var rack = GameObject.Find("Equipment Rack");
+            if (rack == null)
+            {
+                Debug.LogError("[Story] 'Equipment Rack' not found in the Hub: run 1b · Workshop Layout first.");
+                return;
+            }
+            CreateMaterials();
+            PlacePotions(rack.transform);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
         }
@@ -145,7 +171,7 @@ namespace LightSouls.EditorTools
             r.SetPositionAndRotation(yard.At(-yard.Half + 0.6f, 0.45f), Quaternion.Euler(0f, -90f, 0f));
 
             // A wider shelf (2 m), so nothing has to overlap: overlapping rigidbodies push each other off the rack.
-            const float shelfTop = 0.86f;
+            const float shelfTop = k_ShelfTop;
             var shelf = r.Find("Rack Shelf");
             if (shelf != null)
                 shelf.localScale = new Vector3(2f, shelf.localScale.y, shelf.localScale.z);
@@ -170,25 +196,58 @@ namespace LightSouls.EditorTools
             var scroll = Object.FindFirstObjectByType<QuestScroll>(FindObjectsInactive.Include);
             if (scroll != null)
                 SetLocalPose(r, scroll.transform.root, new Vector3(0.3f, shelfTop + 0.017f, 0.25f), Quaternion.Euler(90f, 0f, 0f));
-            // Potions stand upright (pivot at the bottom) on the right end.
-            var potions = Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Select(p => p.transform.root).Distinct().OrderBy(p => p.name).ToArray();
-            for (var i = 0; i < potions.Length; i++)
-                SetLocalPose(r, potions[i], new Vector3(0.78f, shelfTop + 0.002f, -0.15f + 0.3f * i), Quaternion.identity);
+            PlacePotions(r);
 
             // Anchors follow the items, in case anything snaps gear back to them.
             if (staff != null && r.Find("Staff Anchor") is Transform sa)
                 sa.SetPositionAndRotation(staff.position, staff.rotation);
             if (sword != null && r.Find("Sword Anchor") is Transform wa)
                 wa.SetPositionAndRotation(sword.position, sword.rotation);
+        }
 
-            // Potion instructions on a board above the potions and scroll, against the wall.
-            var sign = GameObject.Find("PotionShelfInstructions");
+        /// <summary>
+        /// Adds the potions and their instruction board to the scene if missing, then stands the potions upright
+        /// (pivot at the bottom) in the free space right of the quest scroll (scroll: rack x 0.12 … 0.48; potions at
+        /// x 0.78, one behind the other) with the board above them against the wall.
+        /// </summary>
+        static void PlacePotions(Transform rack)
+        {
+            EnsurePotionsInScene();
+
+            var potions = Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(p => p.transform.root).Distinct().OrderBy(p => p.name).ToArray();
+            for (var i = 0; i < potions.Length; i++)
+                SetLocalPose(rack, potions[i], new Vector3(0.78f, k_ShelfTop + 0.002f, -0.15f + 0.3f * i), Quaternion.identity);
+
+            var sign = GameObject.Find(k_PotionSign);
             if (sign != null)
             {
-                SetLocalPose(r, sign.transform, new Vector3(0.55f, 1.32f, 0.5f), Quaternion.identity);
+                SetLocalPose(rack, sign.transform, new Vector3(0.55f, 1.32f, 0.5f), Quaternion.identity);
                 AddBacking(sign.transform, new Vector2(1.45f, 0.56f), 0f);
             }
+            Debug.Log($"[Story] {potions.Length} potion(s) placed on the armory rack, right of the quest scroll.");
+        }
+
+        static void EnsurePotionsInScene()
+        {
+            var present = Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(p => p.Definition != null ? p.Definition.name : p.transform.root.name).ToList();
+            foreach (var name in s_PotionPrefabNames)
+                if (!present.Contains(name))
+                    InstantiatePrefab(k_PotionPrefabs + name + ".prefab");
+            if (GameObject.Find(k_PotionSign) == null)
+                InstantiatePrefab(k_PotionPrefabs + k_PotionSign + ".prefab");
+        }
+
+        static void InstantiatePrefab(string path)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[Story] Prefab '{path}' not found: not added.");
+                return;
+            }
+            PrefabUtility.InstantiatePrefab(prefab, UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
         }
 
         static void PlaceTraining(Yard yard, Transform decor)
