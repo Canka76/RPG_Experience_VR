@@ -32,25 +32,7 @@ public class BaslangicKoyuImporter : AssetPostprocessor
     void OnPostprocessMaterial(Material m)
     {
         if (!IsVillage) return;
-        bool urp = m.shader != null && m.shader.name.Contains("Universal");
-        string n = m.name;
-        if (n.Contains("Branch"))
-        {
-            m.SetFloat("_Cutoff", 0.45f);
-            m.EnableKeyword("_ALPHATEST_ON");
-            m.SetOverrideTag("RenderType", "TransparentCutout");
-            m.renderQueue = 2450;
-            if (urp) { m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cull", 0f); }
-            else m.SetFloat("_Mode", 1f);
-        }
-        if (n.StartsWith("M_Lantern") || n.StartsWith("M_Ember") || n.StartsWith("M_Crystal") ||
-            n.StartsWith("M_Brew") || n.StartsWith("M_Potion"))
-        {
-            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : (m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", c * 2.5f);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-        }
+        LightSouls.EditorTools.VillageMaterialRules.ApplySpecialRules(m);
     }
 
     [MenuItem("Tools/Baslangic Koyu/Sahnedeki Koyu Kur")]

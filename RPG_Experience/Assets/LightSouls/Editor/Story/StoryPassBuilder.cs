@@ -41,7 +41,7 @@ namespace LightSouls.EditorTools
             "Karanlık kurtları çıldırttı. Başlarında gölgeye bürünmüş bir Alfa Kurt var.",
             "Soldaki raftan kılıcı ve asayı al. İksirler de aynı rafta.",
             "Asayı sağ eline al, tetiği basılı tutup ters üçgen çiz ve bırak. Sağdaki kuklada dene.",
-            "Hazır olduğunda arkadaki orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
+            "Hazır olduğunda karşı duvardaki orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
         };
         static readonly string[] k_UstaAwaitingGear = { "Önce raftan bir silah al. Kılıç da asa da iş görür." };
         static readonly string[] k_UstaActive = { "Orman kapısı açık. Kurtları dağıt, Alfa'yı yen ve bana dön." };
@@ -593,11 +593,9 @@ namespace LightSouls.EditorTools
             if (origin != null)
             {
                 origin.transform.SetPositionAndRotation(spawn, Quaternion.identity);
-                if (origin.Camera != null)
+                if (origin.Camera != null && origin.Camera.clearFlags == CameraClearFlags.SolidColor)
                 {
-                    // A dark forest sky: the bright default skybox showed above the trees.
-                    origin.Camera.clearFlags = CameraClearFlags.SolidColor;
-                    origin.Camera.backgroundColor = k_ForestFog;
+                    origin.Camera.clearFlags = CameraClearFlags.Skybox;   // the scene's HDRI sky (an earlier pass blacked it out)
                     EditorUtility.SetDirty(origin.Camera);
                 }
             }
@@ -624,18 +622,25 @@ namespace LightSouls.EditorTools
             var rng = new System.Random(7);
             float Rand(float min, float max) => Mathf.Lerp(min, max, (float)rng.NextDouble());
 
+            // The art pass (LightSouls/World/Build Wolf Arena Environment) owns the ground, sky, fog and baked light when it
+            // has run: its "Environment" root is there. Then this pass only adds trees, the edge and undergrowth.
+            var artPass = GameObject.Find("Environment") != null;
+
             // ---- ground: forest soil in the arena and beyond it
-            var soil = EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestGround", new Color(0.16f, 0.22f, 0.13f));
-            SetGround(soil, new Color(0.4f, 0.44f, 0.3f), 45f);   // 90 m plane: a tile every 2 m
-            var ground = EditorAssetUtility.CreatePart("Forest Ground", PrimitiveType.Plane, root, new Vector3(0f, -0.02f, 0f),
-                new Vector3(9f, 1f, 9f), soil, keepCollider: false);   // no collider: the NavMesh and teleport areas stay as they are
-            ground.isStatic = true;
-            var arenaFloor = GameObject.Find("Arena Floor");
-            if (arenaFloor != null)
+            if (!artPass)
             {
-                var dirt = EditorAssetUtility.GetOrCreateMaterial("M_Story_ArenaGround", Color.white);
-                SetGround(dirt, new Color(0.5f, 0.46f, 0.36f), 9f);   // 18 m cube face
-                arenaFloor.GetComponent<Renderer>().sharedMaterial = dirt;
+                var soil = EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestGround", new Color(0.16f, 0.22f, 0.13f));
+                SetGround(soil, new Color(0.4f, 0.44f, 0.3f), 45f);   // 90 m plane: a tile every 2 m
+                var ground = EditorAssetUtility.CreatePart("Forest Ground", PrimitiveType.Plane, root, new Vector3(0f, -0.02f, 0f),
+                    new Vector3(9f, 1f, 9f), soil, keepCollider: false);   // no collider: the NavMesh and teleport areas stay as they are
+                ground.isStatic = true;
+                var arenaFloor = GameObject.Find("Arena Floor");
+                if (arenaFloor != null)
+                {
+                    var dirt = EditorAssetUtility.GetOrCreateMaterial("M_Story_ArenaGround", Color.white);
+                    SetGround(dirt, new Color(0.5f, 0.46f, 0.36f), 9f);   // 18 m cube face
+                    arenaFloor.GetComponent<Renderer>().sharedMaterial = dirt;
+                }
             }
 
             // ---- edge: the grey stone walls become rocks and bushes; invisible walls keep the player in
@@ -685,7 +690,10 @@ namespace LightSouls.EditorTools
                 if (!keepColliders)
                     foreach (var c in go.GetComponentsInChildren<Collider>(true))
                         Object.DestroyImmediate(c);
-                go.isStatic = true;
+                // Batched, but lit by light probes instead of the lightmap: they look right without re-baking the scene.
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject,
+                        StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
             }
 
             // Points along the square at a given distance from the centre, every `step` metres, with jitter.
@@ -753,6 +761,8 @@ namespace LightSouls.EditorTools
 
             UseUrpMaterials(root);
 
+            if (artPass)
+                return;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = 0.045f;

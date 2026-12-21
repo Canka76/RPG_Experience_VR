@@ -3,7 +3,272 @@ guid: 233dab532efa9c2438d15d665e63ba21
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fountain_Stone
+    second: {fileID: 2100000, guid: 20a6b8779d5ad49439711f4ca8e475b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Bark_Pine_Trunk_Short
+    second: {fileID: 2100000, guid: 043530a5f6b75a64eb1db7f681ccf5b7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Blend_Stones_Exterior_001_to_Stucco_fine_001_parallax
+    second: {fileID: 2100000, guid: 018df3eb0e3750447a0b4c87d2e68263, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Blend_Stones_Exterior_001_to_Stucco_fine_001_parallax2.001
+    second: {fileID: 2100000, guid: b913fbe97c9020841960aa6e45222490, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Branch_Pine_Short
+    second: {fileID: 2100000, guid: 8e716f838e8ea964ab81f5ec006f9aba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Branch_Pine_Short.001
+    second: {fileID: 2100000, guid: edef264bf6f1c244abe4540461431d45, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Branch_Pine_ShortFar
+    second: {fileID: 2100000, guid: 2da7ee4454f0e1b4d8a8c431a09f22c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Branch_Pine_ShortNoWPO
+    second: {fileID: 2100000, guid: f375cbb3ae2d4334080e5c6a8ca69bd1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Decorative_Metal_01
+    second: {fileID: 2100000, guid: 3098626188458904dac3edf6faf20066, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Decorative_Stones_New
+    second: {fileID: 2100000, guid: 0c41ddd90495af04092229b77303c695, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Glass_Window_Opaque_001
+    second: {fileID: 2100000, guid: 20d38c4b6074d8a4787376adff8d336c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Roof_Tiles_Displaced_001
+    second: {fileID: 2100000, guid: 784bb60d62b4827488676bcfd2e7129e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Stucco_fine_001
+    second: {fileID: 2100000, guid: 567c72d7d2995e047be5e9c200dc6a21, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Board_001.001
+    second: {fileID: 2100000, guid: fc1a7771524a15b408a53ff6722d1381, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Boards_NoBelly.005
+    second: {fileID: 2100000, guid: 36cb2c339988ade4c9dab5fe2b6709f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Ends_001
+    second: {fileID: 2100000, guid: c388ac855063e924d98da0acd58a4ad8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Ends_Belly.006
+    second: {fileID: 2100000, guid: 7bd4caaf7ae94ef489b38df916d974ae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Ends_NoBelly
+    second: {fileID: 2100000, guid: 69b7c78959178ea4789fd4ff1e41cd76, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Planks_001
+    second: {fileID: 2100000, guid: d755e9b8ce6ac73478e812be7b2a2f17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Planks_001_Fixtures.001
+    second: {fileID: 2100000, guid: d5aee3b3d58406748a7a56fbd3841c48, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Planks_001_Fixtures_abandoned
+    second: {fileID: 2100000, guid: bc22754dd08ecb34c8f80335516b2b2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Planks_003
+    second: {fileID: 2100000, guid: b17db5e9a3f59d045a5fb1f1d64a5106, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_Wood_Planks_004
+    second: {fileID: 2100000, guid: 49bb0a39f86c72b40a00da8d9745dff5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Book_0
+    second: {fileID: 2100000, guid: 2707289d1fe1671418075933bd65f5fc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Book_1
+    second: {fileID: 2100000, guid: 3421f02cd8aea2b4a970ce347b6581f4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Book_2
+    second: {fileID: 2100000, guid: 37b6b7424f2b1ec4bb6b496664be99d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Book_3
+    second: {fileID: 2100000, guid: ea6920e4c73eb8a4795c37afd2503f35, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Book_4
+    second: {fileID: 2100000, guid: c70c722527d12384e93472318ac96c63, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brew
+    second: {fileID: 2100000, guid: e7b0417ebe1b2694f84f35fe315b7cfe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ClothPurple
+    second: {fileID: 2100000, guid: 07e281f2bed1aa4449a8dd3c9d1da8f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Crop
+    second: {fileID: 2100000, guid: c2b5a61d4c088f94abe72ab73460e43c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Crystal
+    second: {fileID: 2100000, guid: e33c49110331ff94bb7a8b92ca977aae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DirtRoad
+    second: {fileID: 2100000, guid: 737dc7d960be6ce498883290db6664ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Ember
+    second: {fileID: 2100000, guid: 552f90c53fa79a94d9966a51e62e06e3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_GardenSoil
+    second: {fileID: 2100000, guid: aeebf0fc87b63914888f9c2539a46364, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Grass
+    second: {fileID: 2100000, guid: 0f3f0fcbc7e415140b49205aacaf0b76, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_InteriorDark
+    second: {fileID: 2100000, guid: 0f3704bdc56ddee49ae2f0bf8f726ad6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Iron
+    second: {fileID: 2100000, guid: bb10b20fd6860fc44a5c9b234927894d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_LanternGlass
+    second: {fileID: 2100000, guid: 7ba70883f2db941438290096ac1fbbd1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Leather
+    second: {fileID: 2100000, guid: e02df16373bce6e409df471645cc3aa5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_LightBlocker
+    second: {fileID: 2100000, guid: 52017544c47aca440916ca332e6f4254, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Potion_0
+    second: {fileID: 2100000, guid: eded72d40bf2d444db7b991baef7aca3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Potion_1
+    second: {fileID: 2100000, guid: acc8429fc3ee0b4419e9e34a7fe9bfa9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Potion_2
+    second: {fileID: 2100000, guid: 180d5542e960d5b4f9905649056c2348, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Potion_3
+    second: {fileID: 2100000, guid: 84da87bcaa8ff5f47bb05edf2781f4dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Potion_4
+    second: {fileID: 2100000, guid: 5dd057ad9b66e6941938d4713334c69e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shield_0
+    second: {fileID: 2100000, guid: 3672255c3aa76aa40bb3b4799f6d741a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shield_1
+    second: {fileID: 2100000, guid: abf82e9b3ce93044d98ec0e15de3ec45, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Shield_2
+    second: {fileID: 2100000, guid: 33b168f70f62771499dc76d00e8951fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_SignGold
+    second: {fileID: 2100000, guid: c1fcfdfcc1f67ca48a76dfccc4704b78, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_StallCloth_B
+    second: {fileID: 2100000, guid: 64c83cb1f47d2454ca14c312f6cbc664, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_StallCloth_R
+    second: {fileID: 2100000, guid: 78d3af537273223478c3870f31d50ab4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Steel
+    second: {fileID: 2100000, guid: 210ba7435c7675143a4cd71803a962e6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -46,7 +311,7 @@ ModelImporter:
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
-    generateSecondaryUV: 0
+    generateSecondaryUV: 1
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1

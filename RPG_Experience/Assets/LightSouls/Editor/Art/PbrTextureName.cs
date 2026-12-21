@@ -36,9 +36,11 @@ namespace LightSouls.EditorTools
                 { "metal", PbrTextureSlot.Metallic },
                 { "metallic", PbrTextureSlot.Metallic },
                 { "metalness", PbrTextureSlot.Metallic },
+                { "metallicroughness", PbrTextureSlot.MetallicRoughness },
                 { "ao", PbrTextureSlot.AmbientOcclusion },
                 { "ambientocclusion", PbrTextureSlot.AmbientOcclusion },
                 { "occlusion", PbrTextureSlot.AmbientOcclusion },
+                { "specular", PbrTextureSlot.Specular },
                 { "alpha", PbrTextureSlot.Opacity },
                 { "opacity", PbrTextureSlot.Opacity },
             };
