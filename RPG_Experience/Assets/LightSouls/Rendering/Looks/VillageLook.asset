@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2427467fb3dd6344f9d7e89d01fe257a, type: 3}
+  m_Name: VillageLook
+  m_EditorClassIdentifier: 
+  Hdri: {fileID: 2800000, guid: 346557469cd789841bf7b04f649b5ba1, type: 3}
+  SkyExposure: 1
+  SkyRotation: 0
+  SkyTint: {r: 1, g: 1, b: 1, a: 1}
+  HorizonFogHeight: 0.08
+  HorizonFogFalloff: 0.25
+  SkyGroundColor: {r: 0.078431375, g: 0.08627451, b: 0.09411765, a: 1}
+  HasSun: 1
+  SunFromHdri: 1
+  SunYaw: 210
+  SunPitch: 35
+  SunColor: {r: 1, g: 0.8784314, b: 0.70980394, a: 1}
+  SunIntensity: 2.1
+  SunShadowStrength: 0.8
+  AmbientMode: 0
+  AmbientSky: {r: 0.35, g: 0.4, b: 0.5, a: 1}
+  AmbientEquator: {r: 0.22, g: 0.24, b: 0.27, a: 1}
+  AmbientGround: {r: 0.08, g: 0.07, b: 0.06, a: 1}
+  AmbientIntensity: 1
+  ReflectionIntensity: 0.9
+  FogFromHorizon: 1
+  FogColor: {r: 0.8117647, g: 0.8666667, b: 0.91764706, a: 1}
+  FogDensity: 0.0035
+  GloomyHdri: {fileID: 2800000, guid: ae266cf4f04a4233bb53939a6b55428a, type: 3}
+  GloomyExposure: 0.6
+  GloomyTint: {r: 0.78431374, g: 0.8235294, b: 0.8862745, a: 1}
+  GloomyFogColor: {r: 0.41960785, g: 0.46666667, b: 0.52156866, a: 1}
+  GloomyFogDensity: 0.016
+  GloomySunColor: {r: 0.6156863, g: 0.6901961, b: 0.78431374, a: 1}
+  GloomySunScale: 0.32
+  GloomyAmbientScale: 0.72
+  LightmapResolution: 8
+  LightmapMaxSize: 2048
+  DirectionalLightmaps: 0
+  BakedAoDistance: 0.8
+  Bounces: 2
+  Temperature: 5
+  Tint: 0
+  PostExposure: 0
+  Contrast: 14
+  Saturation: 14
+  ColorFilter: {r: 1, g: 1, b: 1, a: 1}
+  BloomIntensity: 0.25
+  BloomThreshold: 1.2
+  ShadowsTint: {r: 0.89411765, g: 0.9254902, b: 1, a: 1}
+  HighlightsTint: {r: 1, g: 0.9647059, b: 0.9098039, a: 1}
+  Ambience: 2
+  AmbienceColor: {r: 1, g: 0.9411765, b: 0.78431374, a: 0.25}
+  AmbienceCount: 40
+  AmbienceBox: {x: 16, y: 4, z: 16}

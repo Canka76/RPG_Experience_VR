@@ -41,7 +41,7 @@ Generated files are **not** from Poly Haven. "LightSouls/Art/Create URP Material
 | ForestGround04 | `forest_ground_04` | <https://polyhaven.com/a/forest_ground_04> | Material 2K | Orman / WolfArena forest floor |
 | BrownMudLeaves01 | `brown_mud_leaves_01` | <https://polyhaven.com/a/brown_mud_leaves_01> | Material 2K | Orman paths / arena blend |
 | SandstoneCracks | `sandstone_cracks` | <https://polyhaven.com/a/sandstone_cracks> | Material 2K | Village fountain (`CreamStone_*` replacement) |
-| CobblestoneFloor04 | `cobblestone_floor_04` | <https://polyhaven.com/a/cobblestone_floor_04> | Material 2K | Hub courtyard floor |
+| CobblestoneFloor04 | `cobblestone_floor_04` | <https://polyhaven.com/a/cobblestone_floor_04> | Material 2K | Hub courtyard floor; village plaza (ground blend layer 3) |
 | RockMossSet01 | `rock_moss_set_01` | <https://polyhaven.com/a/rock_moss_set_01> | Model 2K | Forest/arena rock cluster |
 | RockMossSet02 | `rock_moss_set_02` | <https://polyhaven.com/a/rock_moss_set_02> | Model 2K | Forest/arena rock cluster |
 | Rock07 | `rock_07` | <https://polyhaven.com/a/rock_07> | Model 2K | Arena ring rock |
@@ -66,6 +66,33 @@ Generated files are **not** from Poly Haven. "LightSouls/Art/Create URP Material
 | RustyMetal02 | `rusty_metal_02` | <https://polyhaven.com/a/rusty_metal_02> | Material 2K | Village iron (`M_Iron`) |
 | MetalPlate | `metal_plate` | <https://polyhaven.com/a/metal_plate> | Material 2K | Village steel (`M_Steel`) & shield normal |
 | BookPattern | `book_pattern` | <https://polyhaven.com/a/book_pattern> | Material 2K | Wizard books (`M_Book_0..4`; `col1` renamed to `diff`) |
+
+### G5 Drop (2026-12-21 — Dark-Fantasy Surface Textures & Night/Dusk HDRIs)
+
+All CC0 1.0. Textures are 2K JPG maps (`diff`, `nor_gl`, `rough`, `ao`, plus `metal` where Poly Haven ships one), stored flat in each folder.
+
+| Folder | Asset id | Source URL | Type | License | Notes |
+|---|---|---|---|---|---|
+| RockWall08 | `rock_wall_08` | <https://polyhaven.com/a/rock_wall_08> | Material 2K | CC0 | Dark grey cut-block castle wall (clean blocks) |
+| CastleWallSlates | `castle_wall_slates` | <https://polyhaven.com/a/castle_wall_slates> | Material 2K | CC0 | Rough, irregular stacked-slate castle wall |
+| RockTileFloor | `rock_tile_floor` | <https://polyhaven.com/a/rock_tile_floor> | Material 2K | CC0 | Light grey large stone floor tiles (dungeon floor) |
+| RockTileFloor02 | `rock_tile_floor_02` | <https://polyhaven.com/a/rock_tile_floor_02> | Material 2K | CC0 | Dark charcoal stone floor tiles (dark dungeon alternative) |
+| DarkRock | `dark_rock` | <https://polyhaven.com/a/dark_rock> | Material 2K | CC0 | Dark weathered natural rock face (cave/mine walls) |
+| WeatheredBrownPlanks | `weathered_brown_planks` | <https://polyhaven.com/a/weathered_brown_planks> | Material 2K | CC0 | Weathered plank floor |
+| DarkWoodenPlanks | `dark_wooden_planks` | <https://polyhaven.com/a/dark_wooden_planks> | Material 2K | CC0 | Dark wood planks for walls/beams |
+| RoofSlates03 | `roof_slates_03` | <https://polyhaven.com/a/roof_slates_03> | Material 2K | CC0 | Dark grey slate roof (rough map is nearly uniform, ~50 KB) |
+| ForestLeaves02 | `forest_leaves_02` | <https://polyhaven.com/a/forest_leaves_02> | Material 2K | CC0 | Leafy/mossy forest floor (`diffuse` renamed to `diff`) |
+| RockyTrail | `rocky_trail` | <https://polyhaven.com/a/rocky_trail> | Material 2K | CC0 | Gravel/dirt path |
+| MossyRock | `mossy_rock` | <https://polyhaven.com/a/mossy_rock> | Material 2K | CC0 | Moss-covered rock |
+| MetalPlate02 | `metal_plate_02` | <https://polyhaven.com/a/metal_plate_02> | Material 2K | CC0 | Worn dark iron plates (forged fittings); includes `metal` map |
+| HDRI | `kloppenheim_02_puresky` | <https://polyhaven.com/a/kloppenheim_02_puresky> | HDRI 4K | CC0 | Clear moonlit night puresky, visible moon |
+| HDRI | `evening_road_01_puresky` | <https://polyhaven.com/a/evening_road_01_puresky> | HDRI 4K | CC0 | Partly cloudy sunset/dusk puresky |
+| LeafyGrass | `leafy_grass` | <https://polyhaven.com/a/leafy_grass> | Material 2K | CC0 | Village meadow (ground blend layer 1) |
+| StonePathway | `stone_pathway` | <https://polyhaven.com/a/stone_pathway> | Material 2K | CC0 | Village footpaths (ground blend layer 2) |
+| FarmFurrows | `farm_furrows` | <https://polyhaven.com/a/farm_furrows> | Material 2K | CC0 | Ploughed garden plots |
+| ShrubSorrel01 | `shrub_sorrel_01` | <https://polyhaven.com/a/shrub_sorrel_01> | Model 2K (FBX, diff + alpha) | CC0 | Seedling rows in the sown village plot, weeds between the cabbages |
+
+G5 drop: about 159 MB (textures 120 MB + HDRIs 39 MB).
 
 Total about 161 MB (initial pack) + G3 drop, all at 2K (HDRIs 4K).
 
