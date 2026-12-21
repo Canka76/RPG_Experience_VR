@@ -49,6 +49,7 @@ GameObject:
   - component: {fileID: 7218630441059153021}
   - component: {fileID: 3098458930425060654}
   - component: {fileID: 3563318625126010107}
+  - component: {fileID: 6799024920382400489}
   m_Layer: 0
   m_Name: QuestStaff
   m_TagString: Untagged
@@ -270,6 +271,7 @@ MonoBehaviour:
   sampleInterval: 0.02
   minimumSampleDistance: 0.01
   maximumSampleCount: 2048
+  maximumTapPath: 0.12
 --- !u!114 &1126444800785385196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -312,7 +314,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1924788556261672722}
   manaUserComponent: {fileID: 0}
   usePlayerMana: 1
-  manaCost: 10
+  manaCost: 25
   castCue: 4
 --- !u!114 &7218630441059153021
 MonoBehaviour:
@@ -355,6 +357,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_KillHeight: -10
+--- !u!114 &6799024920382400489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4427348521344473511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d016b87a43e28aa479d877dd31d86861, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  gestureInput: {fileID: 8301150453307738296}
+  projectilePrefab: {fileID: 1921561960977911585, guid: b5a6bce1ffb8185418e05fb98d4b3f66, type: 3}
+  spawnPoint: {fileID: 1924788556261672722}
+  cooldown: 0.3
+  manaCost: 0
+  fireHapticAmplitude: 0.35
+  fireHapticDuration: 0.05
+  castCue: 4
 --- !u!1 &6615556074241034293
 GameObject:
   m_ObjectHideFlags: 0

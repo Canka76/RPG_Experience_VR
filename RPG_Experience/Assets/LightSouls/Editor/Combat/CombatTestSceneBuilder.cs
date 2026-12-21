@@ -206,8 +206,8 @@ namespace LightSouls.EditorTools
         }
 
         /// <summary>
-        /// Placeholder staff along +Z with an orb at the tip. Holding the right trigger samples the tip;
-        /// an inverted-triangle rune fires the fireball along the tip's forward (+Z).
+        /// Placeholder staff along +Z with an orb at the tip. A right-trigger tap fires the light bolt; holding the trigger
+        /// samples the tip and an inverted-triangle rune fires the big fireball along the tip's forward (+Z).
         /// </summary>
         static void CreateStaff(Vector3 position, Quaternion rotation, FireballProjectile fireball, InputActionReference castAction, Transform projectionFrame)
         {
@@ -238,6 +238,10 @@ namespace LightSouls.EditorTools
             SetFields(recognizer, ("gestureInput", gesture), ("projectionFrame", projectionFrame));
             var caster = staff.AddComponent<FireballSpellCaster>();
             SetFields(caster, ("recognizer", recognizer), ("projectilePrefab", fireball), ("spawnPoint", tip));
+            // Basic shot on a trigger tap (StaffBolt.prefab comes from LightSouls/Combat/Set Up Staff Attacks).
+            var bolt = AssetDatabase.LoadAssetAtPath<FireballProjectile>(StaffAttackSetup.BoltPath);
+            if (bolt != null)
+                SetFields(staff.AddComponent<StaffBoltCaster>(), ("gestureInput", gesture), ("projectilePrefab", bolt), ("spawnPoint", tip));
         }
 
         // ---------------- enemies ----------------

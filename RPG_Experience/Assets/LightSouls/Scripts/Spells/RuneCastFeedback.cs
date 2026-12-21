@@ -59,7 +59,7 @@ namespace LightSouls.Spells
             m_Label.transform.SetLocalPositionAndRotation(new Vector3(0f, -0.27f, 1.15f), Quaternion.identity);
             m_Label.text = result switch
             {
-                FireballSpellCaster.CastResult.Launched => "Ateş topu fırlatıldı",
+                FireballSpellCaster.CastResult.Launched => "Büyük ateş topu!",
                 FireballSpellCaster.CastResult.RejectedRune => "Rün geçersiz. Ters üçgen çiz.",
                 _ => "Mana yetersiz"
             };
