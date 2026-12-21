@@ -28,6 +28,7 @@ Generated files are **not** from Poly Haven. "LightSouls/Art/Create URP Material
 | WineBarrel01 | `wine_barrel_01` | <https://polyhaven.com/a/wine_barrel_01> | James Ray Cock | 10,820 | 0.74 × 0.76 × 0.87 m | 6.3 MB |
 | OrnateMedievalDagger | `ornate_medieval_dagger` | <https://polyhaven.com/a/ornate_medieval_dagger> | Sofia Pahaoja | 6,290 | 0.12 × 0.02 × 0.35 m | 13.9 MB |
 | MagnifyingGlass01 | `magnifying_glass_01` | <https://polyhaven.com/a/magnifying_glass_01> | Nazar Borodavka | 7,240 | 0.13 × 0.03 × 0.27 m | 1.5 MB |
+| WoodenHandleSaber | `wooden_handle_saber` | <https://polyhaven.com/a/wooden_handle_saber> | see source page | 2,063 verts | 0.03 × 0.12 × 0.94 m | 8.9 MB (2K FBX + textures converted from the 4K .blend, 2026-12-21) |
 
 ### G3 Overhaul Drop (2026-12-20 — HDRIs, Material Sets & Nature/Camp Props)
 
