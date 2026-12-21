@@ -39,6 +39,11 @@ namespace LightSouls.Combat
         [SerializeField, Min(0f)] private float phaseTwoCooldownMultiplier = 0.7f;
         [SerializeField] private bool destroyOnDeath;
 
+        [Header("Personal space")]
+        [Tooltip("Gap kept between the front of the body and the player's head, in metres. The boss never walks closer; " +
+                 "it backs off only when the player is well inside it, so the player can still step in to strike.")]
+        [SerializeField, Min(0f)] private float personalSpace = 1.2f;
+
         [Header("Melee attack")]
         [SerializeField, Min(0f)] private float meleeRange = 2f;
         [SerializeField, Min(0f)] private float meleeDamage = 20f;
@@ -72,6 +77,7 @@ namespace LightSouls.Combat
         private int hitTriggerHash;
         private bool hasHitTrigger;
         private float nextHitReactionTime;
+        private float bodyReach = 1f;
         private bool hasMovingBool;
         private bool hasMeleeAttackTrigger;
         private bool hasRangedAttackTrigger;
@@ -107,7 +113,68 @@ namespace LightSouls.Combat
                 feedback = gameObject.AddComponent<EnemyHitFeedback>();
                 feedback.ConfigureForBoss();
             }
+
+            MeasureBody();
         }
+
+        /// <summary>
+        /// Measures how far the body reaches from its centre and gives the blade a hit box around the whole body: the
+        /// solid capsule only covers the trunk, so swings at the head and shoulders used to pass through.
+        /// </summary>
+        private void MeasureBody()
+        {
+            bool found = false;
+            var local = new Bounds();
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer || r.GetComponentInParent<BossNameplate>() != null || r is LineRenderer)
+                    continue;
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = transform.InverseTransformPoint(corner);
+                    if (!found) { local = new Bounds(p, Vector3.zero); found = true; }
+                    else local.Encapsulate(p);
+                }
+            }
+            if (!found)
+                return;
+
+            var scale = transform.lossyScale;
+            // World-space reach of the body from the centre, horizontally (the world AABB is loose: trimmed a little).
+            bodyReach = Mathf.Max(Mathf.Abs(local.min.z) * scale.z, Mathf.Abs(local.max.z) * scale.z,
+                Mathf.Abs(local.min.x) * scale.x, Mathf.Abs(local.max.x) * scale.x) * 0.85f;
+
+            foreach (var c in GetComponentsInChildren<Collider>())
+                if (c.isTrigger)
+                    return;   // a hit box is already there
+            var hitbox = new GameObject("Sword Hitbox");
+            hitbox.layer = gameObject.layer;
+            hitbox.transform.SetParent(transform, false);
+            var box = hitbox.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = local.center;
+            box.size = local.size * 1.05f;
+        }
+
+        /// <summary>Distance from the boss centre to the player's head at which the front of its body keeps its gap.</summary>
+        private float StandOff() => bodyReach + personalSpace;
+
+        private static Vector3 PlayerHead(Transform target)
+        {
+            Camera camera = Camera.main;
+            return camera != null && camera.transform.IsChildOf(target.root) ? camera.transform.position : target.position;
+        }
+
+        private float FlatDistanceTo(Vector3 point)
+        {
+            Vector3 d = transform.position - point;
+            d.y = 0f;
+            return d.magnitude;
+        }
+
+        private float MeleeReach() => Mathf.Max(meleeRange, StandOff() + 0.5f);
 
         private void Update()
         {
@@ -120,15 +187,23 @@ namespace LightSouls.Combat
                 return;
             }
 
-            float distance = Vector3.Distance(transform.position, target.position);
-            if (distance > rangedRange)
+            Vector3 head = PlayerHead(target);
+            float distance = FlatDistanceTo(head);
+            float standOff = StandOff();
+            Vector3 away = transform.position - head;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+            if (distance > Mathf.Max(rangedRange, standOff) + 0.1f)
             {
-                MoveTowards(target.position);
+                MoveTowards(head + away * standOff);
                 return;
             }
 
             StopMoving();
-            FaceTarget(target.position);
+            // The player may step in to strike; only when they are deep inside does the boss give ground.
+            if (distance < standOff - 0.6f && agent != null && agent.isOnNavMesh)
+                agent.Move(away * Mathf.Min(standOff - 0.6f - distance, Mathf.Max(agent.speed, 1.5f) * Time.deltaTime));
+            FaceTarget(head);
             if (Time.time < nextAttackTime)
                 return;
 
@@ -160,9 +235,9 @@ namespace LightSouls.Combat
 
         private AttackType ChooseAttack(float distance)
         {
-            if (distance <= meleeRange && rangedProjectilePrefab == null)
+            if (distance <= MeleeReach() && rangedProjectilePrefab == null)
                 return AttackType.Melee;
-            if (distance <= meleeRange && useMeleeNext)
+            if (distance <= MeleeReach() && useMeleeNext)
                 return AttackType.Melee;
 
             return AttackType.Ranged;
@@ -181,15 +256,15 @@ namespace LightSouls.Combat
             if (isDead || target == null || damageable == null || damageable.IsDead)
                 yield break;
 
-            float distance = Vector3.Distance(transform.position, target.position);
-            if (attack == AttackType.Melee && distance <= meleeRange)
+            float distance = FlatDistanceTo(PlayerHead(target));
+            if (attack == AttackType.Melee && distance <= MeleeReach())
             {
                 TriggerAnimation(meleeAttackTriggerHash, hasMeleeAttackTrigger);
                 damageable.TakeDamage(meleeDamage);
                 onMeleeAttack.Invoke();
                 nextAttackTime = Time.time + GetCooldown(meleeCooldown);
             }
-            else if (attack == AttackType.Ranged && distance <= rangedRange)
+            else if (attack == AttackType.Ranged && distance <= Mathf.Max(rangedRange, StandOff() + 0.2f))
             {
                 TriggerAnimation(rangedAttackTriggerHash, hasRangedAttackTrigger);
                 LaunchRangedProjectile(target.position);

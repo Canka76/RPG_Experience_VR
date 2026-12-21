@@ -97,10 +97,13 @@ namespace LightSouls.EditorTools
                 {
                     blade.localPosition = new Vector3(0f, (bladeStart + bladeEnd) * 0.5f, 0f);
                     blade.localRotation = Quaternion.identity;
-                    blade.localScale = new Vector3(Mathf.Max(0.05f, b.size.x + 0.01f), bladeEnd - bladeStart, 0.03f);
+                    // Thicker than the steel: fast swings move several centimetres per physics step.
+                    blade.localScale = new Vector3(Mathf.Max(0.08f, b.size.x + 0.02f), bladeEnd - bladeStart, 0.08f);
                 }
                 if (tip != null)
                     tip.localPosition = new Vector3(0f, bladeEnd - 0.01f, 0f);
+
+                AddGripAttach(root);
 
                 PrefabUtility.SaveAsPrefabAsset(root, k_PrefabPath);
                 Debug.Log($"[Art] Quest sword now uses the saber ({b.size.y:0.00} m long, blade hit box {bladeEnd - bladeStart:0.00} m). " +
@@ -109,6 +112,35 @@ namespace LightSouls.EditorTools
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        public const string GripAttachName = "Grip Attach";
+        // How far the blade points above the controller's forward (aim) direction.
+        const float k_BladeLift = 15f;
+
+        /// <summary>
+        /// The hand holds the sword by its grip with the blade along the controller's forward, lifted a little, and the
+        /// edge up and down (the blade's flat faces the sides). Without it the blade stood straight up out of the fist.
+        /// </summary>
+        static void AddGripAttach(GameObject root)
+        {
+            var old = root.transform.Find(GripAttachName);
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+
+            var attach = new GameObject(GripAttachName).transform;
+            attach.SetParent(root.transform, false);
+            attach.localPosition = new Vector3(0f, -0.01f, 0f);
+            // Attach forward (the hand's forward) = blade (+Y); attach up (the hand's up) = blade width (+X).
+            attach.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right) * Quaternion.Euler(k_BladeLift, 0f, 0f);
+
+            var grab = root.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (grab != null)
+            {
+                var so = new SerializedObject(grab);
+                so.FindProperty("m_AttachTransform").objectReferenceValue = attach;
+                so.ApplyModifiedPropertiesWithoutUndo();
             }
         }
 

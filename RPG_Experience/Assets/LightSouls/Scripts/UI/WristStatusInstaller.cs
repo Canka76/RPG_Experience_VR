@@ -7,14 +7,15 @@ using UnityEngine.SceneManagement;
 namespace LightSouls.UI
 {
     /// <summary>
-    /// Health and mana on the left wrist in every scene: only the village was built with it, so the forest and the mine
-    /// showed nothing. When a scene loads and its rig has no wrist status, the prefab from the gear catalog is put on the
-    /// Left Controller at the same pose the village uses and bound to the scene's PlayerStats.
+    /// Health and mana over the left controller in every scene: only the village was built with it, so the forest and
+    /// the mine showed nothing. When a scene loads and its rig has no wrist status, the prefab from the gear catalog is put
+    /// on the Left Controller and bound to the scene's PlayerStats. Every wrist status (the village's too) floats a little
+    /// above the controller and turns to face the player: the old pose sat almost flat inside the controller model.
     /// </summary>
     public static class WristStatusInstaller
     {
-        static readonly Vector3 k_LocalPosition = new Vector3(0f, 0.0165f, -0.055f);
-        static readonly Quaternion k_LocalRotation = new Quaternion(0.57357645f, 0f, 0f, 0.81915206f);
+        static readonly Vector3 k_LocalPosition = new Vector3(0f, 0.075f, -0.02f);
+        const float k_Scale = 0.0009f;   // 18 x 7 cm
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -34,8 +35,12 @@ namespace LightSouls.UI
 
             foreach (var origin in Object.FindObjectsByType<XROrigin>(FindObjectsSortMode.None))
             {
-                if (origin.GetComponentInChildren<WristStatusView>(true) != null)
+                var existing = origin.GetComponentInChildren<WristStatusView>(true);
+                if (existing != null)
+                {
+                    Place(existing.transform);
                     continue;
+                }
                 Transform left = null;
                 foreach (var t in origin.GetComponentsInChildren<Transform>(true))
                     if (t.name == "Left Controller")
@@ -57,9 +62,17 @@ namespace LightSouls.UI
                 foreach (var view in wrist.GetComponentsInChildren<WristStatusView>(true))
                     view.Bind(stats);
                 wrist.transform.SetParent(left, false);
-                wrist.transform.SetLocalPositionAndRotation(k_LocalPosition, k_LocalRotation);
+                Place(wrist.transform);
                 Object.Destroy(holder);
             }
+        }
+
+        static void Place(Transform wrist)
+        {
+            wrist.localPosition = k_LocalPosition;
+            wrist.localScale = Vector3.one * k_Scale;
+            if (wrist.GetComponent<FaceViewer>() == null)
+                wrist.gameObject.AddComponent<FaceViewer>();
         }
     }
 }

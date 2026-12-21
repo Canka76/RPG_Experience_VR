@@ -7,8 +7,8 @@ namespace LightSouls.EditorTools
 {
     /// <summary>
     /// Applies the one-time art steps by itself after scripts load, so nobody has to remember the menus: the saber on
-    /// the quest sword, the ruby staff on the quest staff and the Hit state on the enemy animators. Each step runs only
-    /// while its result is missing (no "Saber_Model" under QuestSword, no "Staff Model" under QuestStaff, no "Hit"
+    /// the quest sword (with its grip attach), the ruby staff on the quest staff and the Hit state on the enemy animators.
+    /// Each step runs only while its result is missing (no "Saber_Model" or "Grip Attach" under QuestSword, no "Staff Model" under QuestStaff, no "Hit"
     /// trigger on the goblin controller), never in play mode. The menus stay for running a step again by hand.
     /// </summary>
     [InitializeOnLoad]
@@ -34,7 +34,7 @@ namespace LightSouls.EditorTools
                 return;
             }
 
-            if (!HasChild(k_SwordPrefab, "Saber_Model"))
+            if (!HasChild(k_SwordPrefab, "Saber_Model") || !HasChild(k_SwordPrefab, QuestSwordModel.GripAttachName))
             {
                 // The textures were first imported while they were still being written: import them again.
                 foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { k_SaberTextures }))
