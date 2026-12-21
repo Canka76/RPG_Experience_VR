@@ -1480,6 +1480,7 @@ namespace LightSouls.EditorTools
             toDie.AddCondition(AnimatorConditionMode.If, 0f, "Die");
             toDie.canTransitionToSelf = false;
             toDie.duration = 0.1f;
+            HitReactionSetup.AddHitState(controller, HitReactionSetup.LoadClip(HitReactionSetup.WolfHitClip), 1.3f);
             return controller;
         }
 

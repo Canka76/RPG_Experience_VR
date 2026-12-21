@@ -2,12 +2,27 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.XR;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LightSouls.Dialogue
 {
+    /// <summary>
+    /// A talking NPC. A conversation starts or moves on when the player, within talk range:
+    /// grabs the NPC with the ray (grip, wired to the interactable's Select Entered),
+    /// presses the trigger while the ray points at it,
+    /// or presses the trigger while looking straight at it from close by (no aiming needed).
+    /// In the editor, T does the same as the trigger.
+    /// </summary>
     public sealed class NpcDialogue : MonoBehaviour
     {
         const float k_TalkRangeSquared = 3f * 3f;
+        const float k_GazeRange = 2.6f;
+        const float k_GazeAngle = 18f;
+        static readonly string[] k_TriggerControls = { "triggerPressed", "triggerButton" };
+        static int s_LastInteractFrame = -1;
         const double k_WordInterval = 0.14;
 
         [SerializeField] Transform m_Viewer;
@@ -21,6 +36,8 @@ namespace LightSouls.Dialogue
         int m_VisibleWords;
         int m_WordCount;
         double m_NextReveal;
+        XRSimpleInteractable m_Interactable;
+        Camera m_Camera;
 
         bool InRange => m_Viewer != null &&
             (m_Viewer.position - transform.position).sqrMagnitude <= k_TalkRangeSquared;
@@ -33,10 +50,26 @@ namespace LightSouls.Dialogue
             m_Lines = lines ?? Array.Empty<string>();
         }
 
+        void Awake()
+        {
+            m_Interactable = GetComponentInParent<XRSimpleInteractable>();
+            if (m_Interactable == null)
+                m_Interactable = GetComponentInChildren<XRSimpleInteractable>(true);
+            if (m_Viewer == null && Camera.main != null)
+                m_Viewer = Camera.main.transform;
+        }
+
         public void Interact()
         {
-            if (!isActiveAndEnabled || !InRange)
+            if (!isActiveAndEnabled)
                 return;
+            if (!InRange)
+            {
+                Debug.Log(m_Viewer == null
+                    ? $"[Dialogue] {name}: no viewer (player camera) assigned, so it cannot talk."
+                    : $"[Dialogue] {name}: too far to talk ({Vector3.Distance(m_Viewer.position, transform.position):0.0} m, max 3 m).", this);
+                return;
+            }
 
             if (m_LineIndex < 0)
             {
@@ -64,6 +97,13 @@ namespace LightSouls.Dialogue
 
         void Update()
         {
+            // One trigger press moves one conversation one step, even with several NPCs in view.
+            if (s_LastInteractFrame != Time.frameCount && TalkPressed() && (IsPointedAt() || IsLookedAt()))
+            {
+                s_LastInteractFrame = Time.frameCount;
+                Interact();
+            }
+
             if (m_LineIndex < 0)
                 return;
 
@@ -82,6 +122,43 @@ namespace LightSouls.Dialogue
         }
 
         void OnDisable() => Close();
+
+        bool IsPointedAt() => m_Interactable != null && m_Interactable.isHovered;
+
+        /// <summary>Close by and the head turned straight at the NPC.</summary>
+        bool IsLookedAt()
+        {
+            if (m_Camera == null || !m_Camera.isActiveAndEnabled)
+                m_Camera = Camera.main;
+            if (m_Camera == null)
+                return false;
+            var head = m_Camera.transform;
+            var toNpc = transform.position - head.position;
+            if (toNpc.sqrMagnitude > k_GazeRange * k_GazeRange)
+                return false;
+            return Vector3.Angle(head.forward, toNpc) <= k_GazeAngle;
+        }
+
+        static bool TalkPressed()
+        {
+            if (Pressed(XRController.rightHand) || Pressed(XRController.leftHand))
+                return true;
+#if UNITY_EDITOR
+            if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame)
+                return true;
+#endif
+            return false;
+        }
+
+        static bool Pressed(UnityEngine.InputSystem.InputDevice hand)
+        {
+            if (hand == null)
+                return false;
+            foreach (var control in k_TriggerControls)
+                if (hand.TryGetChildControl<ButtonControl>(control) is ButtonControl button && button.wasPressedThisFrame)
+                    return true;
+            return false;
+        }
 
         void StartLine(int index)
         {

@@ -236,6 +236,7 @@ namespace LightSouls.EditorTools
             toDeath.AddCondition(AnimatorConditionMode.If, 0f, "Die");
             toDeath.canTransitionToSelf = false;
             Quick(toDeath, 0.1f);
+            HitReactionSetup.AddHitState(controller, HitReactionSetup.LoadClip(HitReactionSetup.GolemHitClip), 1.5f);
             return controller;
         }
 
