@@ -8,7 +8,7 @@ namespace LightSouls.EditorTools
     /// <summary>
     /// Applies the one-time art steps by itself after scripts load, so nobody has to remember the menus: the saber on
     /// the quest sword (with its grip attach), the ruby staff on the quest staff and the Hit state on the enemy animators.
-    /// Each step runs only while its result is missing (no "Saber_Model" or "Grip Attach" under QuestSword, no "Staff Model" under QuestStaff, no "Hit"
+    /// Each step runs only while its result is missing (no "Saber_Model" or "Grip Attach Upright" under QuestSword, no "Staff Model" under QuestStaff, no "Hit"
     /// trigger on the goblin controller), never in play mode. The menus stay for running a step again by hand.
     /// </summary>
     [InitializeOnLoad]

@@ -8,7 +8,8 @@ namespace LightSouls.World
     /// The forest's scattered rocks, stumps and trees were placed as decoration without colliders, so the player walked
     /// through them. When a scene loads, every such prop under the art roots ("Environment", "Story_Forest") gets a simple
     /// collider: a box around a rock or stump, a slim capsule around a tree trunk. Small stones, bushes, ferns and flowers
-    /// stay walk-through. Primitive colliders are used because the meshes are not readable for runtime mesh colliders.
+    /// stay walk-through. Primitive colliders are used because the meshes are not readable for runtime mesh colliders; they are
+    /// sized from each prop's world bounds, as static batching replaces the mesh with the scene's combined one.
     /// </summary>
     public static class SolidScenery
     {
@@ -17,6 +18,19 @@ namespace LightSouls.World
         static readonly string[] k_Trees = { "tree", "pine" };
         static readonly string[] k_SoftWords = { "bush", "flower", "fern", "grass", "branch", "leaf", "leaves", "mushroom", "small", "pebble", "decal" };
         const float k_MinHeight = 0.4f;
+        // Backdrop cliffs behind the arena walls: a box around one is far bigger than the rock, reached into the arena
+        // and swallowed the spawn point, so the player was pushed out on top of it and fell. They stay as they were.
+        const float k_MaxFootprint = 3.5f;
+        // No prop collider may come this close to where the player arrives.
+        const float k_SpawnClearance = 1.2f;
+
+        const string k_HolderName = "Scenery Colliders (runtime)";
+
+        static readonly HashSet<Collider> s_Added = new HashSet<Collider>();
+        static readonly List<Vector3> s_Spawns = new List<Vector3>();
+
+        /// <summary>True for a collider this class put on a prop (not a real floor: the fall guard ignores it).</summary>
+        public static bool IsProp(Collider collider) => collider != null && s_Added.Contains(collider);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -33,7 +47,16 @@ namespace LightSouls.World
         {
             if (!scene.isLoaded)
                 return;
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name == k_HolderName)
+                    return;   // already done for this scene
             var added = 0;
+            s_Added.RemoveWhere(c => c == null);
+            s_Spawns.Clear();
+            foreach (var spawn in Object.FindObjectsByType<SpawnPoint>(FindObjectsSortMode.None))
+                s_Spawns.Add(spawn.transform.position);
+            foreach (var origin in Object.FindObjectsByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsSortMode.None))
+                s_Spawns.Add(origin.transform.position);
             foreach (var go in scene.GetRootGameObjects())
             {
                 if (System.Array.IndexOf(k_Roots, go.name) < 0)
@@ -49,7 +72,7 @@ namespace LightSouls.World
 
         static bool TryAddCollider(MeshRenderer renderer, Transform root, HashSet<Transform> done)
         {
-            if (!renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+            if (!renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null || !renderer.enabled)
                 return false;
 
             // Only the most detailed level of a LOD group, once per prop.
@@ -65,8 +88,16 @@ namespace LightSouls.World
                 return false;
 
             var name = NameChain(renderer.transform, root);
-            if (renderer.bounds.size.y < k_MinHeight)
+            var world = renderer.bounds;
+            if (world.size.y < k_MinHeight || Mathf.Max(world.size.x, world.size.z) > k_MaxFootprint)
                 return false;
+            foreach (var spawn in s_Spawns)
+            {
+                var near = world;
+                near.Expand(new Vector3(k_SpawnClearance * 2f, 4f, k_SpawnClearance * 2f));
+                if (near.Contains(spawn))
+                    return false;
+            }
             bool rock = ContainsAny(name, k_Rocks);
             bool tree = !rock && ContainsAny(name, k_Trees);
             if (!rock && !tree)
@@ -76,26 +107,40 @@ namespace LightSouls.World
             if (rock && ContainsAny(name, k_SoftWords) && !name.Contains("moss"))
                 return false;
 
-            var bounds = filter.sharedMesh.bounds;   // local to the renderer
+            // The props are static-batched: at runtime their mesh is the scene's combined mesh, whose bounds cover the
+            // whole level (a box from it swallowed the arena). The renderer's world bounds are the prop's own, so the
+            // collider is built from those, on its own object (an axis-aligned box needs no parent rotation or scale).
+            var holder = new GameObject(renderer.name + " Collider");
+            SceneManager.MoveGameObjectToScene(holder, renderer.gameObject.scene);
+            holder.transform.SetParent(Holder(renderer.gameObject.scene), true);
+            holder.transform.position = world.center;
             if (rock)
             {
-                var box = renderer.gameObject.AddComponent<BoxCollider>();
-                box.center = bounds.center;
-                box.size = bounds.size * 0.9f;   // a little inside the silhouette, so it never feels bigger than it looks
+                var box = holder.AddComponent<BoxCollider>();
+                // A world box is a bit bigger than a turned rock: stay well inside so it never feels bigger than it looks.
+                box.size = new Vector3(world.size.x * 0.75f, world.size.y * 0.9f, world.size.z * 0.75f);
+                s_Added.Add(box);
             }
             else
             {
-                var scale = renderer.transform.lossyScale;
-                float flatScale = Mathf.Max(0.0001f, Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
-                var capsule = renderer.gameObject.AddComponent<CapsuleCollider>();
+                var capsule = holder.AddComponent<CapsuleCollider>();
                 capsule.direction = 1;
                 // A trunk is a fraction of the crown's width: 12 %, between 15 and 40 cm.
-                float radiusWorld = Mathf.Clamp(Mathf.Min(bounds.extents.x, bounds.extents.z) * flatScale * 0.12f, 0.15f, 0.4f);
-                capsule.radius = radiusWorld / flatScale;
-                capsule.height = bounds.size.y;
-                capsule.center = new Vector3(0f, bounds.center.y, 0f);
+                capsule.radius = Mathf.Clamp(Mathf.Min(world.extents.x, world.extents.z) * 0.12f, 0.15f, 0.4f);
+                capsule.height = world.size.y;
+                s_Added.Add(capsule);
             }
             return true;
+        }
+
+        static Transform Holder(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name == k_HolderName)
+                    return root.transform;
+            var holder = new GameObject(k_HolderName);
+            SceneManager.MoveGameObjectToScene(holder, scene);
+            return holder.transform;
         }
 
         static string NameChain(Transform t, Transform root)

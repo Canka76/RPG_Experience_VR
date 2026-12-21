@@ -75,7 +75,9 @@ namespace LightSouls.Locomotion
             var count = Physics.RaycastNonAlloc(position + Vector3.up * 0.3f, Vector3.down, m_Hits, 0.6f, ~0, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < count; i++)
             {
-                if (!m_Hits[i].collider.transform.IsChildOf(transform))
+                var col = m_Hits[i].collider;
+                // Standing on a rock or stump is fine, but it is never remembered as the safe spot to return to.
+                if (!col.transform.IsChildOf(transform) && !LightSouls.World.SolidScenery.IsProp(col))
                     return true;
             }
             return false;
