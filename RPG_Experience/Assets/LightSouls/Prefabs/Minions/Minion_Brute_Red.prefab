@@ -98,6 +98,8 @@ GameObject:
   - component: {fileID: 8937745286554325177}
   - component: {fileID: 330637719033648024}
   - component: {fileID: 5015774751574009693}
+  - component: {fileID: 8802754551937704444}
+  - component: {fileID: 8520728918708519194}
   m_Layer: 0
   m_Name: Minion_Brute_Red
   m_TagString: Untagged
@@ -669,3 +671,30 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b4a13081c14d4fc44ba16af405db1084, type: 3}
   m_PrefabInstance: {fileID: 8963862645104475354}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8802754551937704444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2506555302468256393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71e22f2006094454843d04382244b2c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &8520728918708519194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2506555302468256393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3d0eb93b8a0466d8c12de742882a6c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_BackMaterial: {fileID: 2100000, guid: 0616399eb729409d8925ff88f889f4ba, type: 2}
+  m_FillMaterial: {fileID: 2100000, guid: d0f972832b284f35bbcf59a53a81bc96, type: 2}
+  m_BarMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}

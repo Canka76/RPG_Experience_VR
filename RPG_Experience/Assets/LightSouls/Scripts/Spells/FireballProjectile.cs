@@ -1,8 +1,9 @@
+using LightSouls.Audio;
 using UnityEngine;
 
 namespace LightSouls.Spells
 {
-    /// <summary>Moves a simple fireball and applies one hit of damage on impact.</summary>
+    /// <summary>Moves a simple fireball and applies one hit of damage on impact, where it plays the impact sound.</summary>
     public sealed class FireballProjectile : MonoBehaviour
     {
         [Tooltip("Projectile travel speed in metres per second.")]
@@ -17,6 +18,8 @@ namespace LightSouls.Spells
         [Tooltip("Whether trigger colliders should be considered for impact handling.")]
         [SerializeField] private bool hitTriggers = true;
         [SerializeField] private Rigidbody projectileBody;
+        [Tooltip("Sound played where the fireball bursts (not when it fizzles out at the end of its lifetime).")]
+        [SerializeField] private SfxCue impactCue = SfxCue.FireballImpact;
 
         private Vector3 direction;
         private bool launched;
@@ -95,6 +98,7 @@ namespace LightSouls.Spells
         private void CleanupAfterImpact()
         {
             impacted = true;
+            SfxPlayer.Play(impactCue, transform.position);
             Destroy(gameObject);
         }
     }

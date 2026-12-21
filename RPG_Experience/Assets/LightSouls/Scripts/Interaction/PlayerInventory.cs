@@ -31,6 +31,17 @@ namespace LightSouls.Interaction
         const float k_TileGap = 0.012f;
         const float k_AboveHand = 0.13f;
 
+        // The staff on the back (QuestStaff: grip at its origin, butt 0.505 m behind it, crown 1.17 m ahead, 1.675 m long).
+        const float k_StaffGripToCrown = 1.17f;
+        const float k_StaffGripToButt = 0.505f;
+        const float k_StaffTiltCos = 0.94f;           // 20° off vertical: 1.57 m tall, 0.57 m wide across the back
+        const float k_StaffTiltSin = 0.342f;
+        const float k_StaffCrownAboveEyes = 0.22f;    // ~0.12 m over the top of the head
+        const float k_StaffCrownRight = 0.26f;        // above the right shoulder
+        const float k_StaffBehindEyes = 0.2f;         // behind the head and the shoulder blades
+        const float k_StaffReachBelowCrown = 0.4f;    // the point on the shaft behind the right shoulder the hand goes to
+        const float k_StaffButtClearance = 0.12f;     // lowest the butt may hang above the floor
+
         enum State { Holstered, Held, Ready, Loose }
 
         sealed class Item
@@ -444,11 +455,18 @@ namespace LightSouls.Interaction
 
             if (id == "staff")
             {
-                // Across the back: the top end above the right shoulder, ready to be pulled over it.
-                var back = head - u * 0.4f - f * 0.17f;
-                var dir = (u * 0.9f + r * 0.42f).normalized;
-                reachPoint = head - u * 0.18f + r * 0.2f - f * 0.08f;
-                return new Pose(back - dir * 0.16f, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(-f, dir).normalized));
+                // Across the back, 20° off vertical: the crown just above and behind the right side of the head, the butt
+                // behind the left calf. The hand reaches over the right shoulder to the shaft below the crown; the grab
+                // then brings the grip to the hand.
+                var dir = (u * k_StaffTiltCos + r * k_StaffTiltSin).normalized;
+                var crown = head + u * k_StaffCrownAboveEyes + r * k_StaffCrownRight - f * k_StaffBehindEyes;
+                var grip = crown - dir * k_StaffGripToCrown;
+                // Short players: lift it so the butt stays off the floor.
+                var butt = grip - dir * k_StaffGripToButt;
+                var lift = Mathf.Max(0f, transform.position.y + k_StaffButtClearance - butt.y);
+                grip += u * lift;
+                reachPoint = crown + u * lift - dir * k_StaffReachBelowCrown;
+                return new Pose(grip, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(-f, dir).normalized));
             }
 
             // The sword (and anything else) at the left hip: hilt forward and up, blade down and back, for a cross-draw.

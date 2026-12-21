@@ -5,7 +5,7 @@ using UnityEngine.Events;
 namespace LightSouls.Spells
 {
     /// <summary>Simple placeholder target implementing the shared IDamageable contract.</summary>
-    public sealed class DamageableTarget : MonoBehaviour, LightSouls.Player.IDamageable
+    public sealed class DamageableTarget : MonoBehaviour, LightSouls.Player.IDamageable, LightSouls.Combat.IHealthSource
     {
         [SerializeField, Min(0.01f)] private float maxHealth = 50f;
         [SerializeField] private bool destroyOnDeath = true;
@@ -15,6 +15,10 @@ namespace LightSouls.Spells
         public float CurrentHealth { get; private set; }
         public float MaxHealth => maxHealth;
         public event Action Damaged;
+
+        /// <summary>Raised after every hit that removed health, with the amount removed (the killing hit too).</summary>
+        public event Action<float> DamageTaken;
+
         public UnityEvent Died
         {
             get
@@ -41,6 +45,8 @@ namespace LightSouls.Spells
                 Die();
 
             Damaged?.Invoke();
+            if (applied > 0f)
+                DamageTaken?.Invoke(applied);
             return applied;
         }
 

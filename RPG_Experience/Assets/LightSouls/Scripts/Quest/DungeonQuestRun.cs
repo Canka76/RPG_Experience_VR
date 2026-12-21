@@ -15,6 +15,9 @@ namespace LightSouls.Quest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => Stage = DungeonQuestStage.Locked;
 
+        /// <summary>Back to the very start: the mine locked again (a new run from the main menu).</summary>
+        public static void ResetRun() => Reset();
+
         public static bool TryAccept() => Advance(DungeonQuestStage.Locked, DungeonQuestStage.Active);
         public static bool TryClear() => Advance(DungeonQuestStage.Active, DungeonQuestStage.Cleared);
         public static bool TryTurnIn() => Advance(DungeonQuestStage.Cleared, DungeonQuestStage.TurnedIn);

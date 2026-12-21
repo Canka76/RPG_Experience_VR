@@ -1,9 +1,10 @@
 using System;
+using LightSouls.Audio;
 using UnityEngine;
 
 namespace LightSouls.Spells
 {
-    /// <summary>Creates a fireball only after a valid rune and optional mana check.</summary>
+    /// <summary>Creates a fireball only after a valid rune and optional mana check, with the cast sound at the spawn point.</summary>
     public sealed class FireballSpellCaster : MonoBehaviour
     {
         public enum CastResult { Launched, RejectedRune, InsufficientMana }
@@ -20,11 +21,15 @@ namespace LightSouls.Spells
         [SerializeField] private MonoBehaviour manaUserComponent;
         [SerializeField] private bool usePlayerMana;
         [SerializeField, Min(0f)] private float manaCost = 10f;
+        [SerializeField] private SfxCue castCue = SfxCue.FireballCast;
+
+        private Collider[] ownColliders;
 
         private void Awake()
         {
             if (recognizer == null)
                 recognizer = GetComponent<UnistrokeRuneRecognizer>();
+            ownColliders = GetComponentsInChildren<Collider>(true);
         }
 
         private void OnEnable()
@@ -66,8 +71,25 @@ namespace LightSouls.Spells
                 projectilePrefab,
                 spawnPoint.position,
                 Quaternion.LookRotation(direction.normalized));
+            IgnoreOwnColliders(projectile);
             projectile.Launch(direction.normalized);
+            SfxPlayer.Play(castCue, spawnPoint.position);
             CastResolved?.Invoke(CastResult.Launched);
+        }
+
+        /// <summary>The fireball starts at the tip, touching the staff's own collider: it must not burst on its own staff.</summary>
+        private void IgnoreOwnColliders(FireballProjectile projectile)
+        {
+            if (ownColliders == null)
+                return;
+            foreach (Collider fireball in projectile.GetComponentsInChildren<Collider>())
+            {
+                foreach (Collider own in ownColliders)
+                {
+                    if (own != null)
+                        Physics.IgnoreCollision(fireball, own, true);
+                }
+            }
         }
 
         private bool TrySpendMana()

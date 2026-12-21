@@ -20,6 +20,9 @@ namespace LightSouls.Quest
             s_Acquired.Clear();
         }
 
+        /// <summary>Back to the very start: no quest, no gear (a new run from the main menu).</summary>
+        public static void ResetRun() => Reset();
+
         public static bool TryAccept() => Advance(WolfQuestStage.Intro, WolfQuestStage.Active);
         public static bool TryClear() => Advance(WolfQuestStage.Active, WolfQuestStage.Cleared);
         public static bool TryTurnIn() => Advance(WolfQuestStage.Cleared, WolfQuestStage.TurnedIn);

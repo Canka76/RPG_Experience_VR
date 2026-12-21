@@ -216,6 +216,8 @@ GameObject:
   - component: {fileID: 345225328783161942}
   - component: {fileID: 5074184373267197402}
   - component: {fileID: 8220321976160543638}
+  - component: {fileID: 1656004117930874162}
+  - component: {fileID: 6516569914649894963}
   m_Layer: 0
   m_Name: Minion_Caster_Blue
   m_TagString: Untagged
@@ -616,3 +618,30 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b4a13081c14d4fc44ba16af405db1084, type: 3}
   m_PrefabInstance: {fileID: 9078682166534103430}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1656004117930874162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8521620809211784486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71e22f2006094454843d04382244b2c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6516569914649894963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8521620809211784486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3d0eb93b8a0466d8c12de742882a6c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_BackMaterial: {fileID: 2100000, guid: 0616399eb729409d8925ff88f889f4ba, type: 2}
+  m_FillMaterial: {fileID: 2100000, guid: d0f972832b284f35bbcf59a53a81bc96, type: 2}
+  m_BarMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}

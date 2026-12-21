@@ -164,7 +164,8 @@ namespace LightSouls.World
 
             if (stats == null)
             {
-                Debug.LogWarning($"[SceneTransition] Scene '{scene.name}' has no {nameof(PlayerStats)}; stats ({m_Stats.Value}) were not carried over.", this);
+                // A scene without a player (the main menu) is normal: nothing to carry the stats into.
+                Debug.Log($"[SceneTransition] Scene '{scene.name}' has no {nameof(PlayerStats)}; stats ({m_Stats.Value}) were not carried over.", this);
                 return;
             }
 

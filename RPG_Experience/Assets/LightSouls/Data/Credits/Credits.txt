@@ -1,0 +1,48 @@
+// LightSouls – Işıkköy'ün Son Işığı · Emeği Geçenler
+// Format (CreditsParser): "# Başlık" starts a section; "Ad | ayrıntı | ayrıntı" is an entry; "//" lines are comments.
+// Shown in the ending's credits roll and in the main menu (Emeği Geçenler). Lines with TODO must be checked before delivery.
+
+# Ekip
+TODO: ekip isimleri | Oyun tasarımı, programlama
+TODO: ekip isimleri | Seviye tasarımı, sanat
+TODO: ekip isimleri | Hikâye, test
+
+# Araçlar
+Unity 6 (6000.0.71f1) | Universal Render Pipeline | Unity Technologies
+XR Interaction Toolkit 3.4.1 ve Starter Assets | Unity Technologies | Unity Companion License
+OpenXR, XR Core Utilities, AI Navigation | Unity Technologies | Unity Companion License
+TextMesh Pro | Unity Technologies | Unity Companion License
+Blender | Blender Foundation | TODO: verify (kullanıldıysa)
+
+# Üçüncü Parti Varlıklar – Modeller ve Ortamlar
+Poly Haven HDRI gökyüzleri | kloofendal_48d_partly_cloudy, rustig_koppie, kloofendal_misty_morning, kloofendal_overcast (puresky) | Greg Zaal (TODO: verify) ve Poly Haven | CC0 1.0
+Poly Haven modelleri | Large Castle Door (Tina), Chemistry Set (Jiří Ptáček), Gothic Cabinet 01 ve Lantern Chandelier 01 (Kirill Sannikov) | CC0 1.0
+Poly Haven modelleri | Wooden Bookshelf Worn (Ulan Cabanilla), Wooden Table 03 (Gabriel Radić), Book Encyclopedia Set 01 (John Malcolm) | CC0 1.0
+Poly Haven modelleri | Wooden Candlestick ve Large Iron Gate (Josh Dean), Gothic Statue (Benny Weimer), Wooden Crate 01 ve Wine Barrel 01 (James Ray Cock) | CC0 1.0
+Poly Haven modelleri | Ornate Medieval Dagger (Sofia Pahaoja), Magnifying Glass 01 (Nazar Borodavka) | CC0 1.0
+Poly Haven modelleri | Rock Moss Set 01/02, Rock 07/09, Tree Stump 01, Fern 02, Dry Branches Medium 01, Stone Fire Pit, Wooden Lantern 01, Kite Shield, Wooden Axe, Wooden Barrels 01, Wooden Bucket 01 | TODO: verify yazar isimleri (polyhaven.com) | CC0 1.0
+Poly Haven malzemeleri | Forest Ground 04, Brown Mud Leaves 01, Sandstone Cracks, Cobblestone Floor 04, Rough Linen, Velour Velvet, Brown Leather, Rusty Metal 02, Metal Plate, Book Pattern, Aerial Grass Rock, Rocky Trail | TODO: verify yazar isimleri (polyhaven.com) | CC0 1.0
+ambientCG dokuları | Paper006, Wood035, Bricks089, Planks023A | ambientCG (Lennart Demes) | CC0 1.0
+Decrepit Dungeon LITE | Zindan (Eski Maden) duvarları, kapıları ve dekorları | TODO: verify yazar (Unity Asset Store) | Unity Asset Store Standard EULA – TODO: verify
+Boss Monster Pack 1 – Wolfboss | Alfa Kurt ve orman kurtları | Hatogame – TODO: verify paket adı | Unity Asset Store Standard EULA – TODO: verify
+Stone Golem | Taş goblinler ve Grukk (minyonlar bu modelden üretildi) | TODO: verify yazar ve kaynak | TODO: verify lisans
+Sun Temple | Orman ağaçları, çalılar ve kayalar | TODO: verify yazar (Unity Asset Store) | TODO: verify lisans
+Köy karakterleri | Bilge Usta (Sorcerer), Demirci, Tüccar, Terzi ve idle animasyonları | TODO: verify kaynak (Assets/Sahne Dosyaları/Karakterler) | TODO: verify lisans
+Köy modeli ve dokuları | Başlangıç Köyü (Baslangic_Koyu), Medieval Pack dokuları, Ağaç (Trees.gltf) | TODO: verify kaynak (Assets/Sahne Dosyaları) | TODO: verify lisans
+Massive Village (FBX) | Assets/ThirdParty/Environments/MassiveVillage | TODO: verify kaynak; kullanılmıyorsa sil | TODO: verify lisans
+Industrial Props | Assets/ThirdParty/Environments/IndustrialProps | TODO: verify kaynak; kullanılmıyorsa sil | TODO: verify lisans
+Free Stylized Human Male (Blink) | Assets/Blink | Blink – TODO: verify; kullanılmıyorsa sil | Unity Asset Store Standard EULA – TODO: verify
+VR Template Assets | Unity VR şablonu (arayüz, kontrolcü görselleri) | Unity Technologies | Unity Companion License
+XR Interaction Toolkit örnekleri | XR Origin, el ve kontrolcü modelleri, tünel vinyeti | Unity Technologies | Unity Companion License
+
+# Yazı Tipleri
+Cinzel Decorative | Natanael Gama | SIL Open Font License 1.1
+Spectral | Production Type | SIL Open Font License 1.1
+Liberation Sans (TextMesh Pro) | Red Hat | SIL Open Font License 1.1
+
+# Ses ve Müzik
+// TODO: Assets/LightSouls/Audio/AUDIO_SOURCES.md hazır olunca buraya aktarılacak (ad | yazar | lisans).
+TODO: ses kaynakları | Assets/LightSouls/Audio/AUDIO_SOURCES.md
+
+# Teşekkürler
+Oynadığın için teşekkürler!

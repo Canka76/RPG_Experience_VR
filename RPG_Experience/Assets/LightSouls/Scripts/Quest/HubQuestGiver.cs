@@ -31,6 +31,17 @@ namespace LightSouls.Quest
         };
         [SerializeField, TextArea] string[] m_DungeonClearedLines;
         [SerializeField, TextArea] string[] m_FinishedLines;
+        [Header("Rescue (said once, before the stage's lines, after the player fell)")]
+        [SerializeField, TextArea] string[] m_RescuedFromForestLines =
+        {
+            "Seni ormanın kıyısında baygın buldum. Kurtlar az kalsın işini bitiriyordu.",
+            "Yaraların sarıldı, gücün yerinde. Orman kapısı hâlâ açık: hazır olduğunda yeniden dene."
+        };
+        [SerializeField, TextArea] string[] m_RescuedFromMineLines =
+        {
+            "Seni madenin ağzından son anda çekip aldım. Gölge az kalsın seni de taşa çeviriyordu.",
+            "Yaraların sarıldı, asan yanında. Maden kapısı açık: hazır olduğunda yeniden dene."
+        };
         [SerializeField] UnityEvent m_Accepted = new UnityEvent();
         [SerializeField, Tooltip("The wolf quest is turned in (the mine opens).")] UnityEvent m_TurnedIn = new UnityEvent();
         [SerializeField, Tooltip("The dungeon quest is turned in: the end of the story.")] UnityEvent m_Finished = new UnityEvent();
@@ -71,6 +82,8 @@ namespace LightSouls.Quest
 
         public void OnConversationCompleted()
         {
+            // Usta has now said his rescue words (they came first in this conversation).
+            var heardRescue = PlayerRescue.TryTakeUnheardRescue(out _);
             if (WolfQuestRun.TryAccept())
             {
                 foreach (var gear in m_Gear)
@@ -90,6 +103,8 @@ namespace LightSouls.Quest
                 RefreshHub();
                 m_Finished.Invoke();
             }
+            else if (heardRescue)
+                RefreshHub();
         }
 
         /// <summary>The wolf quest's reward: the staff appears on the rack and can be taken.</summary>
@@ -131,12 +146,12 @@ namespace LightSouls.Quest
                 case WolfQuestStage.Active:
                     if (!HasAcquiredLinkedGear())
                     {
-                        m_Dialogue.SetLines(m_AwaitingGearLines);
+                        SetLines(m_AwaitingGearLines);
                         return;
                     }
-                    m_Dialogue.SetLines(m_ActiveLines);
+                    SetLines(m_ActiveLines);
                     break;
-                case WolfQuestStage.Cleared: m_Dialogue.SetLines(m_ClearedLines); break;
+                case WolfQuestStage.Cleared: SetLines(m_ClearedLines); break;
                 case WolfQuestStage.TurnedIn:
                     var lines = DungeonQuestRun.Stage switch
                     {
@@ -146,11 +161,23 @@ namespace LightSouls.Quest
                         DungeonQuestStage.TurnedIn => m_FinishedLines,
                         _ => null
                     };
-                    m_Dialogue.SetLines(lines != null && lines.Length > 0 ? lines : m_TurnedInLines);
+                    SetLines(lines != null && lines.Length > 0 ? lines : m_TurnedInLines);
                     break;
             }
             if (m_WolfDoor != null)
                 m_WolfDoor.Open();
+        }
+
+        /// <summary>The stage's lines, with Usta's rescue words in front of them while he has not said them yet.</summary>
+        void SetLines(string[] lines)
+        {
+            var rescue = PlayerRescue.UnheardRescue switch
+            {
+                RescueSite.Forest => m_RescuedFromForestLines,
+                RescueSite.Mine => m_RescuedFromMineLines,
+                _ => null
+            };
+            m_Dialogue.SetLines(PlayerRescue.WithRescueLines(rescue, lines));
         }
 
         bool HasReward()

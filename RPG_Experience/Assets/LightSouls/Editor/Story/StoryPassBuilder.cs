@@ -18,7 +18,9 @@ namespace LightSouls.EditorTools
 {
     /// <summary>
     /// Story pass for the delivery build: "Işıkköy'ün Son Işığı".
-    /// AnaScene = the village (Bilge Usta and three villagers talk; door to Usta's courtyard; forest gate). Hub = Usta's courtyard (quest, gear, dummy, ending banner; its gate leads back to the village).
+    /// MainMenu = the VR main menu (build index 0, <see cref="MainMenuBuilder"/>): Başla starts a fresh run at the village start.
+    /// AnaScene = the village (Bilge Usta and three villagers talk; door to Usta's courtyard; forest gate). Hub = Usta's courtyard
+    /// (quest, gear, dummy; the ending plays there when the mine quest is turned in; its gate leads back to the village).
     /// WolfArena = the Dark Forest (trees, fog) with the Alpha Wolf boss after the last wave, reached through the village forest gate.
     /// Every step can be re-run: objects named Story_* are rebuilt each time.
     /// </summary>
@@ -72,6 +74,11 @@ namespace LightSouls.EditorTools
         static readonly string[] k_VillageUstaFinished = { "Işık geri döndü, goblinler de kendine geldi. Işıkköy seni hiç unutmayacak." };
 
         const string k_CourtyardName = "Usta'nın Avlusu";
+        public const string VillageSceneName = "AnaScene";
+        /// <summary>Where a new run from the main menu starts: the village rig's own place.</summary>
+        public const string VillageStartSpawn = "village-start";
+        const string k_VillageStartRoot = "Story_VillageStart";
+        const string k_EndingRoot = "Story_Ending";
         const string k_ForestGateRoot = "Story_ForestGate";
         const string k_FromForestSpawn = "village-from-forest";
         const string k_MineGateRoot = "Story_MineGate";
@@ -98,13 +105,17 @@ namespace LightSouls.EditorTools
             "Maden kapısı köyün öbür ucunda, tabelayı takip et. Ateş topunu kuklada denemeyi unutma.",
             "Koridorda dövüş, kristal fırlatanları önce yak. Grukk durunca geri çekil, sütunların arkasından ateş et."
         };
+        // The mine turn-in, the last conversation: Usta takes the player on as his apprentice, then the ending plays (StoryEnding).
         static readonly string[] k_UstaDungeonCleared =
         {
             "Gölge Kalbi kırıldı... Güneşi görüyor musun? Yıllardır bu kadar parlak olmamıştı.",
             "Grukk'un taş kabuğu çatladı. Altından yorgun, yaşlı bir goblin çıktı. Bu sabah özür dilemeye geldiler.",
-            "Işıkköy'ün ışığı sensin, kahraman. Teşekkürler."
+            "Seni avlumda ilk gördüğümde elinde bir kılıç bile yoktu. Şimdi ateşi çiziyor, karanlığı kırıyorsun.",
+            "Yıllardır bir çırak arıyordum: sabırlı elli, cesur yürekli biri. Aradığım sensin.",
+            "Kabul edersen bu avlu artık senin de evin. Bugünden sonra benim çırağımsın.",
+            "Işıkköy'ün ışığı sensin, çırağım. Teşekkürler. Şimdi dinlen; ilk dersimiz yarın, gün doğarken."
         };
-        static readonly string[] k_UstaFinished = { "Işık geri döndü. Köyümüz de, madendeki dostlarımız da artık güvende." };
+        static readonly string[] k_UstaFinished = { "Işık geri döndü, çırağım. Köyümüz de, madendeki dostlarımız da artık güvende." };
 
         struct Villager
         {
@@ -205,7 +216,7 @@ namespace LightSouls.EditorTools
         };
 
         // ------------------------------------------------------------------ menu
-        [MenuItem("LightSouls/Story/Build Full Story Pass (Village + Hub + Forest + Mine)")]
+        [MenuItem("LightSouls/Story/Build Full Story Pass (Village + Hub + Forest + Mine + Menu)")]
         static void BuildAll()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -215,10 +226,12 @@ namespace LightSouls.EditorTools
             BuildHub();
             BuildArena();
             DungeonBuilder.Build();
+            MainMenuBuilder.Build();
             SetBuildScenes();
             EditorSceneManager.OpenScene(k_VillageScene);
-            Debug.Log("[Story] Done. AnaScene (village), Hub (workshop), WolfArena (forest) and Dungeon (old mine) were saved. " +
-                      "Bake the mine's lighting once with 'LightSouls/Story/3b · Bake Dungeon Lighting'. AnaScene is the first scene: press Play.");
+            Debug.Log("[Story] Done. MainMenu, AnaScene (village), Hub (workshop), WolfArena (forest) and Dungeon (old mine) were saved. " +
+                      "Bake the mine's lighting once with 'LightSouls/Story/3b · Bake Dungeon Lighting'. MainMenu is build index 0; " +
+                      "pressing Play in AnaScene still starts the story there.");
         }
 
         [MenuItem("LightSouls/Story/0 · Village (AnaScene)")]
@@ -282,9 +295,10 @@ namespace LightSouls.EditorTools
             if (viewer == null)
                 Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
 
-            DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner", k_ForestGateRoot, k_MineGateRoot);
+            DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner", k_ForestGateRoot, k_MineGateRoot, k_VillageStartRoot);
             RemoveExtraVillageColliders();
             AddWristStatus(origin);
+            AddVillageStart(origin);
             var root = new GameObject("Story_VillageNpcs").transform;
             var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_NpcPrefab);
             Transform usta = null;
@@ -364,6 +378,18 @@ namespace LightSouls.EditorTools
         }
 
         const string k_HouseDoorName = "Story_UstaHouseDoor";
+
+        /// <summary>A spawn point where the village rig stands, facing its way: a new run from the main menu starts there.</summary>
+        static void AddVillageStart(Unity.XR.CoreUtils.XROrigin origin)
+        {
+            if (origin == null)
+                return;
+            var spawn = new GameObject(k_VillageStartRoot).AddComponent<SpawnPoint>();
+            spawn.transform.SetPositionAndRotation(origin.transform.position, Quaternion.LookRotation(Flat(origin.transform.forward)));
+            var so = new SerializedObject(spawn);
+            so.FindProperty("m_Id").stringValue = VillageStartSpawn;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         /// <summary>
         /// Turns the empty house you selected into Usta's workshop entrance: its real door panel swings open when the
@@ -665,10 +691,10 @@ namespace LightSouls.EditorTools
 
         public static void SetBuildScenes()
         {
-            var wanted = new[] { k_VillageScene, k_HubScene, k_ArenaScene, DungeonBuilder.ScenePath }.Where(p => AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null).ToArray();
-            var list = wanted.Select(p => new EditorBuildSettingsScene(p, true)).ToList();
-            list.AddRange(EditorBuildSettings.scenes.Where(s => !wanted.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false)));
-            EditorBuildSettings.scenes = list.ToArray();
+            // The main menu first: a build starts there. Only the story's scenes: test and sample scenes stay out of the build.
+            var wanted = new[] { MainMenuBuilder.ScenePath, k_VillageScene, k_HubScene, k_ArenaScene, DungeonBuilder.ScenePath }.Where(p => AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null).ToArray();
+            EditorBuildSettings.scenes = wanted.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+            AssetDatabase.SaveAssets();   // writes ProjectSettings/EditorBuildSettings.asset now
             Debug.Log("[Story] Build scene list: " + string.Join(" → ", wanted.Select(System.IO.Path.GetFileNameWithoutExtension)));
         }
 
@@ -813,20 +839,14 @@ namespace LightSouls.EditorTools
             WorkshopRoomBuilder.Build(usta.transform);   // closed room, everything in walking order
             ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");   // after the move: feet on this spot's floor
 
-            DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
-            // Ending banner: shown when the dungeon quest (the Shadow Heart) is turned in, the end of the story.
-            var font = usta.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
-            // Middle of the room under the ceiling, read from the entry side.
-            var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Gölge Kalbi kırıldı, Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
-                new Vector3(0f, 2.5f, 5.5f), Quaternion.identity, new Color(0.7f, 1f, 0.75f));
-            ending.GetComponent<TextMeshPro>().fontSize = 3f;
-            ending.GetComponent<TextMeshPro>().rectTransform.sizeDelta = new Vector2(5f, 1.4f);
-            ending.SetActive(false);
+            DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner", k_EndingRoot);
+            // The ending (closing words, credits, back to the main menu) plays when the mine quest is turned in.
+            var ending = BuildEnding();
 
             CleanEvent(giver.Accepted, giver);
             CleanEvent(giver.TurnedIn, giver);
             CleanEvent(giver.Finished, giver);
-            UnityEventTools.AddBoolPersistentListener(giver.Finished, new UnityAction<bool>(ending.SetActive), true);
+            UnityEventTools.AddVoidPersistentListener(giver.Finished, ending.Play);
             EditorUtility.SetDirty(giver);
 
             RenameSigns("Kurt Arenas", "Karanlık Orman");
@@ -834,7 +854,19 @@ namespace LightSouls.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[Story] Hub saved: Bilge Usta's workshop dialogue and the ending banner.");
+            Debug.Log("[Story] Hub saved: Bilge Usta's workshop dialogue and the ending (closing words, credits, main menu).");
+        }
+
+        /// <summary>The ending's stage and sequence (<see cref="StoryEnding"/>); it finds the player's head when it plays.</summary>
+        static StoryEnding BuildEnding()
+        {
+            var ending = new GameObject(k_EndingRoot).AddComponent<StoryEnding>();
+            var so = new SerializedObject(ending);
+            TransitionFadeTemplate.CopyInto(so, fadeOutSeconds: 2f, fadeInSeconds: 1.2f);
+            so.FindProperty("m_MenuScene").stringValue = MainMenuBuilder.SceneName;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            StoryEndingLayout.Build(ending, WorldUiStyles.Create(), WorldUiStyles.LoadCredits());
+            return ending;
         }
 
         // ------------------------------------------------------------------ arena
@@ -865,6 +897,7 @@ namespace LightSouls.EditorTools
 
             RenameSigns("Kurt Arenas", "Karanlık Orman");
             RenameSigns("Atölyeye Dön", "Köye Dön");
+            CombatFeedbackSetup.AddPlayerDamageFeedback(Object.FindFirstObjectByType<LightSouls.Player.PlayerStats>(FindObjectsInactive.Include));
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -1401,6 +1434,7 @@ namespace LightSouls.EditorTools
             aiSo.FindProperty("meleeCooldown").floatValue = 2.2f;
             aiSo.FindProperty("telegraphDuration").floatValue = 0.6f;
             aiSo.ApplyModifiedPropertiesWithoutUndo();
+            CombatFeedbackSetup.AddHitFeedback(root, healthBar: false);   // the nameplate is its bar
 
             BuildNameplate(root.transform, ai, font, b.max.y + 0.5f);
             return ai;

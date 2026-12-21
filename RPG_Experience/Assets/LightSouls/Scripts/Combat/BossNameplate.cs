@@ -33,7 +33,7 @@ namespace LightSouls.Combat
             if (m_Fill != null)
             {
                 var scale = m_Fill.localScale;
-                scale.x = m_FullWidth * Mathf.Clamp01(m_Boss.CurrentHealth / m_Boss.MaxHealth);
+                scale.x = m_FullWidth * HealthBarMath.Fill(m_Boss.CurrentHealth, m_Boss.MaxHealth);
                 m_Fill.localScale = scale;
             }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
@@ -5,8 +6,11 @@ using UnityEngine.Events;
 
 namespace LightSouls.Combat
 {
-    /// <summary>Hybrid boss controller with melee, ranged, telegraph, phase, and IDamageable hooks.</summary>
-    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable
+    /// <summary>
+    /// Hybrid boss controller with melee, ranged, telegraph, phase, and IDamageable hooks. A stagger pauses its
+    /// movement and the next attack but never cancels a telegraphed one, and its cooldown keeps it from stun-locks.
+    /// </summary>
+    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable, IHealthSource, IStaggerable
     {
         public enum BossPhase { PhaseOne, PhaseTwo, Dead }
         private enum AttackType { Melee, Ranged }
@@ -54,6 +58,13 @@ namespace LightSouls.Combat
         [SerializeField] private UnityEvent onPhaseChanged = new UnityEvent();
         [SerializeField] private UnityEvent onDied = new UnityEvent();
 
+        [Header("Stagger")]
+        [Tooltip("Seconds after a stagger before the next hit can stagger again (the boss's poise).")]
+        [SerializeField, Min(0f)] private float staggerCooldown = 3f;
+        [Tooltip("Longest stagger a single hit can cause.")]
+        [SerializeField, Min(0f)] private float maxStaggerDuration = 0.25f;
+
+        private readonly StaggerGate staggerGate = new StaggerGate();
         private float currentHealth;
         private float nextAttackTime;
         private bool useMeleeNext = true;
@@ -75,6 +86,10 @@ namespace LightSouls.Combat
         public float MaxHealth => maxHealth;
         public UnityEvent TelegraphStarted => onTelegraph;
         public UnityEvent Died => onDied;
+        public bool IsStaggered => staggerGate.IsStaggered(Time.time);
+
+        /// <summary>Raised after every hit that removed health, with the amount removed (the killing hit too).</summary>
+        public event Action<float> DamageTaken;
 
         private void Awake()
         {
@@ -95,7 +110,7 @@ namespace LightSouls.Combat
 
         private void Update()
         {
-            if (isDead || attackRoutine != null)
+            if (isDead || attackRoutine != null || IsStaggered)
                 return;
 
             if (!TryResolvePlayer(out Transform target, out LightSouls.Player.IDamageable damageable))
@@ -131,7 +146,20 @@ namespace LightSouls.Combat
             if (currentHealth <= 0f)
                 Die();
 
+            if (applied > 0f)
+                DamageTaken?.Invoke(applied);
             return applied;
+        }
+
+        public bool TryStagger(float duration)
+        {
+            float capped = Mathf.Min(duration, maxStaggerDuration);
+            if (isDead || !staggerGate.TryBegin(Time.time, capped, staggerCooldown))
+                return false;
+
+            if (attackRoutine == null)
+                StopMoving();
+            return true;
         }
 
         private AttackType ChooseAttack(float distance)

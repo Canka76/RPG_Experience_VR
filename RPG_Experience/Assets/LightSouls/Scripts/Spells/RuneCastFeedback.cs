@@ -1,14 +1,17 @@
 using System.Collections;
+using LightSouls.Audio;
 using TMPro;
 using UnityEngine;
 
 namespace LightSouls.Spells
 {
+    /// <summary>Tells the player how a rune cast went: a short line in front of the eyes, and a chime when it worked.</summary>
     [DisallowMultipleComponent, RequireComponent(typeof(FireballSpellCaster))]
     public sealed class RuneCastFeedback : MonoBehaviour
     {
         [SerializeField] TMP_FontAsset m_Font;
         [SerializeField, Min(0.1f)] float m_MessageDuration = 1.5f;
+        [SerializeField] SfxCue m_SuccessCue = SfxCue.RuneSuccess;
 
         FireballSpellCaster m_Caster;
         TextMeshPro m_Label;
@@ -32,6 +35,9 @@ namespace LightSouls.Spells
 
         void ShowResult(FireballSpellCaster.CastResult result)
         {
+            if (result == FireballSpellCaster.CastResult.Launched)
+                SfxPlayer.Play(m_SuccessCue, transform.position);
+
             var camera = Camera.main;
             if (camera == null || m_Font == null)
                 return;

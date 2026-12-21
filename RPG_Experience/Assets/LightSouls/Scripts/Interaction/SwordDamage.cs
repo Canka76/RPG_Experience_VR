@@ -1,12 +1,22 @@
 using System.Collections.Generic;
+using LightSouls.Audio;
+using LightSouls.Combat;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LightSouls.Interaction
 {
-    /// <summary>Applies one damage hit per target during each sufficiently fast sword swing.</summary>
+    /// <summary>
+    /// Applies one damage hit per target during each sufficiently fast sword swing. While the sword is held, a fast
+    /// blade tip plays the swing whoosh; every landed hit plays the hit sound at the blade (see <see cref="SfxPlayer"/>).
+    /// </summary>
     public sealed class SwordDamage : MonoBehaviour
     {
+        private const float k_QuietestSwing = 0.6f;
+        private const float k_LoudestSwingSpeedRatio = 2.5f;
+        private const float k_GrabSettleSeconds = 0.2f;
+
         [Header("Blade references")]
         [Tooltip("Collider used for the blade hit. A child collider can be assigned when the model is replaced.")]
         [SerializeField] private Collider hitCollider;
@@ -27,12 +37,26 @@ namespace LightSouls.Interaction
 
         [SerializeField] private UnityEvent onHit = new UnityEvent();
 
+        [Header("Sound")]
+        [Tooltip("Blade tip speed (m/s) that starts a swing whoosh while the sword is held.")]
+        [SerializeField, Min(0.01f)] private float swingSoundSpeed = 3.5f;
+        [Tooltip("Fraction of the whoosh speed the blade must slow below before the next whoosh.")]
+        [SerializeField, Range(0.1f, 1f)] private float swingSoundRearmRatio = 0.4f;
+        [Tooltip("Shortest time between two whooshes.")]
+        [SerializeField, Min(0f)] private float swingSoundCooldown = 0.3f;
+        [SerializeField] private SfxCue swingCue = SfxCue.SwordSwing;
+        [SerializeField] private SfxCue hitCue = SfxCue.SwordHit;
+
         private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
             new HashSet<LightSouls.Player.IDamageable>();
+        private XRBaseInteractable interactable;
+        private SwingDetector swingSound;
         private Vector3 previousSamplePosition;
         private float pointSpeed;
+        private float swingSoundBlockedUntil;
         private bool hasPreviousSample;
         private bool swingActive;
+        private bool wasHeld;
 
         private void Awake()
         {
@@ -40,6 +64,15 @@ namespace LightSouls.Interaction
                 hitCollider = GetComponent<Collider>();
             if (swordBody == null)
                 swordBody = GetComponentInParent<Rigidbody>();
+            interactable = GetComponentInParent<XRBaseInteractable>();
+            swingSound = new SwingDetector(swingSoundSpeed, swingSoundSpeed * swingSoundRearmRatio, swingSoundCooldown);
+        }
+
+        private void OnEnable()
+        {
+            // Drawn from the holster or respawned: the blade jumped, which is not a swing.
+            hasPreviousSample = false;
+            pointSpeed = 0f;
         }
 
         private void FixedUpdate()
@@ -56,6 +89,28 @@ namespace LightSouls.Interaction
                 swingActive = false;
                 damagedTargets.Clear();
             }
+
+            UpdateSwingSound();
+        }
+
+        private void UpdateSwingSound()
+        {
+            bool held = interactable == null || interactable.isSelected;
+            if (held && !wasHeld)
+                swingSoundBlockedUntil = Time.time + k_GrabSettleSeconds;   // the grab itself snaps the blade into the hand
+            wasHeld = held;
+            if (!held || Time.time < swingSoundBlockedUntil)
+            {
+                swingSound.Reset();
+                return;
+            }
+
+            float tipSpeed = Mathf.Max(pointSpeed, GetSwingSpeed());
+            if (!swingSound.Sample(tipSpeed, Time.time))
+                return;
+
+            float strength = Mathf.InverseLerp(swingSoundSpeed, swingSoundSpeed * k_LoudestSwingSpeedRatio, tipSpeed);
+            SfxPlayer.Play(swingCue, GetBladeSamplePosition(), Mathf.Lerp(k_QuietestSwing, 1f, strength));
         }
 
         private void OnTriggerEnter(Collider other)
@@ -94,7 +149,11 @@ namespace LightSouls.Interaction
 
                 damagedTargets.Add(damageable);
                 if (damageable.TakeDamage(damage) > 0f)
+                {
                     onHit.Invoke();
+                    Vector3 hitPoint = hitCollider != null ? hitCollider.ClosestPointOnBounds(other.bounds.center) : transform.position;
+                    SfxPlayer.Play(hitCue, hitPoint);
+                }
                 return;
             }
         }

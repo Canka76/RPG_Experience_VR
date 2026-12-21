@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
@@ -7,8 +8,9 @@ namespace LightSouls.Combat
     /// <summary>
     /// Placeholder enemy state machine with NavMesh movement and IDamageable combat hooks.
     /// An optional <see cref="IEnemyAttack"/> on the same object replaces the direct melee hit.
+    /// While staggered (<see cref="IStaggerable"/>) it neither moves nor attacks.
     /// </summary>
-    public sealed class EnemyAI : MonoBehaviour, LightSouls.Player.IDamageable
+    public sealed class EnemyAI : MonoBehaviour, LightSouls.Player.IDamageable, IHealthSource, IStaggerable
     {
         public enum EnemyState
         {
@@ -45,6 +47,11 @@ namespace LightSouls.Combat
         [SerializeField] private UnityEvent onAttack = new UnityEvent();
         [SerializeField] private UnityEvent onDied = new UnityEvent();
 
+        [Header("Stagger")]
+        [Tooltip("Seconds after a stagger before the next hit can stagger again (0 = every hit).")]
+        [SerializeField, Min(0f)] private float staggerCooldown;
+
+        private readonly StaggerGate staggerGate = new StaggerGate();
         private IEnemyAttack attackBehaviour;
         private float currentHealth;
         private float nextAttackTime;
@@ -62,6 +69,10 @@ namespace LightSouls.Combat
         public float MaxHealth => maxHealth;
         public UnityEvent AttackPerformed => onAttack;
         public UnityEvent Died => onDied;
+        public bool IsStaggered => staggerGate.IsStaggered(Time.time);
+
+        /// <summary>Raised after every hit that removed health, with the amount removed (the killing hit too).</summary>
+        public event Action<float> DamageTaken;
 
         private void Awake()
         {
@@ -83,7 +94,7 @@ namespace LightSouls.Combat
 
         private void Update()
         {
-            if (isDead)
+            if (isDead || IsStaggered)
                 return;
 
             if (!TryResolvePlayer(out Transform target, out LightSouls.Player.IDamageable damageable))
@@ -135,7 +146,19 @@ namespace LightSouls.Combat
             if (currentHealth <= 0f)
                 Die();
 
+            if (applied > 0f)
+                DamageTaken?.Invoke(applied);
             return applied;
+        }
+
+        public bool TryStagger(float duration)
+        {
+            if (isDead || !staggerGate.TryBegin(Time.time, duration, staggerCooldown))
+                return false;
+
+            State = EnemyState.Idle;
+            StopMoving();
+            return true;
         }
 
         public void ResetHealth()
@@ -143,6 +166,7 @@ namespace LightSouls.Combat
             isDead = false;
             currentHealth = maxHealth;
             nextAttackTime = 0f;
+            staggerGate.Clear();
             State = EnemyState.Idle;
             SetMovingAnimation(false);
             if (agent != null)

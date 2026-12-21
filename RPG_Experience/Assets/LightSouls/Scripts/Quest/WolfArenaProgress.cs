@@ -17,8 +17,9 @@ namespace LightSouls.Quest
         [SerializeField] PlayerStats m_Player;
         [SerializeField] SpawnPoint m_Entry;
         [SerializeField, Min(0f)] float m_PreparationSeconds = 5f;
-        [SerializeField, Min(0f)] float m_DefeatMessageSeconds = 2f;
-        [SerializeField] FadeSettings m_RetryFade = new FadeSettings();
+        [SerializeField, Min(0f), Tooltip("Pause after the player falls before the view fades for Usta's rescue.")]
+        float m_DefeatMessageSeconds = 2f;
+        [SerializeField, Tooltip("The fade of the rescue (to Usta's courtyard).")] FadeSettings m_RetryFade = new FadeSettings();
         [Header("Boss (optional)")]
         [SerializeField, Tooltip("Inactive in the scene; woken after the last wave. Empty = the arena clears with the waves.")]
         BossAI m_Boss;
@@ -112,6 +113,7 @@ namespace LightSouls.Quest
         {
             if (!WolfQuestRun.TryClear())
                 return;
+            PlayerRescue.Forget();   // Usta now talks about the victory, not about the last fall
             m_AttemptActive = false;
             ShowVictory();
         }
@@ -164,23 +166,15 @@ namespace LightSouls.Quest
             m_StatusMessage.gameObject.SetActive(true);
         }
 
+        /// <summary>The player fell: Bilge Usta carries them back to his courtyard. The quest stays active; coming back restarts the arena.</summary>
         public void OnPlayerDied()
         {
             if (!m_AttemptActive)
                 return;
             m_AttemptActive = false;
-            StartCoroutine(RestartWhenReady());
-        }
-
-        IEnumerator RestartWhenReady()
-        {
-            while (SceneTransitioner.IsRunning)
-                yield return null;
-
-            ShowMessage("Yenildin\nArena yeniden başlıyor");
-            yield return new WaitForSecondsRealtime(m_DefeatMessageSeconds);
-            if (!SceneTransitioner.TryRestart(gameObject.scene.name, m_Entry.Id, m_RetryFade, this))
-                ShowMessage("Arena yeniden açılamadı\nOyunu yeniden başlat");
+            if (m_StatusMessage != null)
+                m_StatusMessage.gameObject.SetActive(false);
+            PlayerRescue.Begin(this, RescueSite.Forest, m_StatusMessage, m_RetryFade, m_DefeatMessageSeconds, m_Entry != null ? m_Entry.Id : string.Empty);
         }
     }
 }
