@@ -22,8 +22,9 @@ namespace LightSouls.Potions
         bool m_MouthRequiresTilt = true;
 
         [Header("Chest zone")]
-        [SerializeField, Tooltip("Allows drinking by pressing the bottle against the chest/body.")]
-        bool m_ChestZoneEnabled = true;
+        [SerializeField, Tooltip("Allows drinking by pressing the bottle against the chest/body. Off: an upright bottle carried past\n" +
+                                 "the chin on its way to the belt was drunk; only raising it to the mouth and tipping it counts.")]
+        bool m_ChestZoneEnabled;
 
         [SerializeField, Tooltip("Chest position relative to the head, rotated by head yaw only (looking down does not move it), in metres.")]
         Vector3 m_ChestOffset = new Vector3(0f, -0.4f, 0.1f);

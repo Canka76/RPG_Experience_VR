@@ -57,7 +57,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#FFD0CA>K\u0131rm\u0131z\u0131: Can</color>   <color=#C5DDFF>Mavi: Mana</color>\n\u015ei\u015feyi kavra, a\u011fz\u0131na g\u00f6t\u00fcr.\n\u015ei\u015feyi e\u011f ve k\u0131sa s\u00fcre bekle."
+  m_text: "<color=#FFD0CA>K\u0131rm\u0131z\u0131: Can</color>   <color=#C5DDFF>Mavi: Mana</color>\n\u015ei\u015feyi kavra, a\u011fz\u0131na g\u00f6t\u00fcr.\n\u015ei\u015feyi e\u011f ve k\u0131sa s\u00fcre bekle.\nKarn\u0131n\u0131n \u00f6n\u00fcnde b\u0131rak: kemerine tak\u0131l\u0131r."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ae1e0c32e084a7d49b239a4830009661, type: 2}
   m_sharedMaterial: {fileID: 5063446596293769098, guid: ae1e0c32e084a7d49b239a4830009661, type: 2}
@@ -87,9 +87,9 @@ MonoBehaviour:
   m_fontSize: 1
   m_fontSizeBase: 1
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 0.5
+  m_fontSizeMax: 1
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512

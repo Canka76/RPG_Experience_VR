@@ -212,7 +212,23 @@ namespace LightSouls.Interaction
         void LateUpdate()
         {
             UpdateBodyYaw();
+            KeepOffBody();
             PoseCarried();
+        }
+
+        /// <summary>
+        /// The weapons hang at the hips, inside the body capsule's reach: if the body ever collided with them, walking
+        /// toward the sword's side (left) or the staff's (right) would stop against an invisible wall. Physics forgets an
+        /// IgnoreCollision as soon as either collider is switched off and on (the rig does that, e.g. when it is placed
+        /// at a spawn), so it is set again every frame, not only when a weapon is taken or put away.
+        /// </summary>
+        void KeepOffBody()
+        {
+            if (m_Body == null)
+                m_Body = GetComponentInChildren<CharacterController>();
+            foreach (var item in m_Items.Values)
+                if (item.Gear != null)
+                    IgnoreBody(item.Gear);
         }
 
         /// <summary>Keeps sheathed weapons on the body and a brought-out one in the hand (again just before rendering, after tracking).</summary>
@@ -288,6 +304,9 @@ namespace LightSouls.Interaction
                 }
             }
             if (best == null)
+                return;
+            // A pocketed potion closer to the hand than the weapon is the one meant (PotionBelt hands it over).
+            if (TryGetComponent<PotionBelt>(out var belt) && belt.HolsteredDistanceSqr(handPosition) < bestDistance)
                 return;
             best.GiveTo = hand;
             best.GiveRequested = true;
@@ -484,7 +503,7 @@ namespace LightSouls.Interaction
             var u = Vector3.up;
 
             var floor = transform.position.y;
-            var hipY = Mathf.Max(head.y - k_SwordHipBelowEyes, floor + k_SwordHipAboveFloor);
+            var hipY = BeltHeight(head.y, floor);
             if (id == "staff")
             {
                 // At the right hip, mirroring the sword: the grip at the belt, the crystal hanging down by the thigh.
@@ -501,6 +520,28 @@ namespace LightSouls.Interaction
             var blade = -u * down - f * Mathf.Sqrt(1f - down * down);
             reachPoint = handle;
             return new Pose(handle, Quaternion.LookRotation(Vector3.ProjectOnPlane(r, blade).normalized, blade));
+        }
+
+        /// <summary>The belt line, where the weapons hang and the potions sit (<see cref="PotionBelt"/>).</summary>
+        internal static float BeltHeight(float headY, float floorY) => Mathf.Max(headY - k_SwordHipBelowEyes, floorY + k_SwordHipAboveFloor);
+
+        /// <summary>Squared distance from the hand to the nearest sheathed weapon within draw reach; infinity if none.</summary>
+        internal float HolsteredDistanceSqr(Vector3 handPosition)
+        {
+            if (Head() == null)
+                return float.PositiveInfinity;
+            var best = float.PositiveInfinity;
+            foreach (var pair in m_Items)
+            {
+                var item = pair.Value;
+                if (item.Gear == null || item.State != State.Holstered || item.Gear.Grab.isSelected || item.GiveRequested)
+                    continue;
+                var pose = PlaceOf(pair.Key, out var reach);
+                var distance = Mathf.Min((handPosition - reach).sqrMagnitude, (handPosition - pose.position).sqrMagnitude);
+                if (distance < k_DrawRadius * k_DrawRadius && distance < best)
+                    best = distance;
+            }
+            return best;
         }
 
         bool NearItsPlace(Item item, Vector3 point)
@@ -533,7 +574,7 @@ namespace LightSouls.Interaction
             return new Pose(hand.position - rot * localPos, rot);
         }
 
-        static IXRSelectInteractor FindGrabInteractor(Transform hand)
+        internal static IXRSelectInteractor FindGrabInteractor(Transform hand)
         {
             if (hand == null)
                 return null;

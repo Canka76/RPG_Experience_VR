@@ -59,17 +59,22 @@ namespace LightSouls.UI
 
         static float Fraction(float current, float maximum) => maximum > 0f ? Mathf.Clamp01(current / maximum) : 0f;
 
+        /// <summary>
+        /// Eases the bar toward the latest value. A new value only moves the target: mana regeneration sends one every
+        /// frame, and restarting the ease from the bar's current fill on each of them froze the bar (a cast never showed).
+        /// </summary>
         struct FillTween
         {
-            float m_From;
             float m_Target;
-            double m_StartedAt;
+            bool m_Running;
+            double m_LastTime;
 
-            public bool IsRunning => m_From != m_Target;
+            public bool IsRunning => m_Running;
 
             public void Snap(Image fill, float value)
             {
-                m_From = m_Target = value;
+                m_Target = value;
+                m_Running = false;
                 fill.fillAmount = value;
             }
 
@@ -81,28 +86,39 @@ namespace LightSouls.UI
                     return;
                 }
 
-                if (value == m_Target)
-                    return;
-
-                m_From = fill.fillAmount;
                 m_Target = value;
-                m_StartedAt = Time.unscaledTimeAsDouble;
+                if (fill.fillAmount == value)
+                {
+                    m_Running = false;
+                    return;
+                }
+                if (!m_Running)
+                    m_LastTime = Time.unscaledTimeAsDouble;
+                m_Running = true;
             }
 
             public void Advance(Image fill, double now, float duration)
             {
-                if (!IsRunning)
+                if (!m_Running)
                     return;
 
-                var elapsed = now - m_StartedAt;
-                if (elapsed >= duration)
+                var dt = (float)(now - m_LastTime);
+                m_LastTime = now;
+                if (duration <= 0f)
                 {
                     Snap(fill, m_Target);
                     return;
                 }
 
-                var remaining = 1f - (float)(elapsed / duration);
-                fill.fillAmount = Mathf.LerpUnclamped(m_Target, m_From, remaining * remaining);
+                // Most of the way in one duration, with a floor speed so it lands exactly on the value.
+                var current = fill.fillAmount;
+                var gap = Mathf.Abs(m_Target - current);
+                var speed = Mathf.Max(gap * 4f / duration, 0.1f / duration);
+                var next = Mathf.MoveTowards(current, m_Target, speed * dt);
+                if (next == m_Target)
+                    Snap(fill, m_Target);
+                else
+                    fill.fillAmount = next;
             }
         }
     }

@@ -74,7 +74,7 @@ namespace LightSouls.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            WolfArenaProgress.SkipFight = true;
+            WolfArenaProgress.SkipFight = false;
             try
             {
                 Time.captureDeltaTime = 0f;
@@ -483,7 +483,9 @@ namespace LightSouls.Tests.PlayMode
             .Where(wolf => !wolf.IsDead).ToArray();
         static string[] GearIds() => PlayModeTestUtility.FindAllInScene<QuestGearPickup>(SceneManager.GetActiveScene())
             .Select(gear => gear.Id).ToArray();
-        static Collider Hitbox(EnemyAI wolf) => wolf.GetComponentInChildren<CapsuleCollider>();
+        // The body box, not one of the bone hit zones (BoneHitboxes) that follow the animation.
+        static Collider Hitbox(EnemyAI wolf) =>
+            wolf.GetComponentsInChildren<CapsuleCollider>().First(c => c.name != BoneHitboxes.HitboxName);
 
         /// <summary>Horizontal direction from the player to the wolf: the open ground the wolf runs across.</summary>
         static Vector3 TowardWolf(EnemyAI wolf)

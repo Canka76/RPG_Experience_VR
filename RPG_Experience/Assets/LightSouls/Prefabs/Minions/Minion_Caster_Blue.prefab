@@ -329,7 +329,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_ProjectilePrefab: {fileID: 891151456516899777, guid: 5f3799c68dbf5184ea7499862f6a0463, type: 3}
   m_SpawnPoint: {fileID: 8926198025946826002}
-  m_Speed: 3.5
+  m_Speed: 7
   m_Damage: 6
   m_ReleaseDelay: 0.84374994
   m_AimHeight: 1.3

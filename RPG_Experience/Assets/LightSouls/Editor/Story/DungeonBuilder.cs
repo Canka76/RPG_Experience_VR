@@ -40,6 +40,12 @@ namespace LightSouls.EditorTools
         static readonly Color k_Ambient = new Color(0.12f, 0.08f, 0.17f);
         static readonly Color k_Void = new Color(0.015f, 0.008f, 0.025f);
         static readonly Color k_ShadowGlow = new Color(0.55f, 0.12f, 1f);
+        // Emission strengths, kept at or under 1 in every channel: Quest renders without tone mapping, so a stronger
+        // violet (blue 2.4, red 1.3) clipped to flat pink with no shading at all. Below 1 the crystals keep their violet
+        // and their facets.
+        const float k_CrystalGlow = 0.65f;
+        const float k_HeartGlow = 0.95f;
+        const float k_RuneGlow = 0.8f;
         static readonly Color k_Torch = new Color(1f, 0.55f, 0.25f);
         static readonly Color k_EvilTorch = new Color(0.78f, 0.38f, 1f);
 
@@ -59,6 +65,14 @@ namespace LightSouls.EditorTools
         static readonly Vector2Int k_ExitFrom = new Vector2Int(0, 0), k_ExitTo = new Vector2Int(0, -1);
         static readonly Vector2Int k_GateFrom = new Vector2Int(4, 10), k_GateTo = new Vector2Int(4, 11);
         static readonly Vector2Int k_HeartCell = new Vector2Int(4, 13);
+        // Every room with goblins ends in an iron gate (From = the room's side, To = the next room), opened once the
+        // room's goblins are down; the next room's goblins wake then (DungeonProgress). Walking order.
+        static readonly (int Room, string Name, Vector2Int From, Vector2Int To)[] k_RoomGates =
+        {
+            (k_MineHall, "Maden Salonu", new Vector2Int(1, 4), new Vector2Int(1, 5)),
+            (k_Passage, "Dolambaçlı Geçit", new Vector2Int(3, 6), new Vector2Int(3, 7)),
+            (k_CrystalHall, "Kristal Salonu", new Vector2Int(4, 8), new Vector2Int(4, 9)),
+        };
         static readonly Vector2Int k_HallCenter = new Vector2Int(4, 12);
         // The way out once the heart is broken, cell by cell: back through the deep corridor, the crystal hall, the winding
         // passage, the mine hall and the first corridor to the exit gate. The light trail follows it.
@@ -164,7 +178,8 @@ namespace LightSouls.EditorTools
             var walls = new List<Edge>();
             GateLift exitGate = null, bossGate = null;
             Edge exitEdge = default;
-            BuildArchitecture(architecture, walls, ref exitGate, ref bossGate, ref exitEdge);
+            var roomGates = new Dictionary<int, GateLift>();
+            BuildArchitecture(architecture, walls, ref exitGate, ref bossGate, ref exitEdge, roomGates);
             AddPillars(architecture, walls);
             AddTorches(props, walls);
             AddProps(props);
@@ -177,7 +192,7 @@ namespace LightSouls.EditorTools
                     StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             AddExitLight(lights);
             AddLightProbes(root.transform);
-            var exitTrail = BuildExitTrail(root.transform);
+            // No light trail back to the exit any more: breaking the heart ends the mine and fades to the village.
 
             // Player, exit and sign.
             var entry = PlacePlayer(root.transform);
@@ -196,7 +211,25 @@ namespace LightSouls.EditorTools
             var goblinArray = so.FindProperty("m_Goblins");
             goblinArray.arraySize = goblins.Count;
             for (var i = 0; i < goblins.Count; ++i)
-                goblinArray.GetArrayElementAtIndex(i).objectReferenceValue = goblins[i];
+                goblinArray.GetArrayElementAtIndex(i).objectReferenceValue = goblins[i].Goblin;
+            var rooms = so.FindProperty("m_Rooms");
+            rooms.arraySize = k_RoomGates.Length;
+            for (var i = 0; i < k_RoomGates.Length; ++i)
+            {
+                var stage = rooms.GetArrayElementAtIndex(i);
+                var (room, roomName, _, _) = k_RoomGates[i];
+                stage.FindPropertyRelative("Name").stringValue = roomName;
+                stage.FindPropertyRelative("Gate").objectReferenceValue = roomGates.TryGetValue(room, out var gate) ? gate : null;
+                var inRoom = goblins.Where(g => g.Room == room).Select(g => g.Goblin).ToList();
+                var list = stage.FindPropertyRelative("Goblins");
+                list.arraySize = inRoom.Count;
+                for (var j = 0; j < inRoom.Count; ++j)
+                    list.GetArrayElementAtIndex(j).objectReferenceValue = inRoom[j];
+                if (inRoom.Count == 0)
+                    Debug.LogWarning($"[Dungeon] {roomName} has no goblins: its gate opens as soon as the mine wakes.");
+            }
+            foreach (var g in goblins.Where(g => !k_RoomGates.Any(r => r.Room == g.Room)))
+                Debug.LogWarning($"[Dungeon] {g.Goblin.name} stands outside the gated rooms: it never wakes.");
             so.FindProperty("m_Boss").objectReferenceValue = boss;
             so.FindProperty("m_BossGate").objectReferenceValue = bossGate;
             so.FindProperty("m_ExitGate").objectReferenceValue = exitGate;
@@ -210,7 +243,7 @@ namespace LightSouls.EditorTools
             so.FindProperty("m_StatusMessage").objectReferenceValue = status;
             so.FindProperty("m_Player").objectReferenceValue = Object.FindFirstObjectByType<PlayerStats>(FindObjectsInactive.Include);
             so.FindProperty("m_Entry").objectReferenceValue = entry;
-            so.FindProperty("m_ExitTrail").objectReferenceValue = exitTrail;
+            so.FindProperty("m_ExitTrail").objectReferenceValue = null;
             so.FindProperty("m_ClearFogColor").colorValue = new Color(0.16f, 0.14f, 0.13f);
             so.FindProperty("m_ClearAmbient").colorValue = new Color(0.34f, 0.3f, 0.26f);
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -328,6 +361,13 @@ namespace LightSouls.EditorTools
                 origin.Camera.backgroundColor = k_Void;
                 EditorUtility.SetDirty(origin.Camera);
             }
+        }
+
+        /// <summary>Opens the saved mine and starts its lighting bake (Build Full Story Pass ends with this).</summary>
+        public static void OpenAndBake()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            BakeLighting();
         }
 
         static void BakeLighting()
@@ -507,11 +547,12 @@ namespace LightSouls.EditorTools
         static bool IsHall(int room) => room == k_MineHall || room == k_CrystalHall || room == k_HeartHall;
 
         // ------------------------------------------------------------------ architecture
-        static void BuildArchitecture(Transform parent, List<Edge> walls, ref GateLift exitGate, ref GateLift bossGate, ref Edge exitEdge)
+        static void BuildArchitecture(Transform parent, List<Edge> walls, ref GateLift exitGate, ref GateLift bossGate, ref Edge exitEdge,
+            Dictionary<int, GateLift> roomGates)
         {
             var c = s_Kit.Cell;
             var iron = Mat("M_Dungeon_Iron", new Color(0.09f, 0.09f, 0.1f), Color.black, 0.85f, 0.45f);
-            var rune = Mat("M_Dungeon_Rune", new Color(0.2f, 0.05f, 0.3f), k_ShadowGlow * 3f, 0f, 0.6f);
+            var rune = Mat("M_Dungeon_Rune", new Color(0.2f, 0.05f, 0.3f), k_ShadowGlow * k_RuneGlow, 0f, 0.6f);
             var done = new HashSet<(Vector2Int, Vector2Int)>();
 
             foreach (var pair in s_Cells.OrderBy(p => p.Key.y).ThenBy(p => p.Key.x))
@@ -556,7 +597,16 @@ namespace LightSouls.EditorTools
                         edge = Flip(edge, k_ExitFrom);
                     if (isBoss && cell != k_GateFrom)
                         edge = Flip(edge, k_GateFrom);
+                    var roomGate = System.Array.FindIndex(k_RoomGates, g => (g.From == cell && g.To == other) || (g.From == other && g.To == cell));
+                    if (roomGate >= 0 && cell != k_RoomGates[roomGate].From)
+                        edge = Flip(edge, k_RoomGates[roomGate].From);
                     var opening = BuildDoorway(parent, edge);
+                    if (roomGate >= 0)
+                    {
+                        var (gateRoom, gateName, _, _) = k_RoomGates[roomGate];
+                        roomGates[gateRoom] = BuildPortcullis($"{gateName} Gate", parent, edge, opening, iron, rune);
+                        continue;
+                    }
                     if (isExit)
                     {
                         exitEdge = edge;
@@ -885,7 +935,7 @@ namespace LightSouls.EditorTools
                 Debug.LogWarning($"[Dungeon] {k_CrystalModel} missing: no shadow crystals.");
                 return;
             }
-            var mat = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * 2.4f, 0f, 0.92f);
+            var mat = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * k_CrystalGlow, 0f, 0.92f);
 
             // Few near the entrance, thicker toward the heart: the corruption grows deeper in.
             var clusters = new (Vector2Int Cell, float U, float V, float Size)[]
@@ -981,7 +1031,7 @@ namespace LightSouls.EditorTools
             var heart = new GameObject("Gölge Kalbi").transform;
             heart.SetParent(altar, false);
             heart.localPosition = new Vector3(0f, 2.1f, 0f);
-            var heartMat = Mat("M_Dungeon_ShadowHeart", new Color(0.12f, 0.02f, 0.2f), k_ShadowGlow * 5f, 0f, 0.95f);
+            var heartMat = Mat("M_Dungeon_ShadowHeart", new Color(0.12f, 0.02f, 0.2f), k_ShadowGlow * k_HeartGlow, 0f, 0.95f);
             if (model != null)
             {
                 var core = Crystal(model, "Crystal_Crown_Tall");
@@ -1004,7 +1054,7 @@ namespace LightSouls.EditorTools
                         r.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 // Shards stand around the altar like a crown.
-                var shardMat = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * 2.4f, 0f, 0.92f);
+                var shardMat = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * k_CrystalGlow, 0f, 0.92f);
                 for (var i = 0; i < 6; ++i)
                 {
                     var a = i * Mathf.PI * 2f / 6f;
@@ -1234,27 +1284,29 @@ namespace LightSouls.EditorTools
         }
 
         // ------------------------------------------------------------------ goblins and Grukk
-        static List<EnemyAI> PlaceGoblins(Transform root)
+        static List<(EnemyAI Goblin, int Room)> PlaceGoblins(Transform root)
         {
             var brute = AssetDatabase.LoadAssetAtPath<GameObject>($"{k_MinionFolder}/Minion_Brute_Red.prefab");
             var caster = AssetDatabase.LoadAssetAtPath<GameObject>($"{k_MinionFolder}/Minion_Caster_Red.prefab");
-            var crystal = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * 2.4f, 0f, 0.92f);
+            var crystal = Mat("M_Dungeon_ShadowCrystal", new Color(0.1f, 0.03f, 0.17f), k_ShadowGlow * k_CrystalGlow, 0f, 0.92f);
             var parent = new GameObject("Goblins").transform;
             parent.SetParent(root, false);
 
-            // Facing the way the player comes from (-Z, or -X in the passage).
+            // Facing the way the player comes from (-Z, or -X in the passage). Melee brutes stand in front of every crystal
+            // thrower; when a thrower sees the player, the brutes around it charge (DungeonProgress).
             var spots = new (GameObject Prefab, Vector2Int Cell, float U, float V, float Yaw)[]
             {
                 (brute, new Vector2Int(-1, 4), 0.1f, 0.1f, 160f),
                 (brute, new Vector2Int(1, 4), -0.1f, 0.1f, 200f),
                 (caster, new Vector2Int(0, 4), 0f, 0.3f, 180f),
+                (brute, new Vector2Int(0, 4), 0f, 0f, 180f),            // a brute guards the hall's thrower from the front
                 (brute, new Vector2Int(3, 6), 0.1f, 0f, 270f),
                 (brute, new Vector2Int(3, 8), 0.1f, 0f, 180f),
                 (brute, new Vector2Int(4, 8), -0.1f, -0.1f, 180f),
                 (caster, new Vector2Int(3, 8), 0.2f, 0.35f, 180f),
                 (caster, new Vector2Int(4, 8), 0.25f, 0.35f, 200f),
             };
-            var list = new List<EnemyAI>();
+            var list = new List<(EnemyAI Goblin, int Room)>();
             foreach (var (prefab, cell, u, v, yaw) in spots)
             {
                 if (prefab == null)
@@ -1264,7 +1316,7 @@ namespace LightSouls.EditorTools
                 go.name = (prefab == brute ? "Taş Goblin" : "Kristal Goblin") + $" {list.Count + 1}";
                 SwapCrystals(go, crystal);
                 go.SetActive(false);   // woken by DungeonProgress after the preparation
-                list.Add(go.GetComponent<EnemyAI>());
+                list.Add((go.GetComponent<EnemyAI>(), RoomOf(cell)));
             }
             return list;
         }
@@ -1305,7 +1357,7 @@ namespace LightSouls.EditorTools
             const float height = 2.8f;
             if (model != null && RendererBoundsUtility.TryGetBounds(boss.transform, model, out var b) && b.size.y > 0.01f)
                 model.localScale *= height / b.size.y;
-            SwapCrystals(boss, Mat("M_Dungeon_ShadowHeart", new Color(0.12f, 0.02f, 0.2f), k_ShadowGlow * 5f, 0f, 0.95f));
+            SwapCrystals(boss, Mat("M_Dungeon_ShadowHeart", new Color(0.12f, 0.02f, 0.2f), k_ShadowGlow * k_HeartGlow, 0f, 0.95f));
 
             var capsule = boss.GetComponent<CapsuleCollider>();
             capsule.center = new Vector3(0f, height * 0.5f, 0f);

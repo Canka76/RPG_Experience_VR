@@ -8,15 +8,26 @@ using UnityEngine;
 namespace LightSouls.Quest
 {
     /// <summary>
-    /// The old mine ("Eski Maden"). The crystal-bound goblins wake after a short preparation; once every one of them is
-    /// down, the iron gate to the deep hall rises. Stepping into the hall wakes Grukk; when he falls the Shadow Heart
+    /// The old mine ("Eski Maden"). The crystal-bound goblins wake after a short preparation, room by room: each room
+    /// (<see cref="m_Rooms"/>) ends in an iron gate that rises once every goblin in it is down, and the goblins of the next
+    /// room wake then. After the last room the gate to the deep hall rises. Stepping into the hall wakes Grukk; when he falls the Shadow Heart
     /// shatters, the evil aura lifts, the quest is cleared and a trail of light leads back to the opened way out. Falling
     /// sends the player to Usta's courtyard (<see cref="PlayerRescue"/>); the mine starts fresh when they come back.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DungeonProgress : MonoBehaviour
     {
+        [System.Serializable]
+        public sealed class RoomStage
+        {
+            [Tooltip("Shown when the room's gate opens.")] public string Name;
+            public EnemyAI[] Goblins = System.Array.Empty<EnemyAI>();
+            [Tooltip("The gate at the room's far end: shut until its goblins are down. Empty: none.")] public GateLift Gate;
+        }
+
         [SerializeField] EnemyAI[] m_Goblins = System.Array.Empty<EnemyAI>();
+        [SerializeField, Tooltip("The rooms in walking order. Empty: every goblin wakes at once and only the deep hall has a gate.")]
+        RoomStage[] m_Rooms = System.Array.Empty<RoomStage>();
         [SerializeField, Tooltip("Inactive in the scene; woken when the player steps into the deep hall.")] BossAI m_Boss;
         [SerializeField] GateLift m_BossGate;
         [SerializeField, Tooltip("The way out: lifted when the heart is broken (its door opens at the same time).")] GateLift m_ExitGate;
@@ -30,10 +41,14 @@ namespace LightSouls.Quest
         [SerializeField] PlayerStats m_Player;
         [SerializeField] SpawnPoint m_Entry;
         [SerializeField, Min(0f)] float m_PreparationSeconds = 5f;
+        [SerializeField, Min(0f), Tooltip("How long the victory words stay before the view fades to the village.")]
+        float m_VictorySeconds = 4f;
+        const string k_VillageScene = "AnaScene";
+        const string k_VillageSpawn = "village-from-dungeon";
         [SerializeField, Min(0f), Tooltip("Pause after the player falls before the view fades for Usta's rescue.")]
         float m_DefeatMessageSeconds = 2f;
         [SerializeField, Tooltip("The fade of the rescue (to Usta's courtyard).")] FadeSettings m_RetryFade = new FadeSettings();
-        [SerializeField, Tooltip("Glowing motes from the heart's hall to the exit, lit once the heart is broken.")] LightTrail m_ExitTrail;
+        [SerializeField, Tooltip("Unused: the mine now ends with a fade to the village. Kept for old scenes (never lit).")] LightTrail m_ExitTrail;
         [Header("Once the heart is broken")]
         [SerializeField] Color m_ClearFogColor = new Color(0.16f, 0.15f, 0.14f);
         [SerializeField, Min(0f)] float m_ClearFogDensity = 0.02f;
@@ -43,6 +58,7 @@ namespace LightSouls.Quest
 
         Phase m_Phase;
         int m_GoblinsLeft;
+        int m_Room;
         int m_MessageId;
 
         // The mine is dark on purpose, but the player has to find the way: a faint, flickering torch glow follows the
@@ -57,6 +73,11 @@ namespace LightSouls.Quest
         const float k_EngagedDistance = 10f;
         const int k_HuntersPerCall = 2;
         const float k_HuntRange = 200f;
+        // A crystal thrower that sees the player brings the stone goblins standing near it: the throwers shoot from
+        // afar (7 m) while the brutes, who see only 10 m and must walk, used to stay behind out of sight.
+        const float k_PackRadius = 9f;
+        const float k_RallyInterval = 0.5f;
+        float m_NextRally;
         Vector3 m_HeartScale;
         Camera m_Head;
 
@@ -104,6 +125,7 @@ namespace LightSouls.Quest
                 if (goblin != null)
                     goblin.gameObject.SetActive(false);
 
+            LightWithoutBake();
             AddLantern();
             if (DungeonQuestRun.Stage == DungeonQuestStage.Active)
             {
@@ -119,6 +141,9 @@ namespace LightSouls.Quest
                     m_HeartLight.enabled = false;
                 if (m_BossGate != null)
                     m_BossGate.OpenAtOnce();
+                foreach (var room in m_Rooms)
+                    if (room != null && room.Gate != null)
+                        room.Gate.OpenAtOnce();
                 if (m_ExitGate != null)
                     m_ExitGate.OpenAtOnce();
                 LiftAura(1f);
@@ -137,6 +162,12 @@ namespace LightSouls.Quest
                 m_Heart.Rotate(0f, 12f * Time.deltaTime, 0f, Space.World);
                 if (m_HeartLight != null)
                     m_HeartLight.intensity = 2.2f + Mathf.Sin(Time.time * 2.2f) * 0.6f;
+            }
+
+            if (m_Phase == Phase.Goblins && Time.time >= m_NextRally)
+            {
+                m_NextRally = Time.time + k_RallyInterval;
+                RallyBrutesToThrowers();
             }
 
             if (m_Phase == Phase.GateOpen && m_BossHall != null && Head() != null)
@@ -158,6 +189,13 @@ namespace LightSouls.Quest
             HideMessage();
 
             m_GoblinsLeft = 0;
+            m_Phase = Phase.Goblins;
+            if (m_Rooms.Length > 0)
+            {
+                m_Room = -1;
+                NextRoom();
+                yield break;
+            }
             foreach (var goblin in m_Goblins)
             {
                 if (goblin == null)
@@ -165,13 +203,42 @@ namespace LightSouls.Quest
                 goblin.gameObject.SetActive(true);
                 m_GoblinsLeft++;
             }
-            m_Phase = Phase.Goblins;
             if (m_GoblinsLeft == 0)
             {
                 StartCoroutine(OpenBossGate());
                 yield break;
             }
         }
+
+        /// <summary>Every thrower that has the player in sight calls the melee goblins around it to charge.</summary>
+        void RallyBrutesToThrowers()
+        {
+            var head = Head();
+            if (head == null)
+                return;
+            var player = head.transform.position;
+            foreach (var thrower in m_Goblins)
+            {
+                if (!IsAwake(thrower) || !IsRanged(thrower))
+                    continue;
+                var flat = thrower.transform.position - player;
+                flat.y = 0f;
+                if (flat.magnitude > thrower.DetectionRange)
+                    continue;
+                foreach (var brute in m_Goblins)
+                {
+                    if (!IsAwake(brute) || IsRanged(brute) || brute.DetectionRange >= k_HuntRange)
+                        continue;
+                    if ((brute.transform.position - thrower.transform.position).sqrMagnitude <= k_PackRadius * k_PackRadius)
+                        brute.DetectionRange = k_HuntRange;
+                }
+            }
+        }
+
+        static bool IsAwake(EnemyAI goblin) => goblin != null && !goblin.IsDead && goblin.gameObject.activeInHierarchy;
+
+        /// <summary>A crystal thrower (it attacks through <see cref="ProjectileAttack"/>); the others are melee brutes.</summary>
+        static bool IsRanged(EnemyAI goblin) => goblin.GetComponent<ProjectileAttack>() != null;
 
         /// <summary>No goblin near the player any more: the nearest ones still waiting deeper in come hunting.</summary>
         void CallHuntersIfIdle()
@@ -200,6 +267,26 @@ namespace LightSouls.Quest
                 k_GoblinNoteSeconds));
         }
 
+        /// <summary>
+        /// The torches are baked lights: until the mine's lighting has been baked (Build Full Story Pass rebuilds the
+        /// scene and drops the old bake) they light nothing, and the stone, the goblins and the crystals were all lit by
+        /// the violet ambient alone, so everything looked pink. Without a bake the mine gets a warm torch-coloured
+        /// ambient instead, lighter fog and a brighter lantern, so it stays readable.
+        /// </summary>
+        void LightWithoutBake()
+        {
+            if (LightmapSettings.lightmaps != null && LightmapSettings.lightmaps.Length > 0)
+                return;
+            Debug.Log("[Dungeon] The mine's lighting is not baked (LightSouls/Story/3b · Bake Dungeon Lighting): using the unbaked fallback light.", this);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.36f, 0.3f, 0.25f);
+            RenderSettings.fogColor = new Color(0.06f, 0.05f, 0.05f);
+            RenderSettings.fogDensity = Mathf.Min(RenderSettings.fogDensity, 0.03f);
+            m_Unbaked = true;
+        }
+
+        bool m_Unbaked;
+
         void AddLantern()
         {
             var head = Head();
@@ -211,7 +298,7 @@ namespace LightSouls.Quest
             lantern.type = LightType.Point;
             lantern.color = k_LanternColor;
             lantern.intensity = k_LanternIntensity;
-            lantern.range = k_LanternRange;
+            lantern.range = m_Unbaked ? k_LanternRange * 1.6f : k_LanternRange;
             lantern.shadows = LightShadows.None;
             m_Lantern = lantern;
         }
@@ -223,13 +310,69 @@ namespace LightSouls.Quest
             // Two slow waves: a living flame, never a strobe.
             var t = Time.time;
             var flicker = Mathf.Sin(t * 7.3f) * 0.6f + Mathf.Sin(t * 13.1f + 1.7f) * 0.4f;
-            m_Lantern.intensity = k_LanternIntensity * (1f + k_LanternFlicker * flicker);
+            m_Lantern.intensity = k_LanternIntensity * (m_Unbaked ? 1.8f : 1f) * (1f + k_LanternFlicker * flicker);
+        }
+
+        /// <summary>Wakes the next room with goblins in it; past the last one, the deep hall's gate rises.</summary>
+        void NextRoom()
+        {
+            while (++m_Room < m_Rooms.Length)
+            {
+                m_GoblinsLeft = 0;
+                foreach (var goblin in RoomGoblins(m_Room))
+                {
+                    goblin.gameObject.SetActive(true);
+                    m_GoblinsLeft++;
+                }
+                if (m_GoblinsLeft > 0)
+                    return;
+                OpenRoomGate(m_Room);   // nobody here: its gate is open from the start
+            }
+            StartCoroutine(OpenBossGate());
+        }
+
+        System.Collections.Generic.IEnumerable<EnemyAI> RoomGoblins(int room)
+        {
+            var stage = m_Rooms[room];
+            if (stage == null || stage.Goblins == null)
+                yield break;
+            foreach (var goblin in stage.Goblins)
+                if (goblin != null && !goblin.IsDead)
+                    yield return goblin;
+        }
+
+        void OpenRoomGate(int room)
+        {
+            var gate = m_Rooms[room] != null ? m_Rooms[room].Gate : null;
+            if (gate != null)
+                gate.Open();
         }
 
         void OnGoblinDied()
         {
             if (m_Phase != Phase.Goblins)
                 return;
+            if (m_Rooms.Length > 0 && m_Room >= 0 && m_Room < m_Rooms.Length)
+            {
+                m_GoblinsLeft = 0;
+                foreach (var _ in RoomGoblins(m_Room))
+                    m_GoblinsLeft++;
+                if (m_GoblinsLeft > 0)
+                {
+                    StartCoroutine(ShowFor($"Bir goblin düştü · bu salonda {m_GoblinsLeft} kaldı", k_GoblinNoteSeconds));
+                    CallHuntersIfIdle();
+                    return;
+                }
+                var cleared = m_Room;
+                OpenRoomGate(cleared);
+                NextRoom();
+                if (m_Phase == Phase.Goblins)
+                {
+                    var name = m_Rooms[cleared] != null && !string.IsNullOrEmpty(m_Rooms[cleared].Name) ? m_Rooms[cleared].Name : "Salon";
+                    StartCoroutine(ShowFor($"{name} temizlendi\n<size=60%>Demir kapı açılıyor · ilerle</size>", k_GoblinNoteSeconds));
+                }
+                return;
+            }
             m_GoblinsLeft--;
             if (m_GoblinsLeft <= 0)
                 StartCoroutine(OpenBossGate());
@@ -309,7 +452,14 @@ namespace LightSouls.Quest
             if (m_HeartLight != null)
                 m_HeartLight.enabled = false;
             LiftAura(1f);
-            ShowVictory();
+
+            // No walk back: the mine is won, the view fades and the player is home, at the village's mine gate.
+            ShowMessage("Madeni temizledin, tebrikler!\n<size=60%>Gölge Kalbi paramparça · Işık köye dönüyor</size>");
+            yield return new WaitForSecondsRealtime(m_VictorySeconds);
+            var scene = m_Exit != null && !string.IsNullOrEmpty(m_Exit.TargetScene) ? m_Exit.TargetScene : k_VillageScene;
+            var spawn = m_Exit != null && !string.IsNullOrEmpty(m_Exit.SpawnPointId) ? m_Exit.SpawnPointId : k_VillageSpawn;
+            if (!SceneTransitioner.TryStart(scene, spawn, m_RetryFade, this))
+                ShowVictory();   // a transition already running: at least open the way out
         }
 
         Color m_DarkFog, m_DarkAmbient;
@@ -339,17 +489,16 @@ namespace LightSouls.Quest
                 HideMessage();
         }
 
+        /// <summary>Back in a cleared mine: the way out is open (no trail: the mine is not walked back any more).</summary>
         void ShowVictory()
         {
-            ShowMessage("Gölge Kalbi paramparça!\nKaranlık dağılıyor · Köye dön");
+            ShowMessage("Maden temiz · Köye dön");
             if (m_ExitSign != null)
                 m_ExitSign.text = "Köye Dön";
             if (m_ExitGate != null)
                 m_ExitGate.Open();
             if (m_Exit != null)
                 m_Exit.Open();
-            if (m_ExitTrail != null)
-                m_ExitTrail.Ignite();
         }
 
         /// <summary>The player fell: Bilge Usta carries them back to his courtyard. The quest stays active; coming back restarts the mine.</summary>

@@ -12,8 +12,9 @@ namespace LightSouls.Quest
     {
         [SerializeField] NpcDialogue m_Dialogue;
         [SerializeField] QuestGearPickup[] m_Gear = Array.Empty<QuestGearPickup>();
-        [SerializeField, Tooltip("Gear on the rack kept back as the wolf quest's reward (hidden and locked until the turn-in): the staff, for the mine.")]
-        string[] m_RewardGear = { "staff" };
+        [SerializeField, Tooltip("Optional gear on the rack kept back as the wolf quest's reward (hidden and locked until the turn-in). " +
+                                 "Empty: everything on the rack (sword and staff) can be taken once the quest is accepted.")]
+        string[] m_RewardGear = Array.Empty<string>();
         [SerializeField, Tooltip("Optional door opened once the quest is accepted and a weapon is taken. Empty: the forest is reached from the village gate.")]
         SceneTransitionDoor m_WolfDoor;
         [SerializeField, TextArea] string[] m_AwaitingGearLines =

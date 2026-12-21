@@ -26,11 +26,10 @@ namespace LightSouls.Quest
         [SerializeField, Min(0f)] float m_BossIntroSeconds = 3f;
 
         /// <summary>
-        /// TEMPORARY (until the forest fight can be tested in VR): entering the forest counts as winning it. The player
-        /// arrives, sees the victory line and is taken back to the village with the quest cleared, so the story after
-        /// the forest can be played. Set to false to fight again (the PlayMode tests do).
+        /// Testing shortcut, off: the wolves have to be beaten. Set to true to have entering the forest count as winning it
+        /// (the player sees the victory line and goes back to the village with the quest cleared).
         /// </summary>
-        public static bool SkipFight = true;
+        public static bool SkipFight;
         const float k_SkipMessageSeconds = 2.5f;
 
         bool m_AttemptActive;
@@ -41,7 +40,7 @@ namespace LightSouls.Quest
         /// <summary>
         /// Editor only: pressing Play in WolfArena itself (not coming from the workshop) would show an empty arena, since
         /// the waves start only for an accepted quest and only gear picked up in the workshop appears on the rack.
-        /// Start as if the quest were accepted and the sword taken (the staff is the wolves' reward). Runs before any Start().
+        /// Start as if the quest were accepted and the sword and the staff taken. Runs before any Start().
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartQuestWhenPlayedDirectly()
@@ -54,13 +53,13 @@ namespace LightSouls.Quest
             {
                 foreach (var prefab in catalog.Prefabs)
                 {
-                    if (prefab == null || prefab.Id == "staff")
+                    if (prefab == null)
                         continue;
                     WolfQuestRun.UnlockGear(prefab.Id);
                     WolfQuestRun.TryAcquireGear(prefab.Id);
                 }
             }
-            Debug.Log("[WolfArena] Played directly in the editor: quest started with the sword, as if coming from the courtyard.");
+            Debug.Log("[WolfArena] Played directly in the editor: quest started with the sword and the staff, as if coming from the courtyard.");
         }
 #endif
 

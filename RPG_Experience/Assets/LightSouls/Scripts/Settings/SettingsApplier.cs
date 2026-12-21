@@ -65,8 +65,9 @@ namespace LightSouls.Settings
         void Apply(GameSettings settings)
         {
             AudioListener.volume = settings.MasterVolume;
+            // Walking with the stick (every story scene) always turns smoothly too: the menu no longer offers snap turning.
             if (m_Locomotion != null)
-                m_Locomotion.TurnStyle = settings.Turn;
+                m_Locomotion.TurnStyle = m_Locomotion.Mode == LocomotionMode.SmoothMove ? TurnStyle.Continuous : settings.Turn;
             if (m_Origin == null)
                 return;
 

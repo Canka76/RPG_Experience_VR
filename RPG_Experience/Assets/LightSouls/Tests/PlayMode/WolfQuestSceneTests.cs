@@ -46,7 +46,7 @@ namespace LightSouls.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            WolfArenaProgress.SkipFight = true;
+            WolfArenaProgress.SkipFight = false;
             try
             {
                 PlayModeTestUtility.DestroyAllLoaded<SceneTransitioner>();
@@ -114,14 +114,13 @@ namespace LightSouls.Tests.PlayMode
             var courtyardDoor = DoorTo("Hub");
             courtyardDoor.Open();
             yield return EnterDoor(courtyardDoor, "Hub");
-            Assert.That(WolfQuestRun.IsGearUnlocked("staff"), Is.False, "The staff is the wolves' reward, not starting gear.");
+            Assert.That(WolfQuestRun.IsGearUnlocked("staff"), Is.True, "The staff is starting gear, unlocked with the sword when the quest is accepted.");
             var rewards = 0;
             Find<HubQuestGiver>().TurnedIn.AddListener(() => rewards++);
             FinishConversation();
             FinishConversation();
             Assert.That(rewards, Is.EqualTo(1));
             Assert.That(WolfQuestRun.Stage, Is.EqualTo(WolfQuestStage.TurnedIn));
-            Assert.That(WolfQuestRun.IsGearUnlocked("staff"), Is.True, "Usta hands over the staff at the wolf turn-in.");
             Assert.That(DungeonQuestRun.Stage, Is.EqualTo(DungeonQuestStage.Active));
             yield return EnterDoor(Find<SceneTransitionDoor>(), "AnaScene");
             Assert.That(DoorTo("WolfArena").IsOpen, Is.False);
@@ -171,7 +170,6 @@ namespace LightSouls.Tests.PlayMode
         public IEnumerator AcquiredStaffCastsADamagingFireballUsingPlayerMana()
         {
             FinishConversation();
-            Find<HubQuestGiver>().GrantReward();   // the staff is the wolves' reward: hand it over for this test
             AcquireGear("staff");
             yield return ToForest();
             Find<PlayerInventory>().TakeOut("staff");   // carried weapons arrive stored in the inventory

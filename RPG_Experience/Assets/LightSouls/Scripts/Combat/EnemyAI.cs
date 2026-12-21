@@ -103,6 +103,9 @@ namespace LightSouls.Combat
 
             if (GetComponent<EnemyHitFeedback>() == null)
                 gameObject.AddComponent<EnemyHitFeedback>();
+
+            // Hit zones that follow the animation (the body box stays put while an attack or a stagger moves the body).
+            BoneHitboxes.Build(transform);
         }
 
         private void Update()
@@ -188,6 +191,8 @@ namespace LightSouls.Combat
 
         public void ResetHealth()
         {
+            if (isDead)
+                SetBodySolid(gameObject, true);
             isDead = false;
             currentHealth = maxHealth;
             nextAttackTime = 0f;
@@ -297,9 +302,24 @@ namespace LightSouls.Combat
             if (animator != null && hasHitTrigger)
                 animator.ResetTrigger(hitTriggerHash);
             TriggerAnimation(deathTriggerHash, hasDeathTrigger);
+            SetBodySolid(gameObject, false);
             onDied.Invoke();
             if (destroyOnDeath)
                 Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// A fallen body is scenery: its colliders (body, sword and spell hit zones) and its NavMesh agent are switched off,
+        /// so bolts and fireballs fly over it, the player walks through it and the living do not steer around it.
+        /// </summary>
+        internal static void SetBodySolid(GameObject body, bool solid)
+        {
+            foreach (var collider in body.GetComponentsInChildren<Collider>(true))
+                collider.enabled = solid;
+            foreach (var agent in body.GetComponentsInChildren<NavMeshAgent>(true))
+                agent.enabled = solid;
+            foreach (var obstacle in body.GetComponentsInChildren<NavMeshObstacle>(true))
+                obstacle.enabled = solid;
         }
 
         private void CacheAnimatorParameters()

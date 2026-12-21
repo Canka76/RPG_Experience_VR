@@ -14,8 +14,8 @@ namespace LightSouls.Combat
         [SerializeField] BossProjectile m_ProjectilePrefab;
         [Tooltip("Where the projectile appears, usually a child of the casting hand.")]
         [SerializeField] Transform m_SpawnPoint;
-        [Tooltip("Projectile speed in m/s. Keep it slow enough to dodge in VR.")]
-        [SerializeField, Min(0.1f)] float m_Speed = 3.5f;
+        [Tooltip("Projectile speed in m/s. Still dodgeable in VR at 7 (3.5 drifted so slowly it was no threat).")]
+        [SerializeField, Min(0.1f)] float m_Speed = 7f;
         [SerializeField, Min(0f)] float m_Damage = 6f;
         [Tooltip("Seconds from the attack trigger to the release frame of the attack animation.")]
         [SerializeField, Min(0f)] float m_ReleaseDelay = 0.85f;

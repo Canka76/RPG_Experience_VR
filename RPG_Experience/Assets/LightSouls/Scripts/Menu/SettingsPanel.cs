@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace LightSouls.Menu
 {
     /// <summary>
-    /// Menu – The Ayarlar panel: master volume (in steps of ten percent), snap or continuous turn, standing or seated.
+    /// Menu – The Ayarlar panel: master volume (in steps of ten percent), standing or seated. The game always turns
+    /// smoothly, so a menu built with the old snap / continuous turn buttons hides them (and their "Dönüş" label).
     /// Every change goes straight to <see cref="SettingsService"/>, which saves it and applies it to the rig at once.
     /// </summary>
     [DisallowMultipleComponent]
@@ -54,8 +55,7 @@ namespace LightSouls.Menu
                 m_Volume.wholeNumbers = true;
                 m_Volume.onValueChanged.AddListener(OnVolumeChanged);
             }
-            Listen(m_SnapTurn, ChooseSnapTurn, true);
-            Listen(m_ContinuousTurn, ChooseContinuousTurn, true);
+            HideTurnChoice();
             Listen(m_Standing, ChooseStanding, true);
             Listen(m_Seated, ChooseSeated, true);
             Refresh(SettingsService.Current);
@@ -65,17 +65,25 @@ namespace LightSouls.Menu
         {
             if (m_Volume != null)
                 m_Volume.onValueChanged.RemoveListener(OnVolumeChanged);
-            Listen(m_SnapTurn, ChooseSnapTurn, false);
-            Listen(m_ContinuousTurn, ChooseContinuousTurn, false);
             Listen(m_Standing, ChooseStanding, false);
             Listen(m_Seated, ChooseSeated, false);
         }
 
         void OnVolumeChanged(float steps) => Change(SettingsService.Current.WithMasterVolume(steps / k_VolumeSteps));
 
-        void ChooseSnapTurn() => Change(SettingsService.Current.WithTurn(TurnStyle.Snap));
-
-        void ChooseContinuousTurn() => Change(SettingsService.Current.WithTurn(TurnStyle.Continuous));
+        /// <summary>The turn buttons of an older menu: gone, with the row's label.</summary>
+        void HideTurnChoice()
+        {
+            foreach (var button in new[] { m_SnapTurn, m_ContinuousTurn })
+                if (button != null)
+                    button.gameObject.SetActive(false);
+            var label = transform.Find("Dönüş");
+            if (label != null)
+                label.gameObject.SetActive(false);
+            var note = transform.Find("Not");
+            if (note != null && note.TryGetComponent<TMP_Text>(out var text) && text.text.Contains("Adım adım"))
+                text.text = "Oturarak oynarken görüş ayakta boyuna yükseltilir.";
+        }
 
         void ChooseStanding() => Change(SettingsService.Current.WithStance(PlayStance.Standing));
 
@@ -94,8 +102,6 @@ namespace LightSouls.Menu
                 m_Volume.SetValueWithoutNotify(steps);
             if (m_VolumeValue != null)
                 m_VolumeValue.text = $"%{steps * 100 / k_VolumeSteps}";
-            Highlight(m_SnapTurn, settings.Turn == TurnStyle.Snap);
-            Highlight(m_ContinuousTurn, settings.Turn == TurnStyle.Continuous);
             Highlight(m_Standing, settings.Stance == PlayStance.Standing);
             Highlight(m_Seated, settings.Stance == PlayStance.Seated);
         }

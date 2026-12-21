@@ -42,11 +42,13 @@ namespace LightSouls.EditorTools
         {
             "Avluma hoş geldin. Seni burada ormana hazırlayacağım.",
             "Karanlık kurtları çıldırttı. Başlarında gölgeye bürünmüş bir Alfa Kurt var.",
-            "Soldaki raftan kılıcı al. Kurtlar hızlıdır, yakından saldırır; onlara en iyi cevap keskin bir kılıçtır. İksirler de aynı rafta.",
-            "Kılıcı bıraktığında sol kalçana yerleşir. Çekmek için sağ elini kalçana götür ve kavra; geri koymak için oraya getir ve bırak. Düşürürsen kendiliğinden geri gelir.",
+            "Soldaki raftan kılıcı ve Işık Asası'nı al. Kurtlar hızlıdır, yakından saldırır; onlara en iyi cevap keskin bir kılıçtır. İksirler de aynı rafta.",
+            "Kılıcı bıraktığında sol kalçana, asayı bıraktığında sağ kalçana yerleşir. Çekmek için elini kalçana götür ve kavra; geri koymak için oraya getir ve bırak. Düşürürsen kendiliğinden geri gelir.",
+            "Asayla tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu. Önce sağdaki kuklada dene.",
+            "İksirleri de al. Karnının önüne getirip bırak: kemerine takılır ve seninle gelir. İçmek için kemerden kavra, ağzına götür ve eğ.",
             "Hazır olduğunda arkandaki kapıdan köye çık. Köyün kenarındaki orman kapısı artık sana açık. Alfa'yı yen ve ışığı geri getir."
         };
-        static readonly string[] k_UstaAwaitingGear = { "Önce raftan kılıcı al. Kurtlara karşı ona ihtiyacın olacak." };
+        static readonly string[] k_UstaAwaitingGear = { "Önce raftan kılıcı ve asayı al. Yolda ikisine de ihtiyacın olacak." };
         static readonly string[] k_UstaActive = { "Köyün orman kapısı artık açık. Avludan çık, tabelayı takip et. Kurtları dağıt, Alfa'yı yen ve bana dön." };
 
         // Bilge Usta in the village, once the quest has moved on (QuestStageLines swaps them in when the village loads).
@@ -93,11 +95,11 @@ namespace LightSouls.EditorTools
             "Madende goblinler yaşar. Yıllarca bize kristal getirdiler, ekmek götürdüler. İyi komşulardı.",
             "Reisleri Grukk fazla derin kazdı ve kara bir kristal buldu: Gölge Kalbi. Karanlığı ormana sızdı, kurtları çıldırttı.",
             "Goblinleri ise taşa çevirdi, sırtlarında kristal büyüttü. Kurtlar köye dayanınca bunu bizim işimiz sandılar. Artık bizi düşman biliyorlar.",
-            "Ödülün raflarda: Işık Asası. Bu asayı al. Kristali kılıç kırmaz, ancak ışık kırar.",
-            "Asa sağ kalçanda taşınır: elini sağ kalçana götür ve kavra. Tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu. Önce sağdaki kuklada dene.",
+            "Kristali kılıç kırmaz, ancak ışık kırar. Orada Işık Asası en büyük silahın olacak.",
+            "Asa sağ kalçanda: elini sağ kalçana götür ve kavra. Tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu.",
             "Dinle: dar koridorlarda dövüş, tek tek gelsinler. İri yumruklular ağır vurur; yaklaşmadan ateşle, yaklaşırlarsa geri çekil.",
             "Kristal fırlatanları önce yak, uzaktan seni yıpratırlar. Grukk vurmadan önce bir an durur: o an geri çekil, sütunların arkasına saklan ve oradan ateş et.",
-            "Gölge Kalbi'ni kırarsan karanlık dağılır, goblinler uyanır ve güneş geri döner. Maden kapısı artık açık. Asanı al ve git, kahraman."
+            "Gölge Kalbi'ni kırarsan karanlık dağılır, goblinler uyanır ve güneş geri döner. Maden kapısı artık açık. Asanı hazırla ve git, kahraman."
         };
         static readonly string[] k_UstaTurnedIn = { "Maden kapısı köyün öbür ucunda. Gölge Kalbi'ni kır, ışığı geri getir." };
         static readonly string[] k_UstaDungeonActive =
@@ -228,10 +230,13 @@ namespace LightSouls.EditorTools
             DungeonBuilder.Build();
             MainMenuBuilder.Build();
             SetBuildScenes();
-            EditorSceneManager.OpenScene(k_VillageScene);
+            PlayFromMainMenu.Enabled = true;   // Play starts in the main menu, like the built game
+            // The rebuilt mine has no lightmaps: its torches are baked lights, so without a bake it is lit by the violet
+            // ambient alone (everything pink). Bake it now; the scene saves itself when the bake finishes.
+            DungeonBuilder.OpenAndBake();
             Debug.Log("[Story] Done. MainMenu, AnaScene (village), Hub (workshop), WolfArena (forest) and Dungeon (old mine) were saved. " +
-                      "Bake the mine's lighting once with 'LightSouls/Story/3b · Bake Dungeon Lighting'. MainMenu is build index 0; " +
-                      "pressing Play in AnaScene still starts the story there.");
+                      "The mine's lighting is baking now (progress bar bottom right): keep the Dungeon scene open until it finishes. " +
+                      "MainMenu is build index 0, and Play starts there from any scene (switch it off with 'LightSouls/Story/Play From Main Menu').");
         }
 
         [MenuItem("LightSouls/Story/0 · Village (AnaScene)")]
@@ -276,10 +281,10 @@ namespace LightSouls.EditorTools
                 "Gölgeye bürünen Alfa Kurt ormanın ışığını yutuyor. Sürüyü dağıt, Alfa'yı yen ve Işıkköy'e dön.";
             SetStrings(so.FindProperty("m_Objectives"), new[]
             {
-                "Usta'nın avlusunda Bilge Usta'yla konuş ve raftan kılıcını al.",
+                "Usta'nın avlusunda Bilge Usta'yla konuş ve raftan kılıcını ve asanı al.",
                 "Köyün orman kapısından geç ve kurt sürüsünü kılıcınla dağıt.",
                 "Alfa Kurt'u yen.",
-                "Avluya dön, Bilge Usta'dan ödülünü (Işık Asası) al ve kuklada ateş topunu dene."
+                "Avluya dön ve Bilge Usta'ya haber ver."
             });
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(quest);
@@ -631,9 +636,57 @@ namespace LightSouls.EditorTools
             }
             gate.ApplyModifiedPropertiesWithoutUndo();
 
-            // Back from beyond the gate: just inside it, facing the village.
-            AddSpawnPoint(root, returnSpawn, FloorAt(root.position - outward * 3f), Quaternion.LookRotation(-outward));
+            // Back from beyond the gate: inside it, facing the village. The roads to the gates run at a slant between
+            // fences, so the spawn goes toward the village centre (along the road), not straight in from the gate.
+            var inward = Flat(villageCenter - root.position);
+            if (inward == Vector3.zero)
+                inward = -outward;
+            AddSpawnPoint(root, returnSpawn, PickReturnSpot(root.position, inward), Quaternion.LookRotation(inward));
             Debug.Log($"[Story] {signTitle} gate built at {root.position} (faces {outward}, {width:0.#} m wide) → {targetScene}.");
+        }
+
+        /// <summary>
+        /// A fixed spot just inside a gate for the player coming back: on the village side of every fence (a clear line at
+        /// knee height to a point just inside the gate, so not out beyond the lane's fence), as far from fences and walls as
+        /// the lane allows, about 3.5 m in. The gates sit in fenced lanes at a slant: straight in from the gate, the spawn
+        /// stood on the lane's fence, and the game's search for clear ground then put the player outside the fence.
+        /// </summary>
+        static Vector3 PickReturnSpot(Vector3 gate, Vector3 inward)
+        {
+            Physics.SyncTransforms();
+            var side = Vector3.Cross(Vector3.up, inward);
+            var inner = FloorAt(gate + inward * 1.2f) + Vector3.up * 0.5f;
+            var best = FloorAt(gate + inward * 3.5f);
+            var bestScore = float.NegativeInfinity;
+            for (var f = 2f; f <= 6f; f += 0.5f)
+            {
+                for (var s = -4f; s <= 4f; s += 0.5f)
+                {
+                    var p = FloorAt(gate + inward * f + side * s);
+                    var knee = p + Vector3.up * 0.5f;
+                    if (Physics.Linecast(inner, knee, out _, ~0, QueryTriggerInteraction.Ignore) ||
+                        Physics.Linecast(knee, inner, out _, ~0, QueryTriggerInteraction.Ignore))
+                        continue;   // a fence or wall in between: the other side of it
+                    var score = Mathf.Min(Clearance(p), 1.5f) * 4f - Mathf.Abs(f - 3.5f) - Mathf.Abs(s) * 0.3f;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = p;
+                    }
+                }
+            }
+            if (float.IsNegativeInfinity(bestScore))
+                Debug.LogWarning($"[Story] No clear spot found inside the gate at {gate}; the return spawn goes 3.5 m in.");
+            return best;
+        }
+
+        /// <summary>How far (up to 2 m) a standing body at <paramref name="floor"/> is from the nearest solid collider.</summary>
+        static float Clearance(Vector3 floor)
+        {
+            for (var r = 0.25f; r <= 2f; r += 0.25f)
+                if (Physics.CheckCapsule(floor + Vector3.up * (r + 0.1f), floor + Vector3.up * Mathf.Max(r + 0.1f, 1.7f), r, ~0, QueryTriggerInteraction.Ignore))
+                    return r - 0.25f;
+            return 2f;
         }
 
         /// <summary>The walkable floor under <paramref name="point"/> (the village Ground or any solid collider), else the point itself.</summary>
@@ -666,10 +719,14 @@ namespace LightSouls.EditorTools
         {
             y = 0f;
             var hits = Physics.RaycastAll(point + Vector3.up * 6f, Vector3.down, 20f, ~0, QueryTriggerInteraction.Ignore);
-            // The highest surface that is not overhead (gate beams, branches): at most 2 m above the guess.
+            // The highest surface that is not overhead (gate beams, branches): at most 2 m above the guess. The village's
+            // COL_* colliders are fences, walls and trunks, never floors: the forest gate stands on a fence, and taking
+            // its top put the gate and the return spawn 1.4 m up, on the fence.
             var best = float.NegativeInfinity;
             foreach (var hit in hits)
             {
+                if (hit.collider.name.StartsWith("COL_"))
+                    continue;
                 if (hit.point.y <= point.y + 2f && hit.point.y > best && hit.normal.y > 0.5f)
                     best = hit.point.y;
             }
@@ -829,6 +886,12 @@ namespace LightSouls.EditorTools
             SetStrings(giverSo.FindProperty("m_DungeonClearedLines"), k_UstaDungeonCleared);
             SetStrings(giverSo.FindProperty("m_FinishedLines"), k_UstaFinished);
             giverSo.FindProperty("m_WolfDoor").objectReferenceValue = null;   // the courtyard gate leads to the village and is always open
+            // Sword and staff are both starting gear: the staff waits on the rack next to the sword, not as the wolves' reward.
+            giverSo.FindProperty("m_RewardGear").arraySize = 0;
+            var gearList = giverSo.FindProperty("m_Gear");
+            for (var i = 0; i < gearList.arraySize; ++i)
+                if (gearList.GetArrayElementAtIndex(i).objectReferenceValue is Component gear)
+                    gear.gameObject.SetActive(true);
             giverSo.ApplyModifiedPropertiesWithoutUndo();
 
             var ustaSo = new SerializedObject(usta);
