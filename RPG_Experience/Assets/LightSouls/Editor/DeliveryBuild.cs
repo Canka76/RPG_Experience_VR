@@ -34,11 +34,15 @@ namespace LightSouls.EditorTools
 
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             if (scenes.Length == 0 ||
-                !scenes[0].Equals("Assets/Sahne Dosyaları/AnaScene.unity", StringComparison.Ordinal) ||
+                !scenes[0].Equals(MainMenuBuilder.ScenePath, StringComparison.Ordinal) ||
+                !scenes.Contains("Assets/Sahne Dosyaları/AnaScene.unity") ||
                 !scenes.Contains("Assets/LightSouls/Scenes/Hub.unity") ||
-                !scenes.Contains("Assets/LightSouls/Scenes/WolfArena.unity"))
+                !scenes.Contains("Assets/LightSouls/Scenes/WolfArena.unity") ||
+                !scenes.Contains("Assets/LightSouls/Scenes/Dungeon.unity"))
             {
-                throw new BuildFailedException("The build scene list must start in AnaScene and include Hub and WolfArena.");
+                throw new BuildFailedException(
+                    "The build scene list must start in MainMenu and include AnaScene, Hub, WolfArena and Dungeon " +
+                    "(LightSouls/Story/Build Full Story Pass sets it).");
             }
 
             string fullPath = Path.GetFullPath(outputPath);
