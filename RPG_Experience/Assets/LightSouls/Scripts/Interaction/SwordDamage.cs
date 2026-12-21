@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace LightSouls.Interaction
 {
@@ -23,6 +24,8 @@ namespace LightSouls.Interaction
         [Tooltip("Optional layer filter for valid damageable targets.")]
         [SerializeField] private bool filterTargetLayers;
         [SerializeField] private LayerMask targetLayers = ~0;
+
+        [SerializeField] private UnityEvent onHit = new UnityEvent();
 
         private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
             new HashSet<LightSouls.Player.IDamageable>();
@@ -67,7 +70,8 @@ namespace LightSouls.Interaction
 
         private void TryDamageTarget(Collider other)
         {
-            if (other == null || !IsTargetLayerAllowed(other.gameObject.layer))
+            // Trigger and collision messages reach disabled behaviours too: a disabled sword (sheathed) never hits.
+            if (!isActiveAndEnabled || other == null || !IsTargetLayerAllowed(other.gameObject.layer))
                 return;
 
             float swingSpeed = GetSwingSpeed();
@@ -88,8 +92,9 @@ namespace LightSouls.Interaction
                     || damageable.IsDead || damagedTargets.Contains(damageable))
                     continue;
 
-                damageable.TakeDamage(damage);
                 damagedTargets.Add(damageable);
+                if (damageable.TakeDamage(damage) > 0f)
+                    onHit.Invoke();
                 return;
             }
         }

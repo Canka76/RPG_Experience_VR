@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 8301150453307738296}
   - component: {fileID: 1126444800785385196}
   - component: {fileID: 7951267662252894324}
+  - component: {fileID: 7218630441059153021}
   - component: {fileID: 3098458930425060654}
   - component: {fileID: 3563318625126010107}
   m_Layer: 0
@@ -312,6 +313,20 @@ MonoBehaviour:
   manaUserComponent: {fileID: 0}
   usePlayerMana: 1
   manaCost: 10
+--- !u!114 &7218630441059153021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4427348521344473511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8d3e2adcf25496bb223babdc01d06aa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Font: {fileID: 11400000, guid: 0927648d02a30844cbceb81611c255b9, type: 2}
+  m_MessageDuration: 1.5
 --- !u!114 &3098458930425060654
 MonoBehaviour:
   m_ObjectHideFlags: 0

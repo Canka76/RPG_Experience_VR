@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -13,6 +14,7 @@ namespace LightSouls.Spells
         public bool IsDead { get; private set; }
         public float CurrentHealth { get; private set; }
         public float MaxHealth => maxHealth;
+        public event Action Damaged;
         public UnityEvent Died
         {
             get
@@ -38,6 +40,7 @@ namespace LightSouls.Spells
             if (CurrentHealth <= 0f)
                 Die();
 
+            Damaged?.Invoke();
             return applied;
         }
 

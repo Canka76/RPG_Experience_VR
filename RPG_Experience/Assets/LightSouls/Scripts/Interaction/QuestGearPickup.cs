@@ -1,3 +1,4 @@
+using System;
 using LightSouls.Quest;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -16,6 +17,15 @@ namespace LightSouls.Interaction
         bool m_DefaultKinematic;
 
         public string Id => m_Id;
+        public event Action Acquired;
+
+        /// <summary>The player's own copy, handed out by <see cref="PlayerInventory"/> (not the one on the rack).</summary>
+        public bool IsCarried { get; private set; }
+
+        public XRGrabInteractable Grab => m_Grab;
+
+        /// <summary>Called by <see cref="PlayerInventory"/> right after it spawns the player's copy, before Start.</summary>
+        public void MarkCarried() => IsCarried = true;
 
         void Awake()
         {
@@ -33,6 +43,13 @@ namespace LightSouls.Interaction
 
         void OnDisable() => m_Grab.selectEntered.RemoveListener(OnSelected);
 
+        void Start()
+        {
+            // Back at the rack after taking it: the player already carries this one, so the rack's copy goes away.
+            if (!IsCarried && WolfQuestRun.HasGear(m_Id))
+                Destroy(gameObject);
+        }
+
         public void Unlock()
         {
             WolfQuestRun.UnlockGear(m_Id);
@@ -40,7 +57,12 @@ namespace LightSouls.Interaction
                 ApplyLock();
         }
 
-        void OnSelected(SelectEnterEventArgs _) => WolfQuestRun.TryAcquireGear(m_Id);
+        void OnSelected(SelectEnterEventArgs _)
+        {
+            QuestGearPickupEvents.RaiseGrabbed(this);
+            if (WolfQuestRun.TryAcquireGear(m_Id))
+                Acquired?.Invoke();
+        }
 
         void ApplyLock()
         {

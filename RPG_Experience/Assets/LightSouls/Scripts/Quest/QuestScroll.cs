@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -20,7 +21,18 @@ namespace LightSouls.Quest
         [SerializeField, Tooltip("Raised once, the first time the player grabs (opens) the scroll.")]
         UnityEvent m_FirstRead = new UnityEvent();
 
+        [SerializeField, Tooltip("Lie still where it was placed (no physics) and glide back there after being let go, " +
+                                 "so it never tips over or sinks into the table.")]
+        bool m_ReturnToRest = true;
+
+        [SerializeField, Min(0f)] float m_ReturnDelay = 0.4f;
+        [SerializeField, Min(0.01f)] float m_ReturnSeconds = 0.35f;
+
         XRGrabInteractable m_Interactable;
+        Rigidbody m_Body;
+        Vector3 m_RestPosition;
+        Quaternion m_RestRotation;
+        Coroutine m_Return;
 
         /// <summary>True once the scroll has been opened at least once.</summary>
         public bool HasBeenRead { get; private set; }
@@ -32,6 +44,15 @@ namespace LightSouls.Quest
         void Awake()
         {
             m_Interactable = GetComponent<XRGrabInteractable>();
+            m_Body = GetComponent<Rigidbody>();
+            m_RestPosition = transform.position;
+            m_RestRotation = transform.rotation;
+            if (m_ReturnToRest && m_Body != null)
+            {
+                // Kinematic before the first grab: the grab restores this state on release, so it never falls.
+                m_Body.isKinematic = true;
+                m_Body.useGravity = false;
+            }
 
             if (m_View == null)
                 m_View = GetComponentInChildren<QuestScrollView>();
@@ -60,6 +81,11 @@ namespace LightSouls.Quest
 
         void OnGrabbed(SelectEnterEventArgs args)
         {
+            if (m_Return != null)
+            {
+                StopCoroutine(m_Return);
+                m_Return = null;
+            }
             if (m_View == null)
                 return;
 
@@ -77,6 +103,28 @@ namespace LightSouls.Quest
             // isSelected is already updated when selectExited fires: if another hand still holds it, stay open.
             if (m_View != null && !m_Interactable.isSelected)
                 m_View.Close();
+            if (m_ReturnToRest && !m_Interactable.isSelected && isActiveAndEnabled)
+                m_Return = StartCoroutine(ReturnToRest());
+        }
+
+        IEnumerator ReturnToRest()
+        {
+            yield return new WaitForSeconds(m_ReturnDelay);
+            if (m_Body != null)
+            {
+                m_Body.isKinematic = true;
+                m_Body.useGravity = false;
+            }
+            var startPosition = transform.position;
+            var startRotation = transform.rotation;
+            for (var t = 0f; t < 1f; t += Time.deltaTime / m_ReturnSeconds)
+            {
+                var k = Mathf.SmoothStep(0f, 1f, t);
+                transform.SetPositionAndRotation(Vector3.Lerp(startPosition, m_RestPosition, k), Quaternion.Slerp(startRotation, m_RestRotation, k));
+                yield return null;
+            }
+            transform.SetPositionAndRotation(m_RestPosition, m_RestRotation);
+            m_Return = null;
         }
     }
 }

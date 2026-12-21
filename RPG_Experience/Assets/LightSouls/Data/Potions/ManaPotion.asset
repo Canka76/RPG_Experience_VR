@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a14b9748592f164d91604a64f2fbc05, type: 3}
   m_Name: ManaPotion
   m_EditorClassIdentifier: 
-  m_DisplayName: Mana Potion
+  m_DisplayName: "Mana \u0130ksiri"
   m_LiquidColor: {r: 0.12, g: 0.35, b: 0.95, a: 1}
   m_Effects:
   - {fileID: 11400000, guid: cb150a2465dd1d74dab43702550f3c48, type: 2}

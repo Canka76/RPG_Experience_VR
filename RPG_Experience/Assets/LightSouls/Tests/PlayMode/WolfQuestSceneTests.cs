@@ -35,7 +35,7 @@ namespace LightSouls.Tests.PlayMode
             m_Log = new LogCapture();
             // The real door uses a single-mode load; preserve the Unity Test Framework coroutine owner.
             UnityEngine.Object.DontDestroyOnLoad(GameObject.Find("Code-based tests runner"));
-            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Does.EndWith("/Hub.unity"));
+            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Does.EndWith("/AnaScene.unity"));
             yield return Load("Hub");
         }
 
@@ -61,22 +61,31 @@ namespace LightSouls.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ForestGateStaysShutUntilTheQuestIsAccepted()
+        {
+            // Leaving the courtyard before talking to Usta leads to the village, where the forest gate is still shut.
+            yield return EnterDoor(Find<SceneTransitionDoor>(), "AnaScene");
+            var gate = DoorTo("WolfArena");
+            MoveViewerInto(gate);
+            yield return null;
+            yield return null;
+            Assert.That(gate.IsOpen, Is.False);
+            Assert.That(SceneTransitioner.IsRunning, Is.False, "The forest was reachable before the quest was accepted.");
+        }
+
+        [UnityTest]
         public IEnumerator WolfLoopUsesOnlyAcquiredGearAndTurnsInOnce()
         {
-            var hubDoor = Find<SceneTransitionDoor>();
-            MoveViewerInto(hubDoor);
-            yield return null;
-            yield return null;
-            Assert.That(SceneTransitioner.IsRunning, Is.False, "The wolf route was available before acceptance.");
-            MoveViewerToNpc();
-            yield return null;
             FinishConversation();
-            Assert.That(hubDoor.IsOpen, Is.True);
             AcquireSword();
-            yield return EnterDoor(hubDoor, "WolfArena");
+            yield return EnterDoor(Find<SceneTransitionDoor>(), "AnaScene");
+            var gate = DoorTo("WolfArena");
+            Assert.That(gate.IsOpen, Is.True, "The village forest gate did not open for the accepted quest.");
+            yield return EnterDoor(gate, "WolfArena");
             Assert.That(GearIds(), Is.EqualTo(new[] { "sword" }));
 
             var arenaDoor = Find<SceneTransitionDoor>();
+            Assert.That(arenaDoor.TargetScene, Is.EqualTo("AnaScene"));
             MoveViewerInto(arenaDoor);
             yield return null;
             yield return null;
@@ -93,17 +102,23 @@ namespace LightSouls.Tests.PlayMode
             }
             yield return WaitFor(() => arenaDoor.IsOpen, "The return route did not open after the last wolf died.");
             Assert.That(WolfQuestRun.Stage, Is.EqualTo(WolfQuestStage.Cleared));
-            yield return EnterDoor(arenaDoor, "Hub");
-            Assert.That(GearIds(), Is.EquivalentTo(new[] { "sword", "staff" }));
+            yield return EnterDoor(arenaDoor, "AnaScene");
+            Assert.That(DoorTo("WolfArena").IsOpen, Is.False, "The forest gate stays shut once the Alpha is beaten.");
+
+            var courtyardDoor = DoorTo("Hub");
+            courtyardDoor.Open();
+            yield return EnterDoor(courtyardDoor, "Hub");
+            Assert.That(WolfQuestRun.IsGearUnlocked("staff"), Is.False, "The staff is the wolves' reward, not starting gear.");
             var rewards = 0;
             Find<HubQuestGiver>().TurnedIn.AddListener(() => rewards++);
             FinishConversation();
             FinishConversation();
             Assert.That(rewards, Is.EqualTo(1));
             Assert.That(WolfQuestRun.Stage, Is.EqualTo(WolfQuestStage.TurnedIn));
-            yield return EnterDoor(Find<SceneTransitionDoor>(), "WolfArena");
-            Assert.That(Find<SceneTransitionDoor>().IsOpen, Is.True);
-            Assert.That(Wolves(), Is.Empty);
+            Assert.That(WolfQuestRun.IsGearUnlocked("staff"), Is.True, "Usta hands over the staff at the wolf turn-in.");
+            Assert.That(DungeonQuestRun.Stage, Is.EqualTo(DungeonQuestStage.Active));
+            yield return EnterDoor(Find<SceneTransitionDoor>(), "AnaScene");
+            Assert.That(DoorTo("WolfArena").IsOpen, Is.False);
         }
 
         [UnityTest]
@@ -111,7 +126,9 @@ namespace LightSouls.Tests.PlayMode
         {
             FinishConversation();
             AcquireSword();
-            yield return EnterDoor(Find<SceneTransitionDoor>(), "WolfArena");
+            yield return ToForest();
+            Assert.That(Wolves(), Is.Empty, "The first wave spawned before the player could prepare.");
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after preparation.");
             var stats = Find<PlayerStats>();
             var maxHealth = stats.MaxHealth;
             var maxMana = stats.MaxMana;
@@ -132,18 +149,22 @@ namespace LightSouls.Tests.PlayMode
             Assert.That(revived.MaxHealth, Is.EqualTo(maxHealth));
             Assert.That(revived.MaxMana, Is.EqualTo(maxMana));
             Assert.That(GearIds(), Is.EqualTo(new[] { "sword" }));
-            Assert.That(Wolves(), Has.Length.EqualTo(1));
+            Assert.That(Wolves(), Is.Empty, "The retry skipped preparation.");
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after retry preparation.");
         }
 
         [UnityTest]
         public IEnumerator AcquiredStaffCastsADamagingFireballUsingPlayerMana()
         {
             FinishConversation();
+            Find<HubQuestGiver>().GrantReward();   // the staff is the wolves' reward: hand it over for this test
             AcquireGear("staff");
-            yield return EnterDoor(Find<SceneTransitionDoor>(), "WolfArena");
+            yield return ToForest();
+            Find<PlayerInventory>().TakeOut("staff");   // carried weapons arrive stored in the inventory
             var staff = Find<QuestGearPickup>();
             Assert.That(staff.Id, Is.EqualTo("staff"));
             Assert.That(staff.GetComponent<SpellGestureInput>().IsConfigured, Is.True);
+            yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after preparation.");
             var wolf = Wolves().Single();
             var target = wolf.GetComponentInChildren<CapsuleCollider>().bounds.center;
             staff.transform.SetPositionAndRotation(target + Vector3.back * 2f, Quaternion.identity);
@@ -170,6 +191,16 @@ namespace LightSouls.Tests.PlayMode
             yield return WaitFor(() => SceneManager.GetActiveScene().name == target && !SceneTransitioner.IsRunning,
                 $"Door did not take the player to {target}.");
         }
+
+        /// <summary>Courtyard → village → the village's forest gate → the Dark Forest.</summary>
+        static IEnumerator ToForest()
+        {
+            yield return EnterDoor(Find<SceneTransitionDoor>(), "AnaScene");
+            yield return EnterDoor(DoorTo("WolfArena"), "WolfArena");
+        }
+
+        static SceneTransitionDoor DoorTo(string scene) => PlayModeTestUtility.FindAllInScene<SceneTransitionDoor>(SceneManager.GetActiveScene())
+            .Single(door => door.TargetScene == scene);
 
         static void MoveViewerInto(SceneTransitionDoor door) => Viewer().position = door.GetComponent<Collider>().bounds.center;
         static void MoveViewerToNpc() => Viewer().position = Find<NpcDialogue>().transform.position + Vector3.back;

@@ -28,6 +28,7 @@ namespace LightSouls.Quest
         public static bool IsGearUnlocked(string id) => s_Unlocked.Contains(id);
         public static bool TryAcquireGear(string id) => IsGearUnlocked(id) && s_Acquired.Add(id);
         public static bool HasGear(string id) => s_Acquired.Contains(id);
+        public static bool HasAnyGear => s_Acquired.Count > 0;
 
         static bool Advance(WolfQuestStage from, WolfQuestStage to)
         {
