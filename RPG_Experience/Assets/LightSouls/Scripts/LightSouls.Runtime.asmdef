@@ -7,7 +7,10 @@
         "Unity.XR.CoreUtils",
         "Unity.InputSystem",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Unity.XR.Management",
+        "Unity.XR.OpenXR",
+        "Unity.XR.CompositionLayers"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

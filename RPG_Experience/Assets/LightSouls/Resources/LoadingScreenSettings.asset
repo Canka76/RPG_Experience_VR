@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2596fa61cbea6a54fabd22ec11a3e31f, type: 3}
+  m_Name: LoadingScreenSettings
+  m_EditorClassIdentifier: 
+  m_Hints:
+  - m_Scene: MainMenu
+    m_Place: "Ana Men\xFC"
+    m_Line: "I\u015F\u0131kk\xF6y'\xFCn hik\xE2yesi seni yine bekleyecek."
+  - m_Scene: AnaScene
+    m_Place: "I\u015F\u0131kk\xF6y"
+    m_Line: "K\xF6yl\xFClerle konu\u015F. Kapal\u0131 kap\u0131lar\u0131n tabelalar\u0131 neden a\xE7\u0131lmad\u0131klar\u0131n\u0131 s\xF6yler."
+  - m_Scene: Hub
+    m_Place: "Usta'n\u0131n Avlusu"
+    m_Line: "G\xF6revi de \xF6d\xFCl\xFC de Usta verir. Tak\u0131ld\u0131\u011F\u0131nda \xF6nce ona dan\u0131\u015F."
+  - m_Scene: WolfArena
+    m_Place: "Karanl\u0131k Orman"
+    m_Line: "Kurtlar s\xFCr\xFCyle gelir. K\u0131l\u0131c\u0131n\u0131 haz\u0131r tut, arkan\u0131 kolla."
+  - m_Scene: Dungeon
+    m_Place: Eski Maden
+    m_Line: "Grukk'un g\xFCc\xFC G\xF6lge Kalbi'nden geliyor. Kalp k\u0131r\u0131l\u0131rsa madenin karanl\u0131\u011F\u0131 da\u011F\u0131l\u0131r."
+  m_DefaultHint:
+    m_Scene: 
+    m_Place: 
+    m_Line: "I\u015F\u0131k, karanl\u0131kta da yolunu bulur."
+  m_TitleFont: {fileID: 11400000, guid: dc489f817ee01af4c9f64147d40700ab, type: 2}
+  m_BodyFont: {fileID: 11400000, guid: ae1e0c32e084a7d49b239a4830009661, type: 2}
+  m_MinVisibleSeconds: 1
+  m_TimeoutSeconds: 15
+  m_PanelFadeSeconds: 0.35
+  m_PauseWhileHidden: 1
+  m_StableFrames: 10
+  m_FrameTimeMultiplier: 1.5
+  m_FallbackRefreshRate: 72
+  m_HiddenWarmupFrames: 3
+  m_ShaderVariants: {fileID: 0}
+  m_GraphicsStates: {fileID: 0}
+  m_WarmupPerFrame: 8
+  m_ViewMode: 0
+  m_PanelDistance: 2
+  m_RecenterAngle: 35
