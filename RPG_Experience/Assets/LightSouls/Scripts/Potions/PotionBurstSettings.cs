@@ -25,6 +25,19 @@ namespace LightSouls.Potions
         [SerializeField, Min(0f), Tooltip("Radius (m) of the sphere the droplets spawn in.")]
         float m_SpawnRadius = 0.03f;
 
+        public PotionBurstSettings() { }
+
+        /// <summary>Custom defaults, e.g. for the much bigger fireball explosion that reuses this burst.</summary>
+        public PotionBurstSettings(int count, float speed, float size, float lifetime, float gravity, float spawnRadius)
+        {
+            m_Count = Mathf.Clamp(count, 1, 200);
+            m_Speed = Mathf.Max(0f, speed);
+            m_Size = Mathf.Max(0.001f, size);
+            m_Lifetime = Mathf.Max(0.05f, lifetime);
+            m_Gravity = gravity;
+            m_SpawnRadius = Mathf.Max(0f, spawnRadius);
+        }
+
         public int Count => m_Count;
         public float Speed => m_Speed;
         public float Size => m_Size;

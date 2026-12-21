@@ -9,8 +9,10 @@ namespace LightSouls.Spells
 
 /// <summary>
 /// Collects wand-tip positions only while the assigned cast trigger is held.
-/// Connect the gesture recognizer to GestureCompleted and the spell visuals to
-/// GesturePointSampled. The action and point transform are assigned in the Inspector.
+/// A short press with the tip held still (path shorter than Maximum Tap Path) is a tap: it raises
+/// Tapped (the staff's basic shot) instead of GestureCompleted. A longer stroke is a drawing and goes to
+/// GestureCompleted (the rune recognizer). Spell visuals can follow GesturePointSampled.
+/// The action and point transform are assigned in the Inspector.
 /// </summary>
 public sealed class SpellGestureInput : MonoBehaviour
 {
@@ -25,11 +27,14 @@ public sealed class SpellGestureInput : MonoBehaviour
     [SerializeField, Min(0f)] private float minimumSampleDistance = 0.01f;
     [Tooltip("Maximum points kept for one gesture; prevents unbounded list growth while holding the trigger.")]
     [SerializeField, Min(8)] private int maximumSampleCount = 2048;
+    [Tooltip("A press whose wand-tip path stays shorter than this (m) is a tap (basic shot), not a rune drawing.")]
+    [SerializeField, Min(0f)] private float maximumTapPath = 0.12f;
 
     private readonly List<Vector3> points = new List<Vector3>(256);
     private bool recording;
     private bool enabledActionHere;
     private float nextSampleTime;
+    private float pathLength;
 
     public bool IsConfigured => castGestureAction != null && castGestureAction.action != null && samplePoint != null;
 
@@ -43,6 +48,14 @@ public sealed class SpellGestureInput : MonoBehaviour
 
     /// <summary>Receives each accepted sample, useful for drawing a rune trail.</summary>
     public event Action<Vector3> GesturePointSampled;
+
+    /// <summary>Raised when the trigger is released after a press that did not draw anything (see <see cref="IsTap"/>).</summary>
+    public event Action Tapped;
+
+    public float MaximumTapPath => maximumTapPath;
+
+    /// <summary>A press is a tap when the wand tip travelled no more than <paramref name="maximumTapPath"/> metres.</summary>
+    public static bool IsTap(float pathLength, float maximumTapPath) => pathLength <= maximumTapPath;
 
     private void OnEnable()
     {
@@ -95,11 +108,13 @@ public sealed class SpellGestureInput : MonoBehaviour
     {
         recording = false;
         points.Clear();
+        pathLength = 0f;
     }
 
     private void BeginGesture()
     {
         points.Clear();
+        pathLength = 0f;
         recording = true;
         nextSampleTime = 0f;
         TrySamplePoint();
@@ -117,6 +132,8 @@ public sealed class SpellGestureInput : MonoBehaviour
         if (points.Count == 0 ||
             Vector3.Distance(points[points.Count - 1], position) >= minimumSampleDistance)
         {
+            if (points.Count > 0)
+                pathLength += Vector3.Distance(points[points.Count - 1], position);
             points.Add(position);
             GesturePointSampled?.Invoke(position);
         }
@@ -129,10 +146,13 @@ public sealed class SpellGestureInput : MonoBehaviour
         TrySamplePoint();
         recording = false;
 
-        if (points.Count >= 2)
+        if (IsTap(pathLength, maximumTapPath))
+            Tapped?.Invoke();
+        else if (points.Count >= 2)
             GestureCompleted?.Invoke(points.ToArray());
 
         points.Clear();
+        pathLength = 0f;
     }
 }
 }

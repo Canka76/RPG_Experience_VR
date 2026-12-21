@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace LightSouls.Spells
 {
-    /// <summary>Creates a fireball only after a valid rune and optional mana check, with the cast sound at the spawn point.</summary>
+    /// <summary>The staff's special move: a valid rune (inverted triangle) launches the big, exploding fireball after an optional mana check, with the cast sound at the spawn point.</summary>
     public sealed class FireballSpellCaster : MonoBehaviour
     {
         public enum CastResult { Launched, RejectedRune, InsufficientMana }
