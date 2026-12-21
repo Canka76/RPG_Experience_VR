@@ -4,6 +4,7 @@ using LightSouls.Combat;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace LightSouls.Interaction
 {
@@ -35,6 +36,11 @@ namespace LightSouls.Interaction
         [SerializeField] private bool filterTargetLayers;
         [SerializeField] private LayerMask targetLayers = ~0;
 
+        [Header("Hit feel")]
+        [Tooltip("Controller rumble when the blade lands a hit (0 turns it off).")]
+        [SerializeField, Range(0f, 1f)] private float hitHapticAmplitude = 0.75f;
+        [SerializeField, Min(0f)] private float hitHapticDuration = 0.09f;
+
         [SerializeField] private UnityEvent onHit = new UnityEvent();
 
         [Header("Sound")]
@@ -49,7 +55,6 @@ namespace LightSouls.Interaction
 
         private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
             new HashSet<LightSouls.Player.IDamageable>();
-        private XRBaseInteractable interactable;
         private SwingDetector swingSound;
         private Vector3 previousSamplePosition;
         private float pointSpeed;
@@ -57,6 +62,7 @@ namespace LightSouls.Interaction
         private bool hasPreviousSample;
         private bool swingActive;
         private bool wasHeld;
+        private XRGrabInteractable grab;
 
         private void Awake()
         {
@@ -64,7 +70,7 @@ namespace LightSouls.Interaction
                 hitCollider = GetComponent<Collider>();
             if (swordBody == null)
                 swordBody = GetComponentInParent<Rigidbody>();
-            interactable = GetComponentInParent<XRBaseInteractable>();
+            grab = GetComponentInParent<XRGrabInteractable>();
             swingSound = new SwingDetector(swingSoundSpeed, swingSoundSpeed * swingSoundRearmRatio, swingSoundCooldown);
         }
 
@@ -95,7 +101,7 @@ namespace LightSouls.Interaction
 
         private void UpdateSwingSound()
         {
-            bool held = interactable == null || interactable.isSelected;
+            bool held = grab == null || grab.isSelected;
             if (held && !wasHeld)
                 swingSoundBlockedUntil = Time.time + k_GrabSettleSeconds;   // the grab itself snaps the blade into the hand
             wasHeld = held;
@@ -150,12 +156,23 @@ namespace LightSouls.Interaction
                 damagedTargets.Add(damageable);
                 if (damageable.TakeDamage(damage) > 0f)
                 {
+                    PulseHand();
                     onHit.Invoke();
                     Vector3 hitPoint = hitCollider != null ? hitCollider.ClosestPointOnBounds(other.bounds.center) : transform.position;
                     SfxPlayer.Play(hitCue, hitPoint);
                 }
                 return;
             }
+        }
+
+        /// <summary>A short rumble in the hand that holds the sword, so a landed hit is felt as well as seen.</summary>
+        private void PulseHand()
+        {
+            if (hitHapticAmplitude <= 0f || grab == null)
+                return;
+            foreach (var interactor in grab.interactorsSelecting)
+                if (interactor is XRBaseInputInteractor hand)
+                    hand.SendHapticImpulse(hitHapticAmplitude, hitHapticDuration);
         }
 
         private Vector3 GetBladeSamplePosition()

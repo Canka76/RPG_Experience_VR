@@ -98,8 +98,6 @@ GameObject:
   - component: {fileID: 4034259921683641204}
   - component: {fileID: 4037529197192123956}
   - component: {fileID: 1429963855145440848}
-  - component: {fileID: 391619113827812622}
-  - component: {fileID: 3302454955670199249}
   m_Layer: 0
   m_Name: Minion_Brute_Blue
   m_TagString: Untagged
@@ -671,30 +669,3 @@ MonoBehaviour:
     scale: 1.4
   - bone: {fileID: 6146735888589423653}
     scale: 1.12
---- !u!114 &391619113827812622
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1392605210649574278}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 71e22f2006094454843d04382244b2c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &3302454955670199249
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1392605210649574278}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b3d0eb93b8a0466d8c12de742882a6c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_BackMaterial: {fileID: 2100000, guid: 0616399eb729409d8925ff88f889f4ba, type: 2}
-  m_FillMaterial: {fileID: 2100000, guid: d0f972832b284f35bbcf59a53a81bc96, type: 2}
-  m_BarMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}

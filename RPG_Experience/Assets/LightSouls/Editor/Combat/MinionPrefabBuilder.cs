@@ -236,6 +236,7 @@ namespace LightSouls.EditorTools
             toDeath.AddCondition(AnimatorConditionMode.If, 0f, "Die");
             toDeath.canTransitionToSelf = false;
             Quick(toDeath, 0.1f);
+            HitReactionSetup.AddHitState(controller, HitReactionSetup.LoadClip(HitReactionSetup.GolemHitClip), 1.5f);
             return controller;
         }
 
@@ -344,8 +345,6 @@ namespace LightSouls.EditorTools
             SetFields(enemy, ("agent", agent), ("animator", animator), ("detectionRange", kind.DetectionRange),
                 ("attackRange", kind.AttackRange), ("attackCooldown", kind.AttackCooldown),
                 ("attackDamage", kind.AttackDamage), ("maxHealth", kind.MaxHealth), ("destroyOnDeath", false));
-            // Flash, punch, stagger and a health bar; Grukk is unpacked from the brute and keeps the reaction.
-            CombatFeedbackSetup.AddHitFeedback(root, healthBar: true);
 
             if (kind.Ranged)
             {

@@ -1,6 +1,7 @@
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity;
 
 namespace LightSouls.Locomotion
 {
@@ -42,6 +43,17 @@ namespace LightSouls.Locomotion
             }
         }
 
+        void Awake()
+        {
+            EnsureBodyAboveOrigin();
+        }
+
+        void Start()
+        {
+            EnsureBodyAboveOrigin();
+            SnapToGroundOnStart();
+        }
+
         void LateUpdate()
         {
             var position = transform.position;
@@ -69,17 +81,69 @@ namespace LightSouls.Locomotion
             return false;
         }
 
-        void ReturnToSafety()
+        void EnsureBodyAboveOrigin()
+        {
+            var body = GetComponentInChildren<CharacterController>();
+            if (body == null)
+                return;
+
+            var minCenterY = body.height * 0.5f + body.skinWidth;
+            if (body.center.y < minCenterY - 0.001f)
+                body.center = new Vector3(body.center.x, minCenterY, body.center.z);
+        }
+
+        void SnapToGroundOnStart()
+        {
+            Physics.SyncTransforms();
+            var position = transform.position;
+            var count = Physics.RaycastNonAlloc(position + Vector3.up * 1.5f, Vector3.down, m_Hits, 3.0f, ~0, QueryTriggerInteraction.Ignore);
+            var bestY = float.NegativeInfinity;
+            for (var i = 0; i < count; i++)
+            {
+                var hit = m_Hits[i];
+                if (hit.collider.transform.IsChildOf(transform) || hit.normal.y <= 0.5f || hit.point.y > position.y + 1.5f)
+                    continue;
+                if (hit.point.y > bestY)
+                    bestY = hit.point.y;
+            }
+
+            if (float.IsNegativeInfinity(bestY))
+                return;
+
+            if (position.y < bestY || position.y > bestY + 0.05f)
+            {
+                MoveRig(new Vector3(position.x, bestY + 0.01f, position.z));
+                ResetGravityVelocity();
+            }
+
+            m_SafePosition = transform.position;
+            m_HasSafePosition = true;
+            m_NextSample = Time.time + m_SampleInterval;
+        }
+
+        void MoveRig(Vector3 targetPosition)
         {
             // A CharacterController overrides a plain position change; switch it off for the move.
             var body = GetComponentInChildren<CharacterController>();
             var wasEnabled = body != null && body.enabled;
             if (wasEnabled)
                 body.enabled = false;
-            transform.position = m_SafePosition;
+            transform.position = targetPosition;
             Physics.SyncTransforms();
             if (wasEnabled)
                 body.enabled = true;
+        }
+
+        void ResetGravityVelocity()
+        {
+            GetComponentInChildren<GravityProvider>()?.ResetFallForce();
+        }
+
+        void ReturnToSafety()
+        {
+            EnsureBodyAboveOrigin();
+            MoveRig(m_SafePosition);
+            ResetGravityVelocity();
             Debug.Log($"[FallGuard] Player fell out of the level; returned to {m_SafePosition}.");
         }
     }

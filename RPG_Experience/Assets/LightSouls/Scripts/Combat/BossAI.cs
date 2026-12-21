@@ -6,11 +6,8 @@ using UnityEngine.Events;
 
 namespace LightSouls.Combat
 {
-    /// <summary>
-    /// Hybrid boss controller with melee, ranged, telegraph, phase, and IDamageable hooks. A stagger pauses its
-    /// movement and the next attack but never cancels a telegraphed one, and its cooldown keeps it from stun-locks.
-    /// </summary>
-    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable, IHealthSource, IStaggerable
+    /// <summary>Hybrid boss controller with melee, ranged, telegraph, phase, and IDamageable hooks.</summary>
+    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable, IEnemyHealth
     {
         public enum BossPhase { PhaseOne, PhaseTwo, Dead }
         private enum AttackType { Melee, Ranged }
@@ -31,6 +28,10 @@ namespace LightSouls.Combat
         [SerializeField] private string meleeAttackTrigger = "MeleeAttack";
         [SerializeField] private string rangedAttackTrigger = "RangedAttack";
         [SerializeField] private string deathTrigger = "Die";
+        [Tooltip("Trigger of the hit-reaction state; skipped when the controller has no such parameter.")]
+        [SerializeField] private string hitTrigger = "Hit";
+        [Tooltip("A boss flinches visibly at most this often, and never in the middle of an attack.")]
+        [SerializeField, Min(0f)] private float hitReactionInterval = 1.2f;
 
         [Header("Health and phases")]
         [SerializeField, Min(0.01f)] private float maxHealth = 200f;
@@ -58,13 +59,6 @@ namespace LightSouls.Combat
         [SerializeField] private UnityEvent onPhaseChanged = new UnityEvent();
         [SerializeField] private UnityEvent onDied = new UnityEvent();
 
-        [Header("Stagger")]
-        [Tooltip("Seconds after a stagger before the next hit can stagger again (the boss's poise).")]
-        [SerializeField, Min(0f)] private float staggerCooldown = 3f;
-        [Tooltip("Longest stagger a single hit can cause.")]
-        [SerializeField, Min(0f)] private float maxStaggerDuration = 0.25f;
-
-        private readonly StaggerGate staggerGate = new StaggerGate();
         private float currentHealth;
         private float nextAttackTime;
         private bool useMeleeNext = true;
@@ -75,6 +69,9 @@ namespace LightSouls.Combat
         private int meleeAttackTriggerHash;
         private int rangedAttackTriggerHash;
         private int deathTriggerHash;
+        private int hitTriggerHash;
+        private bool hasHitTrigger;
+        private float nextHitReactionTime;
         private bool hasMovingBool;
         private bool hasMeleeAttackTrigger;
         private bool hasRangedAttackTrigger;
@@ -86,10 +83,7 @@ namespace LightSouls.Combat
         public float MaxHealth => maxHealth;
         public UnityEvent TelegraphStarted => onTelegraph;
         public UnityEvent Died => onDied;
-        public bool IsStaggered => staggerGate.IsStaggered(Time.time);
-
-        /// <summary>Raised after every hit that removed health, with the amount removed (the killing hit too).</summary>
-        public event Action<float> DamageTaken;
+        public event Action<float> Damaged;
 
         private void Awake()
         {
@@ -106,11 +100,18 @@ namespace LightSouls.Combat
             currentHealth = maxHealth;
             phase = BossPhase.PhaseOne;
             CacheAnimatorParameters();
+
+            var feedback = GetComponent<EnemyHitFeedback>();
+            if (feedback == null)
+            {
+                feedback = gameObject.AddComponent<EnemyHitFeedback>();
+                feedback.ConfigureForBoss();
+            }
         }
 
         private void Update()
         {
-            if (isDead || attackRoutine != null || IsStaggered)
+            if (isDead || attackRoutine != null)
                 return;
 
             if (!TryResolvePlayer(out Transform target, out LightSouls.Player.IDamageable damageable))
@@ -144,22 +145,17 @@ namespace LightSouls.Combat
             currentHealth -= applied;
             UpdatePhase();
             if (currentHealth <= 0f)
+            {
                 Die();
+            }
+            else if (attackRoutine == null && Time.time >= nextHitReactionTime)
+            {
+                nextHitReactionTime = Time.time + hitReactionInterval;
+                TriggerAnimation(hitTriggerHash, hasHitTrigger);
+            }
 
-            if (applied > 0f)
-                DamageTaken?.Invoke(applied);
+            Damaged?.Invoke(applied);
             return applied;
-        }
-
-        public bool TryStagger(float duration)
-        {
-            float capped = Mathf.Min(duration, maxStaggerDuration);
-            if (isDead || !staggerGate.TryBegin(Time.time, capped, staggerCooldown))
-                return false;
-
-            if (attackRoutine == null)
-                StopMoving();
-            return true;
         }
 
         private AttackType ChooseAttack(float distance)
@@ -305,6 +301,8 @@ namespace LightSouls.Combat
                 StopCoroutine(attackRoutine);
             attackRoutine = null;
             StopMoving();
+            if (animator != null && hasHitTrigger)
+                animator.ResetTrigger(hitTriggerHash);
             TriggerAnimation(deathTriggerHash, hasDeathTrigger);
             onDied.Invoke();
             if (destroyOnDeath)
@@ -324,6 +322,8 @@ namespace LightSouls.Combat
             hasMeleeAttackTrigger = HasAnimatorParameter(meleeAttackTriggerHash, AnimatorControllerParameterType.Trigger);
             hasRangedAttackTrigger = HasAnimatorParameter(rangedAttackTriggerHash, AnimatorControllerParameterType.Trigger);
             hasDeathTrigger = HasAnimatorParameter(deathTriggerHash, AnimatorControllerParameterType.Trigger);
+            hitTriggerHash = string.IsNullOrEmpty(hitTrigger) ? 0 : Animator.StringToHash(hitTrigger);
+            hasHitTrigger = HasAnimatorParameter(hitTriggerHash, AnimatorControllerParameterType.Trigger);
         }
 
         private bool HasAnimatorParameter(int hash, AnimatorControllerParameterType type)

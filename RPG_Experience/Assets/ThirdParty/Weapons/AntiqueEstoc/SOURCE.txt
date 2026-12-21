@@ -1,8 +1,0 @@
-Asset:    Antique Estoc (Poly Haven id: antique_estoc)
-URL:      https://polyhaven.com/a/antique_estoc
-Author:   Ulan Cabanilla (modeling), James Ray Cock (texturing)
-License:  CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/ - https://polyhaven.com/license
-Download: 2026-12-21, https://api.polyhaven.com/files/antique_estoc -> fbx -> 2k
-Files:    antique_estoc_2k.fbx, textures/antique_estoc_diff_2k.jpg, _nor_gl_2k.exr, _rough_2k.exr, _metal_2k.exr (unchanged)
-Model:    8,246 triangles, 0.37 x 1.49 x 0.15 m (scaled to 1.04 m long in QuestSword.prefab)
-Generated (not from Poly Haven): antique_estoc_URP.mat, antique_estoc_MetallicSmoothness.png

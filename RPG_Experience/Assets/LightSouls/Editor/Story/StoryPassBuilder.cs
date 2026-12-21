@@ -1434,7 +1434,6 @@ namespace LightSouls.EditorTools
             aiSo.FindProperty("meleeCooldown").floatValue = 2.2f;
             aiSo.FindProperty("telegraphDuration").floatValue = 0.6f;
             aiSo.ApplyModifiedPropertiesWithoutUndo();
-            CombatFeedbackSetup.AddHitFeedback(root, healthBar: false);   // the nameplate is its bar
 
             BuildNameplate(root.transform, ai, font, b.max.y + 0.5f);
             return ai;
@@ -1514,6 +1513,7 @@ namespace LightSouls.EditorTools
             toDie.AddCondition(AnimatorConditionMode.If, 0f, "Die");
             toDie.canTransitionToSelf = false;
             toDie.duration = 0.1f;
+            HitReactionSetup.AddHitState(controller, HitReactionSetup.LoadClip(HitReactionSetup.WolfHitClip), 1.3f);
             return controller;
         }
 

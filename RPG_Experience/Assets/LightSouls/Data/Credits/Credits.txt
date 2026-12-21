@@ -35,6 +35,10 @@ Free Stylized Human Male (Blink) | Assets/Blink | Blink – TODO: verify; kullan
 VR Template Assets | Unity VR şablonu (arayüz, kontrolcü görselleri) | Unity Technologies | Unity Companion License
 XR Interaction Toolkit örnekleri | XR Origin, el ve kontrolcü modelleri, tünel vinyeti | Unity Technologies | Unity Companion License
 
+# Üçüncü Parti Varlıklar – Silahlar
+Wooden Handle Saber (Poly Haven) | Usta'nın kılıcı (Assets/ThirdParty/PolyHaven/WoodenHandleSaber) | TODO: verify yazar (polyhaven.com/a/wooden_handle_saber) | CC0 1.0
+Yakut Asa (Ruby Staff) | Işık Asası: model, doku ve malzemeler (Assets/_Project/Art/RubyStaff) | TODO: verify kaynak ve yazar | TODO: verify lisans
+
 # Yazı Tipleri
 Cinzel Decorative | Natanael Gama | SIL Open Font License 1.1
 Spectral | Production Type | SIL Open Font License 1.1

@@ -67,8 +67,6 @@ GameObject:
   - component: {fileID: 5471300138475770348}
   - component: {fileID: 3522897372701959963}
   - component: {fileID: -5058798478701544254}
-  - component: {fileID: 5553344060138776167}
-  - component: {fileID: 6710985451346087880}
   m_Layer: 0
   m_Name: ArenaWolf
   m_TagString: Untagged
@@ -270,30 +268,3 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 3533354461774365811, guid: 877dc861ccb8af54a82af8e7768fd13c, type: 3}
   m_PrefabInstance: {fileID: 7816604435818021651}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &5553344060138776167
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5692998890929902044}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 71e22f2006094454843d04382244b2c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &6710985451346087880
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5692998890929902044}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b3d0eb93b8a0466d8c12de742882a6c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_BackMaterial: {fileID: 2100000, guid: 0616399eb729409d8925ff88f889f4ba, type: 2}
-  m_FillMaterial: {fileID: 2100000, guid: d0f972832b284f35bbcf59a53a81bc96, type: 2}
-  m_BarMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
