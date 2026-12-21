@@ -100,6 +100,7 @@ namespace LightSouls.EditorTools
             var props = BuildProps(root, center, half);
             BuildForge(root, center, half);
             RackDressing.Apply(scene);
+            Debug.Log(HubRoofBuilder.Build(scene));   // the workshop is a room in Usta's house, not an open yard
 
             EnvironmentPlacer.Save(scene);
             Debug.Log($"[HubCourtyard] Built a {half * 2f:0.0} m courtyard: {k_TilesPerSide * 4} wall modules, {props} props.");

@@ -64,6 +64,7 @@ namespace LightSouls.EditorTools
             }
             PrepareRig(rig);
             BuildMenuCanvas(rig.Camera);
+            Debug.Log(SceneLookDirector.ApplyToActiveScene("MainMenu"));   // graphics look (sky, light, fog, grade); survives rebuilds
 
             EditorAssetUtility.EnsureFolder("Assets/LightSouls/Scenes");
             EditorSceneManager.MarkSceneDirty(scene);

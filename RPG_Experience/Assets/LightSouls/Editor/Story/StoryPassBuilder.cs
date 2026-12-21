@@ -372,6 +372,8 @@ namespace LightSouls.EditorTools
                     go.SetActive(false);
             }
 
+            Debug.Log(VillageGroundBuilder.Build(scene));       // blended meadow and roads instead of the stretched quad
+            Debug.Log(SceneLookDirector.ApplyToActiveScene());   // graphics look (sky, light, fog, grade); survives rebuilds
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[Story] AnaScene saved: 4 talking villagers, Usta's courtyard door and the forest gate.");
@@ -851,6 +853,7 @@ namespace LightSouls.EditorTools
 
             RenameSigns("Kurt Arenas", "Karanlık Orman");
             VillageSurroundingsBuilder.AddWeather("HubGloomSkybox");   // open sky: the same overcast as the village until the turn-in
+            Debug.Log(SceneLookDirector.ApplyToActiveScene());   // graphics look (sky, light, fog, grade); survives rebuilds
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -898,6 +901,7 @@ namespace LightSouls.EditorTools
             RenameSigns("Kurt Arenas", "Karanlık Orman");
             RenameSigns("Atölyeye Dön", "Köye Dön");
             CombatFeedbackSetup.AddPlayerDamageFeedback(Object.FindFirstObjectByType<LightSouls.Player.PlayerStats>(FindObjectsInactive.Include));
+            Debug.Log(SceneLookDirector.ApplyToActiveScene());   // graphics look (sky, light, fog, grade); survives rebuilds
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -1345,6 +1349,7 @@ namespace LightSouls.EditorTools
         {
             var color = src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
             color.a = 1f;
+            color = MaterialFixes.LiftDarkTint(color);
             var mat = EditorAssetUtility.GetOrCreateLitMaterial($"{k_UrpMaterialFolder}/{src.name}_URP.mat", color);
             mat.SetColor("_BaseColor", color);
 

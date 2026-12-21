@@ -203,6 +203,14 @@ namespace LightSouls.EditorTools
             return mesh;
         }
 
+        /// <summary>Re-applies the mountain material settings without rebuilding the ring (bridge/exec entry point).</summary>
+        public static string RefreshMountainMaterial()
+        {
+            var material = MountainMaterial();
+            AssetDatabase.SaveAssets();
+            return $"[Story] {material.name} refreshed";
+        }
+
         static Material MountainMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(k_MaterialPath);
@@ -220,7 +228,9 @@ namespace LightSouls.EditorTools
             }
             var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
             material.SetTexture("_BaseMap", albedo);
-            material.SetColor("_BaseColor", new Color(0.78f, 0.82f, 0.74f));
+            // Pulls the yellow aerial grass towards the village meadow's green (VillageGroundBuilder), so the valley floor
+            // and the slopes read as one landscape.
+            material.SetColor("_BaseColor", new Color(0.64f, 0.8f, 0.52f));
             if (normal != null)
             {
                 material.SetTexture("_BumpMap", normal);

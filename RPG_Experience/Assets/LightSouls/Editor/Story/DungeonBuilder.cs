@@ -224,6 +224,7 @@ namespace LightSouls.EditorTools
             var surface = root.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            Debug.Log(SceneLookDirector.ApplyToActiveScene());   // graphics look (sky, light, fog, grade); survives rebuilds
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             NavMeshBaking.BakeAndSave(surface);

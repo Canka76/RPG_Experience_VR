@@ -564,7 +564,7 @@ namespace LightSouls.EditorTools
             sb.AppendLine($"Baslangic_Koyu.fbx UV2 coverage: {withUv2}/{meshes.Count} meshes");
         }
 
-        static void ConfigureGiFlags(Scene scene, StringBuilder sb)
+        internal static void ConfigureGiFlags(Scene scene, StringBuilder sb)
         {
             var included = 0;
             var excludedTrees = 0;
@@ -999,7 +999,7 @@ namespace LightSouls.EditorTools
             sb.AppendLine($"Iksirci potion cluster: count={pots.Count}, center={b.center:F2}, size={b.size:F2}");
         }
 
-        static Color[] SampleHdriLinear(Texture2D hdri, int width, int height)
+        internal static Color[] SampleHdriLinear(Texture2D hdri, int width, int height)
         {
             var rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
             var prev = RenderTexture.active;

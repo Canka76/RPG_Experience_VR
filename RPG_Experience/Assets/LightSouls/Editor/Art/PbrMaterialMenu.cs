@@ -57,6 +57,16 @@ namespace LightSouls.EditorTools
             Debug.Log($"[Art] Built {built} of {sets.Count} PBR material set(s) in: {string.Join(", ", folders)}.");
         }
 
+        /// <summary>Builds the URP materials for asset folders given as "A;B;C" (the menu's work without a selection).</summary>
+        public static string BuildFolders(string semicolonSeparatedFolders)
+        {
+            var folders = ExpandManagedFolders(semicolonSeparatedFolders.Split(';')
+                .Select(f => f.Trim()).Where(AssetDatabase.IsValidFolder).ToArray());
+            var sets = CollectTextureSets(folders);
+            var built = sets.Count(PbrMaterialBuilder.Build);
+            return $"[Art] Built {built} of {sets.Count} PBR material set(s).";
+        }
+
         [MenuItem(k_MenuPath, true)]
         static bool CanCreateMaterials() => GetSelectedFolders().Length > 0;
 

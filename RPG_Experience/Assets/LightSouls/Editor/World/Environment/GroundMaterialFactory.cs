@@ -111,6 +111,18 @@ namespace LightSouls.EditorTools
             return material;
         }
 
+        /// <summary>
+        /// Turns on and fills layer 3 of a material made by <see cref="GetOrCreate"/> (three more texture fetches: keep
+        /// it to hero surfaces, and give Quest a two-layer copy, see MobileMaterialSwap).
+        /// </summary>
+        public static void SetThirdLayer(Material material, Layer layer)
+        {
+            ApplyLayer(material, 3, layer);
+            material.SetFloat("_Layer3_Coverage", layer.Coverage);
+            SetKeyword(material, "_THREE_LAYERS", "_ThreeLayers", true);
+            EditorUtility.SetDirty(material);
+        }
+
         static void ApplyLayer(Material material, int index, Layer layer)
         {
             var prefix = $"_Layer{index}_";

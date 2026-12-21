@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Village_Ground
+  m_Shader: {fileID: 4800000, guid: 2ce13e70f3583a24ca3a21a326883a9a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _MACRO_VARIATION
+  - _NOISEMASK
+  - _THREE_LAYERS
+  - _VERTEXCOLOR_BLEND
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Layer1_BaseMap:
+        m_Texture: {fileID: 2800000, guid: b49fffa7f93673a408ad4c92ffa5794d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1_MaskMap:
+        m_Texture: {fileID: 2800000, guid: 2210c4abcfa36ee40a92ea39024d23ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1_NormalMap:
+        m_Texture: {fileID: 2800000, guid: 05415f42be7ee634c8e4803ba61e2a8c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2_BaseMap:
+        m_Texture: {fileID: 2800000, guid: 3c9f62df20e320042a197171b74f15c6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2_MaskMap:
+        m_Texture: {fileID: 2800000, guid: d94f0dfd313c54747a172b530298d84d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2_NormalMap:
+        m_Texture: {fileID: 2800000, guid: 77361cc740f0b134d83830ea59982305, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3_BaseMap:
+        m_Texture: {fileID: 2800000, guid: b8dc6671e37c6684cb35f5df9fff7ad2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3_MaskMap:
+        m_Texture: {fileID: 2800000, guid: c029dd725988af747991d05b9e92ea62, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3_NormalMap:
+        m_Texture: {fileID: 2800000, guid: cb366b5be48f49a4d9edebddace9e574, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseMask:
+        m_Texture: {fileID: 2800000, guid: c4e8db065de7fef46be618fee1f2f75b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BlendSharpness: 0.4
+    - _Layer1_NormalScale: 1
+    - _Layer1_Smoothness: 0.6
+    - _Layer1_Tiling: 2.6
+    - _Layer2_Coverage: 0
+    - _Layer2_NormalScale: 1
+    - _Layer2_Smoothness: 1
+    - _Layer2_Tiling: 2.4
+    - _Layer3_Coverage: 0
+    - _Layer3_NormalScale: 1
+    - _Layer3_Smoothness: 1
+    - _Layer3_Tiling: 2.6
+    - _MacroVariation: 0.45
+    - _NoiseContrast: 1.5
+    - _NoiseScale: 0.11
+    - _ThreeLayers: 1
+    - _UseMacroVariation: 1
+    - _UseMeshUV: 0
+    - _UseNoiseMask: 1
+    - _VertexColorBlend: 1
+    m_Colors:
+    - _Layer1_Color: {r: 0.8, g: 1, b: 0.64, a: 1}
+    - _Layer2_Color: {r: 1, g: 0.96, b: 0.9, a: 1}
+    - _Layer3_Color: {r: 0.92, g: 0.88, b: 0.82, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
