@@ -87,6 +87,9 @@ Material:
     - _UseMeshUV: 0
     - _UseNoiseMask: 1
     - _VertexColorBlend: 0
-    m_Colors: []
+    m_Colors:
+    - _Layer1_Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer2_Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer3_Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
