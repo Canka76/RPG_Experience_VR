@@ -15,3 +15,4 @@ MonoBehaviour:
   m_Prefabs:
   - {fileID: 8361290287041431526, guid: 1052d146b5662ed408283a6def12b4a7, type: 3}
   - {fileID: 3098458930425060654, guid: facb401a80e065d4081cd4288e9e9b52, type: 3}
+  m_WristStatusPrefab: {fileID: 6683829778056340142, guid: 45df78c27f034df5a9e592e7e4088c5c, type: 3}

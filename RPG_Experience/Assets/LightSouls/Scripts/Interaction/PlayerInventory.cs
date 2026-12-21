@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using LightSouls.Quest;
-using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Attachment;
@@ -17,8 +17,8 @@ namespace LightSouls.Interaction
     ///  - Draw: reach to the weapon and grip it (cross-draw the sword, reach over the right shoulder for the staff).
     ///  - Sheathe: bring the held weapon back to its place and let go: it snaps in.
     ///  - Let go anywhere else (or drop it in a fight): it falls, and after a few seconds returns to its place. Nothing is lost.
-    /// A small strip over the left hand shows what is carried and where; pointing at a tile and gripping puts that weapon
-    /// straight into the hand (or puts it away): the quick way, and the way that works in the XR simulator.
+    /// There is no menu over the hand (it crowded the wrist status): the weapons are taken from the body. In the editor,
+    /// B brings the sword and U the staff to the right hand (or puts them away), for the XR simulator.
     /// Each scene starts with every carried weapon in its place. Installed on every XR Origin at scene load.
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,9 +27,6 @@ namespace LightSouls.Interaction
         const float k_SnapDistance = 0.32f;    // let go this close to the weapon's place and it is put away
         const float k_ReturnSeconds = 4f;      // a dropped weapon comes back after this
         const float k_ReadySeconds = 8f;       // brought to the hand but never gripped: put away again
-        const float k_TileSize = 0.085f;
-        const float k_TileGap = 0.012f;
-        const float k_AboveHand = 0.13f;
 
         // The staff on the back (QuestStaff, ruby staff: grip at its origin, butt 0.33 m behind it, crystal top 0.64 m
         // ahead, 0.97 m long).
@@ -60,18 +57,10 @@ namespace LightSouls.Interaction
             public Rigidbody Body;
             public State State;
             public float Since;
-            public Tile Tile;
             public bool PendingRelease;
             public Vector3 ReleasePoint;
-            public IXRSelectInteractor GiveTo;   // a tile asked for it: hand it over next frame
+            public IXRSelectInteractor GiveTo;   // asked for in the hand: hand it over next frame
             public bool GiveRequested;
-        }
-
-        sealed class Tile
-        {
-            public Transform Root;
-            public TextMeshPro Label;
-            public Renderer Back;
         }
 
         readonly Dictionary<string, Item> m_Items = new Dictionary<string, Item>();
@@ -82,10 +71,6 @@ namespace LightSouls.Interaction
         Transform m_LeftHand;
         Transform m_RightHand;
         IXRSelectInteractor m_RightInteractor;
-        Transform m_Tray;
-        TextMeshPro m_Hint;
-        Material m_StoredMaterial;
-        Material m_OutMaterial;
         float m_BodyYaw;
         bool m_HasYaw;
 
@@ -127,18 +112,6 @@ namespace LightSouls.Interaction
             }
             m_RightInteractor = FindGrabInteractor(m_RightHand);
 
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            m_StoredMaterial = new Material(lit) { color = new Color(0.22f, 0.16f, 0.1f) };
-            m_OutMaterial = new Material(lit) { color = new Color(0.12f, 0.3f, 0.16f) };
-
-            m_Tray = new GameObject("Inventory Tray").transform;
-            SceneManager.MoveGameObjectToScene(m_Tray.gameObject, gameObject.scene);
-            var header = CreateText("Header", m_Tray, new Vector3(0f, k_TileSize * 0.4f + 0.02f, 0f), 0.18f, new Vector2(0.3f, 0.03f));
-            header.text = "Silahların";
-            header.color = new Color(1f, 0.88f, 0.6f);
-            m_Hint = CreateText("Hint", m_Tray, new Vector3(0f, -k_TileSize * 0.4f - 0.018f, 0f), 0.1f, new Vector2(0.32f, 0.03f));
-            m_Hint.color = new Color(0.85f, 0.85f, 0.8f);
-
             // The weapons the player carries, in their places on the body.
             var catalog = GearCatalog.Instance;
             if (catalog != null)
@@ -153,7 +126,6 @@ namespace LightSouls.Interaction
                     Holster(Adopt(gear));
                 }
             }
-            RefreshTray();
         }
 
         void OnEnable()
@@ -170,8 +142,6 @@ namespace LightSouls.Interaction
 
         void OnDestroy()
         {
-            if (m_Tray != null)
-                Destroy(m_Tray.gameObject);
             foreach (var item in m_Items.Values)
                 if (item.Gear != null)
                     item.Gear.Grab.selectExited.RemoveListener(OnReleased);
@@ -179,7 +149,6 @@ namespace LightSouls.Interaction
 
         void Update()
         {
-            var changed = false;
             foreach (var item in m_Items.Values)
             {
                 if (item.Gear == null)
@@ -191,7 +160,6 @@ namespace LightSouls.Interaction
                     var interactor = item.GiveTo;
                     item.GiveTo = null;
                     GiveToHand(item, interactor);
-                    changed = true;
                     continue;
                 }
 
@@ -209,7 +177,6 @@ namespace LightSouls.Interaction
                             Holster(item);
                         else
                             Drop(item);
-                        changed = true;
                     }
                     continue;
                 }
@@ -220,18 +187,21 @@ namespace LightSouls.Interaction
                 if ((item.State == State.Loose && (age > k_ReturnSeconds || tooFar)) || (item.State == State.Ready && age > k_ReadySeconds))
                 {
                     Holster(item);
-                    changed = true;
                 }
             }
-            if (changed)
-                RefreshTray();
+#if UNITY_EDITOR
+            var keys = Keyboard.current;
+            if (keys != null && keys.bKey.wasPressedThisFrame)
+                Toggle("sword");
+            if (keys != null && keys.uKey.wasPressedThisFrame)
+                Toggle("staff");
+#endif
         }
 
         void LateUpdate()
         {
             UpdateBodyYaw();
             PoseCarried();
-            PlaceTray();
         }
 
         /// <summary>Keeps sheathed weapons on the body and a brought-out one in the hand (again just before rendering, after tracking).</summary>
@@ -257,10 +227,10 @@ namespace LightSouls.Interaction
             }
         }
 
-        // ------------------------------------------------------------------ the tile actions
+        // ------------------------------------------------------------------ bringing a weapon to the hand
         /// <summary>
-        /// The tile action. A sheathed or dropped weapon goes into the hand that pointed at the tile (or, if its grip is
-        /// already released, waits in that hand to be gripped); one in a hand goes back to its place.
+        /// A sheathed or dropped weapon goes into the given hand (or, if its grip is not held, waits in that hand to be
+        /// gripped); one in a hand goes back to its place.
         /// </summary>
         public void Toggle(string id, IXRSelectInteractor by = null)
         {
@@ -270,11 +240,10 @@ namespace LightSouls.Interaction
                 Holster(item);
             else
             {
-                // Next frame: the tile's own selection has to finish first.
+                // Next frame: whatever the hand is selecting right now has to finish first.
                 item.GiveTo = by ?? m_RightInteractor;
                 item.GiveRequested = true;
             }
-            RefreshTray();
         }
 
         /// <summary>Brings the weapon into the right hand's grip, waiting there to be gripped.</summary>
@@ -283,7 +252,6 @@ namespace LightSouls.Interaction
             if (!m_Items.TryGetValue(id, out var item) || item.Gear == null)
                 return;
             MakeReady(item);
-            RefreshTray();
         }
 
         void GiveToHand(Item item, IXRSelectInteractor interactor)
@@ -296,7 +264,7 @@ namespace LightSouls.Interaction
                 return;
             }
 
-            // Let go of the tile and take the weapon instead, while the grip is still held.
+            // Let go of whatever the hand holds and take the weapon instead, while the grip is still held.
             foreach (var selected in new List<IXRSelectInteractable>(interactor.interactablesSelected))
                 manager.SelectExit(interactor, selected);
             SetGearLayer(item, false);
@@ -367,7 +335,6 @@ namespace LightSouls.Interaction
             item.GiveTo = null;
             item.GiveRequested = false;
             item.PendingRelease = false;
-            RefreshTray();
         }
 
         void OnReleased(SelectExitEventArgs args)
@@ -537,101 +504,6 @@ namespace LightSouls.Interaction
             }
             return fallback;
         }
-
-        // ------------------------------------------------------------------ the strip over the left hand
-        void PlaceTray()
-        {
-            var head = Head();
-            if (head == null || m_LeftHand == null)
-                return;
-            var pos = m_LeftHand.position + Vector3.up * k_AboveHand;
-            var toTray = pos - head.position;
-            if (toTray.sqrMagnitude < 0.0001f)
-                return;
-            // Text is read from its -Z side: face away from the head.
-            m_Tray.SetPositionAndRotation(pos, Quaternion.LookRotation(toTray.normalized, Vector3.up));
-        }
-
-        void RefreshTray()
-        {
-            if (m_Tray == null)
-                return;
-            m_Tray.gameObject.SetActive(m_Items.Count > 0);
-            var width = m_Order.Count * k_TileSize + (m_Order.Count - 1) * k_TileGap;
-            var hints = new List<string>();
-            for (var i = 0; i < m_Order.Count; ++i)
-            {
-                var id = m_Order[i];
-                var item = m_Items[id];
-                if (item.Tile == null)
-                    item.Tile = CreateTile(id);
-                item.Tile.Root.localPosition = new Vector3(-width * 0.5f + k_TileSize * 0.5f + i * (k_TileSize + k_TileGap), 0f, 0f);
-                var state = item.Gear == null ? State.Holstered : item.State;
-                var (where, action) = state switch
-                {
-                    State.Held => ("elinde", "yerine koy"),
-                    State.Ready => ("elinde", "yerine koy"),
-                    State.Loose => ("yerde", "geri çağır"),
-                    _ => (PlaceName(id), "eline al")
-                };
-                item.Tile.Label.text = $"{DisplayName(id)}\n<size=60%>{where}\n<color=#FFD98A>{action}</color></size>";
-                item.Tile.Back.sharedMaterial = state == State.Holstered ? m_StoredMaterial : m_OutMaterial;
-                if (state == State.Holstered)
-                    hints.Add(id == "staff" ? "asa: sağ omzunun üstüne uzan" : $"{DisplayName(id).ToLowerInvariant()}: sol kalçana uzan");
-            }
-            m_Hint.text = hints.Count > 0 ? string.Join(" · ", hints) + " ve kavra" : "geri koymak için yerine götür ve bırak";
-        }
-
-        Tile CreateTile(string id)
-        {
-            var go = new GameObject($"Tile ({id})");
-            go.SetActive(false);   // colliders first, then the interactable picks them up when it wakes
-            go.transform.SetParent(m_Tray, false);
-
-            var back = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            back.name = "Back";
-            DestroyImmediate(back.GetComponent<Collider>());
-            back.transform.SetParent(go.transform, false);
-            back.transform.localScale = new Vector3(k_TileSize, k_TileSize * 0.8f, 0.008f);
-            back.transform.localPosition = new Vector3(0f, 0f, 0.006f);
-
-            var box = go.AddComponent<BoxCollider>();
-            box.size = new Vector3(k_TileSize, k_TileSize * 0.8f, 0.03f);
-            var body = go.AddComponent<Rigidbody>();   // moves every frame with the hand
-            body.isKinematic = true;
-            body.useGravity = false;
-            if (m_Body != null)
-                Physics.IgnoreCollision(m_Body, box, true);
-
-            var label = CreateText("Label", go.transform, Vector3.zero, 0.17f, new Vector2(k_TileSize, k_TileSize * 0.8f));
-            var interactable = go.AddComponent<XRSimpleInteractable>();
-            interactable.selectEntered.AddListener(args => Toggle(id, args.interactorObject));
-            go.SetActive(true);
-
-            return new Tile { Root = go.transform, Label = label, Back = back.GetComponent<Renderer>() };
-        }
-
-        static TextMeshPro CreateText(string name, Transform parent, Vector3 localPosition, float fontSize, Vector2 size)
-        {
-            var text = new GameObject(name).AddComponent<TextMeshPro>();
-            text.transform.SetParent(parent, false);
-            text.transform.localPosition = localPosition;
-            text.fontSize = fontSize;
-            text.alignment = TextAlignmentOptions.Center;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.rectTransform.sizeDelta = size;
-            text.color = Color.white;
-            return text;
-        }
-
-        static string DisplayName(string id) => id switch
-        {
-            "sword" => "Kılıç",
-            "staff" => "Asa",
-            _ => id
-        };
-
-        static string PlaceName(string id) => id == "staff" ? "sırtında" : "kalçanda";
     }
 
     /// <summary>Raised when a quest weapon is grabbed, so the inventory can keep it with the player.</summary>

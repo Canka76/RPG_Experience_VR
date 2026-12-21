@@ -15,6 +15,9 @@ namespace LightSouls.UI
         FillTween m_HealthTween;
         FillTween m_ManaTween;
 
+        /// <summary>Sets the stats to show. Call it before the view is enabled (see WristStatusInstaller).</summary>
+        public void Bind(PlayerStats stats) => m_Stats = stats;
+
         void OnEnable()
         {
             if (m_Stats == null || m_HealthFill == null || m_ManaFill == null)

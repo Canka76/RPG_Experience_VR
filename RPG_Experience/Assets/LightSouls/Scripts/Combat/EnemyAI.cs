@@ -45,6 +45,9 @@ namespace LightSouls.Combat
         [SerializeField, Min(0f)] private float attackRange = 1.5f;
         [SerializeField, Min(0f)] private float attackCooldown = 1.5f;
         [SerializeField, Min(0f)] private float attackDamage = 10f;
+        [Tooltip("Closest the enemy's centre may come to the player's head, in metres (0: its body radius plus 1.1 m). " +
+                 "Keeps lunging wolves out of the player's face; the attack range grows to reach from there.")]
+        [SerializeField, Min(0f)] private float personalSpace;
 
         [Header("Health and events")]
         [SerializeField, Min(0.01f)] private float maxHealth = 50f;
@@ -106,22 +109,32 @@ namespace LightSouls.Combat
                 return;
             }
 
-            float distance = Vector3.Distance(transform.position, target.position);
+            // Measured to the head (the camera), flat: the rig's root can be a step away from where the player stands.
+            Vector3 head = PlayerHead(target);
+            Vector3 flat = transform.position - head;
+            flat.y = 0f;
+            float distance = flat.magnitude;
             if (distance > detectionRange)
             {
                 SetIdle();
                 return;
             }
 
-            if (distance > attackRange)
+            float space = PersonalSpace();
+            float reach = Mathf.Max(attackRange, space + 0.3f);
+            Vector3 away = distance > 0.001f ? flat / distance : -transform.forward;
+            if (distance > reach)
             {
                 State = State == EnemyState.Idle ? EnemyState.Detecting : EnemyState.Chasing;
-                MoveTowards(target.position);
+                // Run to a point in front of the player, not into them.
+                MoveTowards(head + away * space);
                 return;
             }
 
             StopMoving();
-            FaceTarget(target.position);
+            if (distance < space)
+                BackOff(away, space - distance);
+            FaceTarget(head);
             if (Time.time < nextAttackTime)
             {
                 State = EnemyState.AttackCooldown;
@@ -227,6 +240,29 @@ namespace LightSouls.Combat
                 agent.ResetPath();
             }
             SetMovingAnimation(false);
+        }
+
+        private float PersonalSpace()
+        {
+            if (personalSpace > 0f)
+                return personalSpace;
+            float radius = agent != null ? agent.radius * Mathf.Abs(agent.transform.lossyScale.x) : 0.4f;
+            return radius + 1.1f;
+        }
+
+        private static Vector3 PlayerHead(Transform target)
+        {
+            Camera camera = Camera.main;
+            return camera != null && camera.transform.IsChildOf(target.root) ? camera.transform.position : target.position;
+        }
+
+        /// <summary>Steps back out of the player's space (the player walked in, or the enemy arrived too close).</summary>
+        private void BackOff(Vector3 away, float overlap)
+        {
+            if (agent == null || !agent.isOnNavMesh)
+                return;
+            float step = Mathf.Min(overlap, Mathf.Max(agent.speed, 1.5f) * Time.deltaTime);
+            agent.Move(away * step);
         }
 
         private void FaceTarget(Vector3 targetPosition)

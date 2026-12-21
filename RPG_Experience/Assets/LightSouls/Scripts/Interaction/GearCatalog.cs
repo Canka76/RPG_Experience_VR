@@ -12,8 +12,11 @@ namespace LightSouls.Interaction
         public const string ResourcePath = "GearCatalog";
 
         [SerializeField] QuestGearPickup[] m_Prefabs = System.Array.Empty<QuestGearPickup>();
+        [SerializeField, Tooltip("Health and mana on the left wrist; put on any rig that lacks one (see WristStatusInstaller).")]
+        GameObject m_WristStatusPrefab;
 
         public QuestGearPickup[] Prefabs => m_Prefabs;
+        public GameObject WristStatusPrefab => m_WristStatusPrefab;
 
         public QuestGearPickup Find(string id)
         {

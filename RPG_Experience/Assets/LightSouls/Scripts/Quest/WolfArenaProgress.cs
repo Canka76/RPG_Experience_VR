@@ -120,7 +120,10 @@ namespace LightSouls.Quest
 
         IEnumerator WakeBoss()
         {
-            ShowMessage("Uluma yankılanıyor...\nAlfa Kurt geliyor!");
+            // A breather between the pack and the Alpha: the player starts the boss fight at full health.
+            if (m_Player != null && !m_Player.IsDead)
+                m_Player.Heal(m_Player.MaxHealth);
+            ShowMessage("Uluma yankılanıyor...\nAlfa Kurt geliyor!\n<size=60%>Canın tazelendi</size>");
             yield return new WaitForSecondsRealtime(m_BossIntroSeconds);
             if (!m_AttemptActive)
                 yield break;
