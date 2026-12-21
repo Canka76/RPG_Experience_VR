@@ -13,15 +13,15 @@ namespace LightSouls.Dialogue
     /// A talking NPC. A conversation starts or moves on when the player, within talk range:
     /// grabs the NPC with the ray (grip, wired to the interactable's Select Entered),
     /// presses the trigger while the ray points at it,
-    /// or presses the trigger while looking straight at it from close by (no aiming needed).
+    /// or presses the trigger or grip while looking at it from close by (no aiming needed).
     /// In the editor, T does the same as the trigger.
     /// </summary>
     public sealed class NpcDialogue : MonoBehaviour
     {
         const float k_TalkRangeSquared = 3f * 3f;
-        const float k_GazeRange = 2.6f;
-        const float k_GazeAngle = 18f;
-        static readonly string[] k_TriggerControls = { "triggerPressed", "triggerButton" };
+        const float k_GazeRange = 3f;
+        const float k_GazeAngle = 25f;
+        static readonly string[] k_TalkControls = { "triggerPressed", "triggerButton", "gripPressed", "gripButton" };
         static int s_LastInteractFrame = -1;
         const double k_WordInterval = 0.14;
 
@@ -38,6 +38,7 @@ namespace LightSouls.Dialogue
         double m_NextReveal;
         XRSimpleInteractable m_Interactable;
         Camera m_Camera;
+        int m_LastStepFrame = -1;
 
         bool InRange => m_Viewer != null &&
             (m_Viewer.position - transform.position).sqrMagnitude <= k_TalkRangeSquared;
@@ -70,6 +71,7 @@ namespace LightSouls.Dialogue
                     : $"[Dialogue] {name}: too far to talk ({Vector3.Distance(m_Viewer.position, transform.position):0.0} m, max 3 m).", this);
                 return;
             }
+            m_LastStepFrame = Time.frameCount;
 
             if (m_LineIndex < 0)
             {
@@ -98,7 +100,9 @@ namespace LightSouls.Dialogue
         void Update()
         {
             // One trigger press moves one conversation one step, even with several NPCs in view.
-            if (s_LastInteractFrame != Time.frameCount && TalkPressed() && (IsPointedAt() || IsLookedAt()))
+            // The grip on a pointed-at NPC already stepped it this frame (its Select Entered runs before this Update).
+            if (s_LastInteractFrame != Time.frameCount && m_LastStepFrame != Time.frameCount
+                && TalkPressed() && (IsPointedAt() || IsLookedAt()))
             {
                 s_LastInteractFrame = Time.frameCount;
                 Interact();
@@ -154,7 +158,7 @@ namespace LightSouls.Dialogue
         {
             if (hand == null)
                 return false;
-            foreach (var control in k_TriggerControls)
+            foreach (var control in k_TalkControls)
                 if (hand.TryGetChildControl<ButtonControl>(control) is ButtonControl button && button.wasPressedThisFrame)
                     return true;
             return false;

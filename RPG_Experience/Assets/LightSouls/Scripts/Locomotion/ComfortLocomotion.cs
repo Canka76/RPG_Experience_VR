@@ -77,6 +77,7 @@ namespace LightSouls.Locomotion
                 DisableAll<TwoHandedGrabMoveProvider>();
                 var move = ConfigureSmoothMove();
                 RegisterWithVignette(move, 0f, snapTurn);
+                DisableTeleportTargets();
             }
             else
             {
@@ -189,6 +190,17 @@ namespace LightSouls.Locomotion
             DisableAll<ContinuousTurnProvider>();
             DisableAll<GrabMoveProvider>();
             DisableAll<TwoHandedGrabMoveProvider>();
+        }
+
+        /// <summary>
+        /// With joystick walking the scene's teleport areas only get in the way: the hand ray grabs them with the grip
+        /// (the village's covers the whole village model, fountain included) before it can reach an NPC.
+        /// </summary>
+        static void DisableTeleportTargets()
+        {
+            foreach (var target in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.BaseTeleportationInteractable>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+                target.enabled = false;
         }
 
         void DisableAll<T>() where T : Behaviour
