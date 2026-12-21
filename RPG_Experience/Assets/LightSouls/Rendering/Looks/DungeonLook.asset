@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2427467fb3dd6344f9d7e89d01fe257a, type: 3}
+  m_Name: DungeonLook
+  m_EditorClassIdentifier: 
+  Hdri: {fileID: 0}
+  SkyExposure: 1
+  SkyRotation: 0
+  SkyTint: {r: 1, g: 1, b: 1, a: 1}
+  HorizonFogHeight: 0.08
+  HorizonFogFalloff: 0.25
+  SkyGroundColor: {r: 0.078431375, g: 0.08627451, b: 0.09411765, a: 1}
+  HasSun: 0
+  SunFromHdri: 1
+  SunYaw: 210
+  SunPitch: 35
+  SunColor: {r: 1, g: 1, b: 1, a: 1}
+  SunIntensity: 1
+  SunShadowStrength: 0.85
+  AmbientMode: 1
+  AmbientSky: {r: 0.27450982, g: 0.22745098, b: 0.41568628, a: 1}
+  AmbientEquator: {r: 0.19215687, g: 0.18039216, b: 0.28235295, a: 1}
+  AmbientGround: {r: 0.09411765, g: 0.078431375, b: 0.10980392, a: 1}
+  AmbientIntensity: 1
+  ReflectionIntensity: 0.4
+  FogFromHorizon: 0
+  FogColor: {r: 0.078431375, g: 0.047058824, b: 0.11764706, a: 1}
+  FogDensity: 0.032
+  GloomyHdri: {fileID: 0}
+  GloomyExposure: 0.7
+  GloomyTint: {r: 0.82, g: 0.86, b: 0.94, a: 1}
+  GloomyFogColor: {r: 0.42, g: 0.46, b: 0.52, a: 1}
+  GloomyFogDensity: 0.015
+  GloomySunColor: {r: 0.62, g: 0.69, b: 0.78, a: 1}
+  GloomySunScale: 0.3
+  GloomyAmbientScale: 0.75
+  LightmapResolution: 12
+  LightmapMaxSize: 2048
+  DirectionalLightmaps: 1
+  BakedAoDistance: 0.8
+  Bounces: 3
+  Temperature: -4
+  Tint: 8
+  PostExposure: 0
+  Contrast: 14
+  Saturation: -2
+  ColorFilter: {r: 1, g: 1, b: 1, a: 1}
+  BloomIntensity: 0.5
+  BloomThreshold: 1
+  ShadowsTint: {r: 0.92941177, g: 0.89411765, b: 1, a: 1}
+  HighlightsTint: {r: 1, g: 1, b: 1, a: 1}
+  Ambience: 1
+  AmbienceColor: {r: 0.84705883, g: 0.8, b: 0.9098039, a: 0.22}
+  AmbienceCount: 80
+  AmbienceBox: {x: 8, y: 3, z: 8}

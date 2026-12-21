@@ -21,6 +21,7 @@ Shader "LightSouls/Ground Blend"
         _Layer1_Tiling("Layer 1 Tile Size (m, or UV units with Mesh UV)", Float) = 3.0
         _Layer1_Smoothness("Layer 1 Smoothness (x mask A)", Range(0.0, 1.0)) = 1.0
         _Layer1_NormalScale("Layer 1 Normal Scale", Float) = 1.0
+        _Layer1_Color("Layer 1 Tint", Color) = (1, 1, 1, 1)
 
         [Header(Layer 2)]
         [NoScaleOffset] _Layer2_BaseMap("Layer 2 Albedo", 2D) = "white" {}
@@ -29,6 +30,7 @@ Shader "LightSouls/Ground Blend"
         _Layer2_Tiling("Layer 2 Tile Size", Float) = 3.0
         _Layer2_Smoothness("Layer 2 Smoothness (x mask A)", Range(0.0, 1.0)) = 1.0
         _Layer2_NormalScale("Layer 2 Normal Scale", Float) = 1.0
+        _Layer2_Color("Layer 2 Tint", Color) = (1, 1, 1, 1)
         _Layer2_Coverage("Layer 2 Coverage (without vertex colours)", Range(0.0, 1.0)) = 0.5
 
         [Header(Layer 3)]
@@ -39,6 +41,7 @@ Shader "LightSouls/Ground Blend"
         _Layer3_Tiling("Layer 3 Tile Size", Float) = 3.0
         _Layer3_Smoothness("Layer 3 Smoothness (x mask A)", Range(0.0, 1.0)) = 1.0
         _Layer3_NormalScale("Layer 3 Normal Scale", Float) = 1.0
+        _Layer3_Color("Layer 3 Tint", Color) = (1, 1, 1, 1)
         _Layer3_Coverage("Layer 3 Coverage (without vertex colours)", Range(0.0, 1.0)) = 0.25
 
         [Header(Blending)]
@@ -94,6 +97,9 @@ Shader "LightSouls/Ground Blend"
             half  _NoiseContrast;
             half  _BlendSharpness;
             half  _MacroVariation;
+            half4 _Layer1_Color;
+            half4 _Layer2_Color;
+            half4 _Layer3_Color;
         CBUFFER_END
 
         // All layer maps share one sampler (filtering/wrap of Layer 1 Albedo) to stay well inside
@@ -194,7 +200,8 @@ Shader "LightSouls/Ground Blend"
 
             half3 w = GroundBlendWeights(positionWS, vertexColor, half3(layer1.height, layer2.height, layer3.height));
 
-            albedo     = layer1.albedo * w.x     + layer2.albedo * w.y     + layer3.albedo * w.z;
+            // Per-layer tint (white = the texture as photographed): lets one scene push its grass greener.
+            albedo     = layer1.albedo * _Layer1_Color.rgb * w.x + layer2.albedo * _Layer2_Color.rgb * w.y + layer3.albedo * _Layer3_Color.rgb * w.z;
             normalTS   = normalize(layer1.normalTS * w.x + layer2.normalTS * w.y + layer3.normalTS * w.z);
             occlusion  = layer1.occlusion * w.x  + layer2.occlusion * w.y  + layer3.occlusion * w.z;
             smoothness = layer1.smoothness * w.x + layer2.smoothness * w.y + layer3.smoothness * w.z;
