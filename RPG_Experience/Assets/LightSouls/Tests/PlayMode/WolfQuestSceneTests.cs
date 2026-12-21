@@ -23,6 +23,8 @@ namespace LightSouls.Tests.PlayMode
 {
     public sealed class WolfQuestSceneTests
     {
+        const double k_RescueSeconds = 25;   // defeat pause + fade + Usta's caption + the courtyard load
+
         LogCapture m_Log;
         bool m_PreviousIgnoreFailingMessages;
 
@@ -35,7 +37,8 @@ namespace LightSouls.Tests.PlayMode
             m_Log = new LogCapture();
             // The real door uses a single-mode load; preserve the Unity Test Framework coroutine owner.
             UnityEngine.Object.DontDestroyOnLoad(GameObject.Find("Code-based tests runner"));
-            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Does.EndWith("/AnaScene.unity"));
+            // The main menu is build index 0 now; the story scenes only have to be in the build.
+            Assert.That(SceneUtility.GetBuildIndexByScenePath("Assets/Sahne Dosyaları/AnaScene.unity"), Is.GreaterThanOrEqualTo(0));
             yield return Load("Hub");
         }
 
@@ -50,6 +53,7 @@ namespace LightSouls.Tests.PlayMode
                 PlayModeTestUtility.CreateFreshScene(nameof(WolfQuestSceneTests));
                 yield return PlayModeTestUtility.UnloadScene(previous);
                 typeof(WolfQuestRun).GetMethod("Reset", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+                PlayerRescue.ResetRun();
             }
             finally
             {
@@ -122,7 +126,7 @@ namespace LightSouls.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DeathRetriesWithoutAcceptingStaleClear()
+        public IEnumerator DeathRescuesToCourtyardWithoutAcceptingStaleClear()
         {
             FinishConversation();
             AcquireSword();
@@ -140,14 +144,22 @@ namespace LightSouls.Tests.PlayMode
             encounter.Completed.Invoke();
             Assert.That(door.IsOpen, Is.False, "A stale clear opened the return door during retry.");
             Assert.That(WolfQuestRun.Stage, Is.EqualTo(WolfQuestStage.Active));
+            // Usta's rescue: a pause, the fade and the caption, then his courtyard.
             yield return WaitFor(() => SceneManager.GetActiveScene().handle != handle && !SceneTransitioner.IsRunning,
-                "Death did not restart the arena.");
+                "Death did not carry the player out of the forest.", k_RescueSeconds);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(PlayerRescue.RescueScene), "Usta's rescue wakes the player in the courtyard.");
+            Assert.That(WolfQuestRun.Stage, Is.EqualTo(WolfQuestStage.Active), "The rescue keeps the wolf quest open.");
+            Assert.That(PlayerRescue.UnheardRescue, Is.EqualTo(RescueSite.Forest));
             var revived = Find<PlayerStats>();
             Assert.That(revived.IsDead, Is.False);
             Assert.That(revived.Health, Is.EqualTo(maxHealth));
             Assert.That(revived.Mana, Is.EqualTo(maxMana));
             Assert.That(revived.MaxHealth, Is.EqualTo(maxHealth));
             Assert.That(revived.MaxMana, Is.EqualTo(maxMana));
+            Assert.That(WolfQuestRun.HasGear("sword"), Is.True, "The rescue keeps the carried sword.");
+
+            // Going back in starts the forest fresh.
+            yield return ToForest();
             Assert.That(GearIds(), Is.EqualTo(new[] { "sword" }));
             Assert.That(Wolves(), Is.Empty, "The retry skipped preparation.");
             yield return WaitFor(() => Wolves().Length == 1, "The first wave did not spawn after retry preparation.");
@@ -241,9 +253,9 @@ namespace LightSouls.Tests.PlayMode
             UnityEngine.Object.Destroy(hand);
         }
 
-        static IEnumerator WaitFor(Func<bool> condition, string failure)
+        static IEnumerator WaitFor(Func<bool> condition, string failure, double seconds = 10)
         {
-            var deadline = Time.realtimeSinceStartupAsDouble + 10;
+            var deadline = Time.realtimeSinceStartupAsDouble + seconds;
             while (!condition() && Time.realtimeSinceStartupAsDouble < deadline)
                 yield return null;
             Assert.That(condition(), Is.True, failure);

@@ -10,7 +10,8 @@ namespace LightSouls.Quest
     /// <summary>
     /// The old mine ("Eski Maden"). The crystal-bound goblins wake after a short preparation; once every one of them is
     /// down, the iron gate to the deep hall rises. Stepping into the hall wakes Grukk; when he falls the Shadow Heart
-    /// shatters, the evil aura lifts, the quest is cleared and the way back to the village opens. Dying restarts the mine.
+    /// shatters, the evil aura lifts, the quest is cleared and a trail of light leads back to the opened way out. Falling
+    /// sends the player to Usta's courtyard (<see cref="PlayerRescue"/>); the mine starts fresh when they come back.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DungeonProgress : MonoBehaviour
@@ -29,8 +30,10 @@ namespace LightSouls.Quest
         [SerializeField] PlayerStats m_Player;
         [SerializeField] SpawnPoint m_Entry;
         [SerializeField, Min(0f)] float m_PreparationSeconds = 5f;
-        [SerializeField, Min(0f)] float m_DefeatMessageSeconds = 2f;
-        [SerializeField] FadeSettings m_RetryFade = new FadeSettings();
+        [SerializeField, Min(0f), Tooltip("Pause after the player falls before the view fades for Usta's rescue.")]
+        float m_DefeatMessageSeconds = 2f;
+        [SerializeField, Tooltip("The fade of the rescue (to Usta's courtyard).")] FadeSettings m_RetryFade = new FadeSettings();
+        [SerializeField, Tooltip("Glowing motes from the heart's hall to the exit, lit once the heart is broken.")] LightTrail m_ExitTrail;
         [Header("Once the heart is broken")]
         [SerializeField] Color m_ClearFogColor = new Color(0.16f, 0.15f, 0.14f);
         [SerializeField, Min(0f)] float m_ClearFogDensity = 0.02f;
@@ -196,6 +199,7 @@ namespace LightSouls.Quest
         {
             m_Phase = Phase.Cleared;
             DungeonQuestRun.TryClear();
+            PlayerRescue.Forget();   // Usta now talks about the victory, not about the last fall
             StartCoroutine(ShatterHeart());
         }
 
@@ -258,25 +262,18 @@ namespace LightSouls.Quest
                 m_ExitGate.Open();
             if (m_Exit != null)
                 m_Exit.Open();
+            if (m_ExitTrail != null)
+                m_ExitTrail.Ignite();
         }
 
+        /// <summary>The player fell: Bilge Usta carries them back to his courtyard. The quest stays active; coming back restarts the mine.</summary>
         void OnPlayerDied()
         {
             if (m_Phase == Phase.Cleared || m_Phase == Phase.Failed)
                 return;
             m_Phase = Phase.Failed;
-            StartCoroutine(RestartWhenReady());
-        }
-
-        IEnumerator RestartWhenReady()
-        {
-            while (SceneTransitioner.IsRunning)
-                yield return null;
-            ShowMessage("Yenildin\nMaden yeniden başlıyor");
-            yield return new WaitForSecondsRealtime(m_DefeatMessageSeconds);
-            var spawn = m_Entry != null ? m_Entry.Id : string.Empty;
-            if (!SceneTransitioner.TryRestart(gameObject.scene.name, spawn, m_RetryFade, this))
-                ShowMessage("Maden yeniden açılamadı\nOyunu yeniden başlat");
+            HideMessage();
+            PlayerRescue.Begin(this, RescueSite.Mine, m_StatusMessage, m_RetryFade, m_DefeatMessageSeconds, m_Entry != null ? m_Entry.Id : string.Empty);
         }
 
         Camera Head()

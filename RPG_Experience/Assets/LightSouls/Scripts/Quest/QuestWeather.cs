@@ -48,6 +48,9 @@ namespace LightSouls.Quest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => s_ClearedScenes.Clear();
 
+        /// <summary>Forgets which scenes have shown the sky clearing up (a new run from the main menu).</summary>
+        public static void ResetRun() => ResetStatics();
+
         // Start, not Awake: RenderSettings belong to the active scene, which is this one only once loading has finished.
         void Start()
         {

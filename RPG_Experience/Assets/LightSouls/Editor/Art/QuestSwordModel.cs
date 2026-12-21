@@ -12,6 +12,12 @@ namespace LightSouls.EditorTools
     /// meshes are hidden. The blade's hit box and tip are fitted to the model. The saber's URP material is built from its
     /// textures first (same builder as "Create URP Materials From PBR Folder"). Safe to run again.
     /// </summary>
+    /// <remarks>
+    /// Physics fit: the grip capsule ("Handle", the only grab collider) runs from the pommel to the guard, and a solid
+    /// "Guard" box covers the cross-guard. Both reach <see cref="k_RestHalfDepth"/> to either flat side, so the sword
+    /// lies flat on a table on its grip and guard instead of sinking its hilt. The balance point sits at the guard.
+    /// The blade's hit box (a trigger) covers the curved steel from the guard to the point, and "Blade Tip" is the point.
+    /// </remarks>
     public static class QuestSwordModel
     {
         const string k_Menu = "LightSouls/Art/Use Saber Model For Quest Sword";
@@ -23,6 +29,17 @@ namespace LightSouls.EditorTools
 
         // The exported model: grip centre at the origin, 0.935 m from pommel to tip.
         const float k_ExpectedLength = 0.935f;
+
+        // Measured on the model, up from the pommel: the cross-guard spans 0.170 … 0.221 m, the steel starts at its top.
+        const float k_GuardBottomAbovePommel = 0.170f;
+        const float k_GuardTopAbovePommel = 0.221f;
+        // Grip and guard colliders reach this far to either flat side (the hilt is 0.026 m thick, the guard 0.018 m).
+        const float k_RestHalfDepth = 0.02f;
+        const float k_GripRadius = k_RestHalfDepth;
+        const float k_GripExtra = 0.02f;           // the capsule's rounded ends overlap pommel and guard a little
+        const float k_BladeHitMargin = 0.02f;      // wider than the steel, so fast swings still register
+        const float k_BladeHitThickness = 0.03f;
+        const string k_GuardName = "Guard";
 
         [MenuItem(k_Menu)]
         public static void Apply()
@@ -91,18 +108,31 @@ namespace LightSouls.EditorTools
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 }
 
-                // The steel starts above the guard (about 0.165 m up); fit the hit box from there to the tip.
-                float bladeStart = b.min.y + 0.236f;
+                float pommel = b.min.y;
+                float guardBottom = pommel + k_GuardBottomAbovePommel;
+                float bladeStart = pommel + k_GuardTopAbovePommel;
                 float bladeEnd = b.max.y;
+
+                // The curved steel from the guard to the point; the box (a trigger) covers its sideways sweep.
+                var steel = LocalBounds(root.transform, saber, bladeStart, float.MaxValue);
                 if (blade != null)
                 {
-                    blade.localPosition = new Vector3(0f, (bladeStart + bladeEnd) * 0.5f, 0f);
+                    blade.localPosition = new Vector3(steel.center.x, (bladeStart + bladeEnd) * 0.5f, 0f);
                     blade.localRotation = Quaternion.identity;
-                    // Thicker than the steel: fast swings move several centimetres per physics step.
-                    blade.localScale = new Vector3(Mathf.Max(0.08f, b.size.x + 0.02f), bladeEnd - bladeStart, 0.08f);
+                    // Wider and thicker than the steel: fast swings move several centimetres per physics step.
+                    blade.localScale = new Vector3(Mathf.Max(0.08f, steel.size.x + k_BladeHitMargin), bladeEnd - bladeStart, Mathf.Max(0.08f, k_BladeHitThickness));
                 }
                 if (tip != null)
-                    tip.localPosition = new Vector3(0f, bladeEnd - 0.01f, 0f);
+                    tip.localPosition = new Vector3(PointX(root.transform, saber, bladeEnd), bladeEnd, 0f);
+
+                FitGrip(handle, pommel, guardBottom);
+                var guard = LocalBounds(root.transform, saber, guardBottom, bladeStart);
+                FitGuard(root.transform, guard, guardBottom, bladeStart);
+                if (root.TryGetComponent<Rigidbody>(out var body))
+                {
+                    body.automaticCenterOfMass = false;
+                    body.centerOfMass = new Vector3(0f, (guardBottom + bladeStart) * 0.5f, 0f);
+                }
 
                 AddGripAttach(root);
 
@@ -222,8 +252,45 @@ namespace LightSouls.EditorTools
             return AssetDatabase.LoadAssetAtPath<Material>(PbrMaterialPaths.MaterialPath(k_Folder, k_SetName, transparent: false));
         }
 
+        /// <summary>Grab and rest collider around grip and pommel (the placeholder's scale is reset, the capsule sized directly).</summary>
+        static void FitGrip(Transform handle, float pommel, float guardBottom)
+        {
+            if (handle == null || !handle.TryGetComponent<CapsuleCollider>(out var grip))
+                return;
+            handle.localPosition = new Vector3(0f, (pommel + guardBottom) * 0.5f, 0f);
+            handle.localRotation = Quaternion.identity;
+            handle.localScale = Vector3.one;
+            grip.center = Vector3.zero;
+            grip.direction = 1;   // Y
+            grip.radius = k_GripRadius;
+            grip.height = guardBottom - pommel + k_GripExtra;
+        }
+
+        /// <summary>A solid box over the cross-guard, as deep as the grip, so the sword rests on it when laid flat.</summary>
+        static void FitGuard(Transform root, Bounds guard, float bottom, float top)
+        {
+            var old = root.Find(k_GuardName);
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject(k_GuardName);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(guard.center.x, (bottom + top) * 0.5f, 0f);
+            var box = go.AddComponent<BoxCollider>();
+            box.size = new Vector3(guard.size.x, top - bottom, 2f * k_RestHalfDepth);
+        }
+
+        /// <summary>Sideways position (X) of the model's highest vertex: the saber's point is off its centre line.</summary>
+        static float PointX(Transform space, GameObject model, float top)
+        {
+            var point = LocalBounds(space, model, top - 0.005f, float.MaxValue);
+            return point.center.x;
+        }
+
         /// <summary>Bounds of the model's meshes in <paramref name="space"/>.</summary>
-        static Bounds LocalBounds(Transform space, GameObject model)
+        static Bounds LocalBounds(Transform space, GameObject model) => LocalBounds(space, model, float.MinValue, float.MaxValue);
+
+        /// <summary>Bounds of the model's vertices in <paramref name="space"/> whose Y lies in [<paramref name="minY"/>, <paramref name="maxY"/>].</summary>
+        static Bounds LocalBounds(Transform space, GameObject model, float minY, float maxY)
         {
             var found = false;
             var bounds = new Bounds();
@@ -235,6 +302,8 @@ namespace LightSouls.EditorTools
                 foreach (var v in filter.sharedMesh.vertices)
                 {
                     var p = toSpace.MultiplyPoint3x4(v);
+                    if (p.y < minY || p.y > maxY)
+                        continue;
                     if (!found)
                     {
                         bounds = new Bounds(p, Vector3.zero);

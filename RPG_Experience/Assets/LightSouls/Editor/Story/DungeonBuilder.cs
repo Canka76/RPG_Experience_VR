@@ -60,6 +60,17 @@ namespace LightSouls.EditorTools
         static readonly Vector2Int k_GateFrom = new Vector2Int(4, 10), k_GateTo = new Vector2Int(4, 11);
         static readonly Vector2Int k_HeartCell = new Vector2Int(4, 13);
         static readonly Vector2Int k_HallCenter = new Vector2Int(4, 12);
+        // The way out once the heart is broken, cell by cell: back through the deep corridor, the crystal hall, the winding
+        // passage, the mine hall and the first corridor to the exit gate. The light trail follows it.
+        static readonly Vector2Int[] k_ExitPath =
+        {
+            k_HallCenter, new Vector2Int(4, 11), new Vector2Int(4, 10), new Vector2Int(4, 9), new Vector2Int(4, 8), new Vector2Int(4, 7),
+            new Vector2Int(3, 7), new Vector2Int(3, 6), new Vector2Int(2, 6), new Vector2Int(1, 6), new Vector2Int(1, 5), new Vector2Int(1, 4),
+            new Vector2Int(0, 4), new Vector2Int(0, 3), new Vector2Int(0, 2), new Vector2Int(0, 1), k_ExitFrom, k_ExitTo
+        };
+        const float k_TrailSpacing = 1.3f;     // metres between two motes
+        const float k_MoteHeight = 0.8f;       // floating at hip height: seen without looking down
+        static readonly Color k_TrailGlow = new Color(1f, 0.83f, 0.5f);
 
         static readonly Vector2Int[] k_Dirs = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(-1, 0) };
 
@@ -166,6 +177,7 @@ namespace LightSouls.EditorTools
                     StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             AddExitLight(lights);
             AddLightProbes(root.transform);
+            var exitTrail = BuildExitTrail(root.transform);
 
             // Player, exit and sign.
             var entry = PlacePlayer(root.transform);
@@ -174,6 +186,7 @@ namespace LightSouls.EditorTools
             // The goblins and Grukk (inactive until DungeonProgress wakes them).
             var goblins = PlaceGoblins(root.transform);
             var boss = BuildBoss(root.transform, font);
+            CombatFeedbackSetup.AddPlayerDamageFeedback(Object.FindFirstObjectByType<PlayerStats>(FindObjectsInactive.Include));
 
             var hall = new GameObject("Heart Hall Area").transform;
             hall.SetParent(root.transform, false);
@@ -197,6 +210,7 @@ namespace LightSouls.EditorTools
             so.FindProperty("m_StatusMessage").objectReferenceValue = status;
             so.FindProperty("m_Player").objectReferenceValue = Object.FindFirstObjectByType<PlayerStats>(FindObjectsInactive.Include);
             so.FindProperty("m_Entry").objectReferenceValue = entry;
+            so.FindProperty("m_ExitTrail").objectReferenceValue = exitTrail;
             so.FindProperty("m_ClearFogColor").colorValue = new Color(0.16f, 0.14f, 0.13f);
             so.FindProperty("m_ClearAmbient").colorValue = new Color(0.34f, 0.3f, 0.26f);
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -1047,6 +1061,115 @@ namespace LightSouls.EditorTools
                             positions.Add(center + new Vector3(dx, y, dz));
             }
             group.probePositions = positions.ToArray();
+        }
+
+        // ------------------------------------------------------------------ the way out
+        /// <summary>
+        /// Warm glowing motes along <see cref="k_ExitPath"/>, each over a faint rune disc on the floor, hidden until the heart
+        /// breaks (<see cref="LightTrail"/>). Unlit and without lights or colliders: cheap on Quest, and the NavMesh and the
+        /// bake ignore them.
+        /// </summary>
+        static LightTrail BuildExitTrail(Transform root)
+        {
+            var trailRoot = new GameObject("Exit Light Trail");
+            trailRoot.transform.SetParent(root, false);
+            var orb = UnlitMat("M_Dungeon_TrailMote", k_TrailGlow);
+            var rune = UnlitMat("M_Dungeon_TrailRune", k_TrailGlow * 0.55f);
+
+            var points = TrailPoints();
+            var motes = new List<Transform>(points.Count);
+            var marks = new List<Transform>(points.Count);
+            for (var i = 0; i < points.Count; ++i)
+            {
+                var mote = EditorAssetUtility.CreatePart($"Mote {i + 1}", PrimitiveType.Sphere, trailRoot.transform,
+                    points[i] + Vector3.up * k_MoteHeight, Vector3.one * 0.09f, orb, keepCollider: false);
+                var mark = EditorAssetUtility.CreatePart($"Rune {i + 1}", PrimitiveType.Cylinder, trailRoot.transform,
+                    points[i] + Vector3.up * 0.012f, new Vector3(0.32f, 0.004f, 0.32f), rune, keepCollider: false);
+                foreach (var r in new[] { mote.GetComponent<Renderer>(), mark.GetComponent<Renderer>() })
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                    r.lightProbeUsage = LightProbeUsage.Off;
+                    r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                }
+                motes.Add(mote.transform);
+                marks.Add(mark.transform);
+            }
+
+            var trail = trailRoot.AddComponent<LightTrail>();
+            var so = new SerializedObject(trail);
+            SetObjects(so.FindProperty("m_Motes"), motes);
+            SetObjects(so.FindProperty("m_Marks"), marks);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"[Dungeon] Exit light trail: {motes.Count} motes from the heart's hall to the exit gate.");
+            return trail;
+        }
+
+        /// <summary>Points every <see cref="k_TrailSpacing"/> m along the exit path, its corners rounded off.</summary>
+        static List<Vector3> TrailPoints()
+        {
+            var corners = new List<Vector3>();
+            for (var i = 0; i < k_ExitPath.Length; ++i)
+            {
+                var cell = k_ExitPath[i];
+                if (!s_Cells.ContainsKey(cell))
+                    Debug.LogWarning($"[Dungeon] Exit path cell {cell} is not part of the mine: the light trail crosses a wall there.");
+                else if (i > 0 && (cell - k_ExitPath[i - 1]).sqrMagnitude != 1)
+                    Debug.LogWarning($"[Dungeon] Exit path jumps from {k_ExitPath[i - 1]} to {cell}: the cells must be neighbours.");
+                corners.Add(CellCenter(cell));
+            }
+            // Start beside Grukk's spot, end inside the ladder room behind the exit gate.
+            corners[corners.Count - 1] = CellPoint(k_ExitTo, 0f, 0.15f);
+
+            // One Chaikin pass cuts the right-angle corners into gentle bends.
+            var smooth = new List<Vector3> { corners[0] };
+            for (var i = 0; i < corners.Count - 1; ++i)
+            {
+                smooth.Add(Vector3.Lerp(corners[i], corners[i + 1], 0.25f));
+                smooth.Add(Vector3.Lerp(corners[i], corners[i + 1], 0.75f));
+            }
+            smooth.Add(corners[corners.Count - 1]);
+
+            var points = new List<Vector3> { smooth[0] };
+            var carried = 0f;
+            for (var i = 0; i < smooth.Count - 1; ++i)
+            {
+                var a = smooth[i];
+                var b = smooth[i + 1];
+                var length = Vector3.Distance(a, b);
+                var d = k_TrailSpacing - carried;
+                for (; d <= length; d += k_TrailSpacing)
+                    points.Add(Vector3.Lerp(a, b, d / length));
+                carried = length - (d - k_TrailSpacing);
+            }
+            return points;
+        }
+
+        static void SetObjects(SerializedProperty array, IReadOnlyList<Transform> values)
+        {
+            array.arraySize = values.Count;
+            for (var i = 0; i < values.Count; ++i)
+                array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        }
+
+        /// <summary>A URP Unlit material under Data/Materials/Dungeon (always bright, fogged, GPU-instanced), updated every run.</summary>
+        static Material UnlitMat(string name, Color color)
+        {
+            var path = $"{k_MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (mat == null)
+            {
+                EditorAssetUtility.EnsureFolder(k_MaterialFolder);
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (shader != null && mat.shader != shader)
+                mat.shader = shader;
+            mat.SetColor("_BaseColor", color);
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // ------------------------------------------------------------------ player and exit

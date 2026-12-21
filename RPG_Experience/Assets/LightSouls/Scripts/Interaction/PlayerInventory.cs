@@ -28,6 +28,27 @@ namespace LightSouls.Interaction
         const float k_ReturnSeconds = 4f;      // a dropped weapon comes back after this
         const float k_ReadySeconds = 8f;       // brought to the hand but never gripped: put away again
 
+        // The staff on the back (QuestStaff, ruby staff: grip at its origin, butt 0.33 m behind it, crystal top 0.64 m
+        // ahead, 0.97 m long).
+        const float k_StaffGripToCrown = 0.64f;
+        const float k_StaffGripToButt = 0.33f;
+        const float k_StaffTiltCos = 0.906f;          // 25° off vertical: 0.88 m tall, 0.41 m wide across the back
+        const float k_StaffTiltSin = 0.423f;
+        const float k_StaffCrownAboveEyes = 0.2f;     // the crystal's top ~0.1 m over the top of the head
+        const float k_StaffCrownRight = 0.3f;         // above the right shoulder
+        const float k_StaffBehindEyes = 0.2f;         // behind the head and the shoulder blades
+        const float k_StaffReachBelowCrown = 0.35f;   // the shaft behind the right shoulder (0.15 m right, 0.12 m below the eyes)
+        const float k_StaffButtClearance = 0.12f;     // lowest the butt may hang above the floor
+
+        // The sword at the left hip (QuestSword, saber: grip at its origin, point 0.86 m along its blade).
+        const float k_SwordGripToPoint = 0.864f;
+        const float k_SwordHipBelowEyes = 0.62f;      // the hilt at belt height
+        const float k_SwordHipAboveFloor = 0.55f;     // lowest the hilt goes for short or seated players
+        const float k_SwordHipLeft = 0.2f;
+        const float k_SwordHipForward = 0.1f;
+        const float k_SwordBladeDown = 0.854f;        // blade 31° behind vertical (down 0.854, back 0.521)
+        const float k_SwordPointClearance = 0.05f;    // lowest the point may hang above the floor
+
         enum State { Holstered, Held, Ready, Loose }
 
         sealed class Item
@@ -411,18 +432,27 @@ namespace LightSouls.Interaction
 
             if (id == "staff")
             {
-                // Across the back: the top end above the right shoulder, ready to be pulled over it.
-                var back = head - u * 0.4f - f * 0.17f;
-                var dir = (u * 0.9f + r * 0.42f).normalized;
-                reachPoint = head - u * 0.18f + r * 0.2f - f * 0.08f;
-                return new Pose(back - dir * 0.16f, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(-f, dir).normalized));
+                // Across the back, 25° off vertical: the crystal just above and behind the right side of the head, the
+                // butt behind the small of the back. The hand reaches over the right shoulder to the shaft below the crown; the grab
+                // then brings the grip to the hand.
+                var dir = (u * k_StaffTiltCos + r * k_StaffTiltSin).normalized;
+                var crown = head + u * k_StaffCrownAboveEyes + r * k_StaffCrownRight - f * k_StaffBehindEyes;
+                var grip = crown - dir * k_StaffGripToCrown;
+                // Short players: lift it so the butt stays off the floor.
+                var butt = grip - dir * k_StaffGripToButt;
+                var lift = Mathf.Max(0f, transform.position.y + k_StaffButtClearance - butt.y);
+                grip += u * lift;
+                reachPoint = crown + u * lift - dir * k_StaffReachBelowCrown;
+                return new Pose(grip, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(-f, dir).normalized));
             }
 
             // The sword (and anything else) at the left hip: hilt forward and up, blade down and back, for a cross-draw.
+            // With the hilt low (short or seated players) the blade swings further back so the point stays off the floor.
             var floor = transform.position.y;
-            var hipY = Mathf.Max(head.y - 0.62f, floor + 0.55f);
-            var handle = new Vector3(head.x, hipY, head.z) - r * 0.2f + f * 0.1f;
-            var blade = (-u * 0.82f - f * 0.5f).normalized;
+            var hipY = Mathf.Max(head.y - k_SwordHipBelowEyes, floor + k_SwordHipAboveFloor);
+            var handle = new Vector3(head.x, hipY, head.z) - r * k_SwordHipLeft + f * k_SwordHipForward;
+            var down = Mathf.Clamp(Mathf.Min(k_SwordBladeDown, (hipY - floor - k_SwordPointClearance) / k_SwordGripToPoint), 0f, 1f);
+            var blade = -u * down - f * Mathf.Sqrt(1f - down * down);
             reachPoint = handle;
             return new Pose(handle, Quaternion.LookRotation(Vector3.ProjectOnPlane(r, blade).normalized, blade));
         }

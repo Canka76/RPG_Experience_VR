@@ -153,15 +153,23 @@ namespace LightSouls.EditorTools
             for (var i = 0; i < supports.Length; i++)
                 supports[i].localPosition = new Vector3(i == 0 ? -0.85f : 0.85f, supports[i].localPosition.y, supports[i].localPosition.z);
 
-            // Every item lies flat on its own spot (rack space: x along the shelf, -z = front edge).
-            // Staff: shaft along its local Z (-0.33 … 0.64), on the front-left.
-            var staff = Place(r, "QuestStaff", new Vector3(-0.655f, shelfTop + 0.04f, -0.15f), Quaternion.Euler(0f, 90f, 0f));
-            // Sword: handle at the pivot, blade along local Y; flat, blade face up, on the back-left.
-            var sword = Place(r, "QuestSword", new Vector3(-0.9f, shelfTop + 0.027f, 0.15f), Quaternion.LookRotation(Vector3.up, Vector3.right));
-            // Scroll: the sheet hangs below the handle; laid flat, text up, readable from the front.
+            // Every item lies flat on its own spot (rack space: x along the shelf, -1 … 1; z -0.325 … 0.325, -z = front edge).
+            // Staff (ruby staff): grip at the pivot, shaft along its local Z (butt -0.33 … crystal top 0.64); along the front
+            // edge, x -0.88 … 0.09, the crystal (0.082 m wide each side) z -0.317 … -0.153. It rests like a real staff on
+            // its butt (shaft box 0.025 m) and its head (crystal box 0.082 m, from z 0.442), so it lies tilted 4.2°,
+            // crystal end up, the grip 0.049 m above the shelf.
+            var staff = Place(r, "QuestStaff", new Vector3(-0.55f, shelfTop + 0.05f, -0.235f),
+                Quaternion.Euler(0f, 0f, 4.2f) * Quaternion.Euler(0f, 90f, 0f));
+            // Sword (saber): grip at the pivot, blade along local Y (pommel -0.071 … point 0.864); flat, blade face up, on
+            // the back-left (x -0.90 … 0.03, guard z 0.08 … 0.21). It rests level on its grip capsule and its solid guard
+            // (both 0.02 m below the centre line), the grip 0.021 m above the shelf.
+            var sword = Place(r, "QuestSword", new Vector3(-0.83f, shelfTop + 0.021f, 0.15f),
+                Quaternion.LookRotation(Vector3.up, Vector3.right));
+            // Scroll: the sheet (0.3 × 0.4 m) hangs below the handle; laid flat, text up, readable from the front. Its
+            // front edge (z -0.165) stays clear of the staff.
             var scroll = Object.FindFirstObjectByType<QuestScroll>(FindObjectsInactive.Include);
             if (scroll != null)
-                SetLocalPose(r, scroll.transform.root, new Vector3(0.3f, shelfTop + 0.017f, 0.2f), Quaternion.Euler(90f, 0f, 0f));
+                SetLocalPose(r, scroll.transform.root, new Vector3(0.3f, shelfTop + 0.017f, 0.25f), Quaternion.Euler(90f, 0f, 0f));
             // Potions stand upright (pivot at the bottom) on the right end.
             var potions = Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Select(p => p.transform.root).Distinct().OrderBy(p => p.name).ToArray();

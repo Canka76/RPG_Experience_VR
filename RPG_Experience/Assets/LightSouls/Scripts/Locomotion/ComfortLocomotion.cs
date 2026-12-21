@@ -22,7 +22,8 @@ namespace LightSouls.Locomotion
     /// K1.3 + K1.4 – Applies the LIGHTSOULS comfort locomotion scheme to the XR rig at startup:
     /// <list type="bullet">
     /// <item>Left thumbstick: teleport, or smooth walking when <see cref="m_Mode"/> is <see cref="LocomotionMode.SmoothMove"/>.</item>
-    /// <item>Right thumbstick: snap turn by <see cref="m_SnapTurnDegrees"/> (left hand turn input ignored).</item>
+    /// <item>Right thumbstick: snap turn by <see cref="m_SnapTurnDegrees"/>, or a smooth turn when <see cref="TurnStyle"/> is
+    /// <see cref="Locomotion.TurnStyle.Continuous"/> (left hand turn input ignored). Can be switched while playing (Ayarlar).</item>
     /// <item>Movement and snap turn fade in the tunneling vignette to reduce motion sickness.</item>
     /// </list>
     /// Which hand's stick starts teleport is decided by the ControllerInputActionManagers;
@@ -52,6 +53,13 @@ namespace LightSouls.Locomotion
         [SerializeField, Min(0f), Tooltip("Small delay so the vignette fades in before the snap turn rotates.")]
         float m_SnapTurnDelay = 0.08f;
 
+        [Header("Turn style (right stick)")]
+        [SerializeField, Tooltip("Snap: turn in steps. Continuous: turn smoothly while the stick is held. Set by the settings at runtime.")]
+        TurnStyle m_TurnStyle = TurnStyle.Snap;
+
+        [SerializeField, Range(30f, 180f), Tooltip("Degrees per second while turning smoothly (Continuous only).")]
+        float m_ContinuousTurnSpeed = 75f;
+
         [Header("Teleport (left stick)")]
         [SerializeField, Min(0f), Tooltip("Small delay so the vignette is visible before the view jumps.")]
         float m_TeleportDelay = 0.12f;
@@ -63,30 +71,87 @@ namespace LightSouls.Locomotion
         [SerializeField, Range(0.05f, 1f), Tooltip("Width of the black ring compared with the toolkit's default (0.2 = a fifth as wide).")]
         float m_VignetteRingScale = 0.2f;
 
+        SnapTurnProvider m_SnapTurn;
+        ContinuousTurnProvider m_ContinuousTurn;
+        bool m_Started;
+
+        /// <summary>How the right stick turns. Changing it while playing reconfigures the rig at once.</summary>
+        public TurnStyle TurnStyle
+        {
+            get => m_TurnStyle;
+            set
+            {
+                if (m_TurnStyle == value)
+                    return;
+                m_TurnStyle = value;
+                if (m_Started)
+                    ApplyTurnStyle();
+            }
+        }
+
         void Start()
         {
-            var snapTurn = GetComponentInChildren<SnapTurnProvider>(true);
+            m_SnapTurn = GetComponentInChildren<SnapTurnProvider>(true);
+            m_ContinuousTurn = GetComponentInChildren<ContinuousTurnProvider>(true);
             var teleport = GetComponentInChildren<TeleportationProvider>(true);
 
-            ConfigureSnapTurn(snapTurn);
+            ConfigureSnapTurn(m_SnapTurn);
 
             if (m_Mode == LocomotionMode.SmoothMove)
             {
-                DisableAll<ContinuousTurnProvider>();
                 DisableAll<GrabMoveProvider>();
                 DisableAll<TwoHandedGrabMoveProvider>();
                 var move = ConfigureSmoothMove();
-                RegisterWithVignette(move, 0f, snapTurn);
+                RegisterWithVignette(move, 0f, m_SnapTurn);
                 DisableTeleportTargets();
             }
             else
             {
                 ConfigureTeleport(teleport);
                 DisableContinuousLocomotion();
-                RegisterWithVignette(teleport, m_TeleportDelay, snapTurn);
+                RegisterWithVignette(teleport, m_TeleportDelay, m_SnapTurn);
             }
 
+            ApplyTurnStyle();
             NarrowVignette();
+            m_Started = true;
+        }
+
+        /// <summary>Enables the snap or the continuous turn provider (never both) and the matching right-hand input actions.</summary>
+        void ApplyTurnStyle()
+        {
+            var continuous = m_TurnStyle == TurnStyle.Continuous;
+            if (continuous && m_ContinuousTurn == null)
+            {
+                Debug.LogWarning("[ComfortLocomotion] No ContinuousTurnProvider on the rig; keeping snap turn.", this);
+                continuous = false;
+            }
+
+            if (m_SnapTurn != null)
+                m_SnapTurn.enabled = !continuous;
+            if (m_ContinuousTurn != null)
+            {
+                m_ContinuousTurn.enabled = continuous;
+                if (continuous)
+                    ConfigureContinuousTurn(m_ContinuousTurn);
+            }
+
+            // The Starter Assets managers enable either the snap turn or the smooth turn action per hand.
+            foreach (var manager in GetComponentsInChildren<ControllerInputActionManager>(true))
+            {
+                if (!IsLeftHand(manager.transform))
+                    manager.smoothTurnEnabled = continuous;
+            }
+        }
+
+        void ConfigureContinuousTurn(ContinuousTurnProvider turn)
+        {
+            turn.turnSpeed = m_ContinuousTurnSpeed;
+            turn.leftHandTurnInput.DisableDirectActionIfModeUsed();
+            turn.leftHandTurnInput.bypass = null;
+            turn.leftHandTurnInput.inputSourceMode = XRInputValueReader.InputSourceMode.Unused;
+            if (m_Vignette != null)
+                RegisterProvider(turn, 0f);
         }
 
         /// <summary>
@@ -187,7 +252,6 @@ namespace LightSouls.Locomotion
         void DisableContinuousLocomotion()
         {
             DisableAll<ContinuousMoveProvider>();
-            DisableAll<ContinuousTurnProvider>();
             DisableAll<GrabMoveProvider>();
             DisableAll<TwoHandedGrabMoveProvider>();
         }

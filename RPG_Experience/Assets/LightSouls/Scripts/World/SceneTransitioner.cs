@@ -1,5 +1,6 @@
 using System.Collections;
 using LightSouls.Player;
+using LightSouls.World.Loading;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,8 +8,9 @@ using UnityEngine.SceneManagement;
 namespace LightSouls.World
 {
     /// <summary>
-    /// K12.1 – Runs one scene change from start to end: fade out → remember player stats → load the scene →
-    /// cover the new camera → restore stats → move the rig to its <see cref="SpawnPoint"/> → fade in.
+    /// K12.1 – Runs one scene change from start to end: fade out → show the <see cref="LoadingScreen"/> → remember player
+    /// stats → load the scene → cover the new camera and move the panel onto it → restore stats → move the rig to its
+    /// <see cref="SpawnPoint"/> → wait until the scene is really ready → hide the panel → fade in.
     /// Created on demand and kept alive across the load (the door that started it is destroyed by the load).
     /// Only one transition can run at a time.
     /// </summary>
@@ -22,6 +24,7 @@ namespace LightSouls.World
         PlayerStatsSnapshot? m_Stats;
         bool m_RestoreFull;
         ScreenFader m_Fader;
+        LoadingScreen m_Loading;
 
         /// <summary>True while a transition is running.</summary>
         public static bool IsRunning => s_Current != null;
@@ -75,6 +78,8 @@ namespace LightSouls.World
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            m_Loading?.Close();   // a transition destroyed half-way must not leave game time frozen
+            m_Loading = null;
             if (s_Current == this)
                 s_Current = null;
         }
@@ -88,6 +93,9 @@ namespace LightSouls.World
                 yield return m_Fader.FadeOut(m_Fade.FadeOutDuration);
             }
 
+            m_Loading = new LoadingScreen(transform, m_SceneName);
+            m_Loading.Show(FindPlayerCamera(null));
+
             m_Stats = CaptureStats(m_RestoreFull);
 
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -96,13 +104,17 @@ namespace LightSouls.World
             {
                 SceneManager.sceneLoaded -= OnSceneLoaded;
                 Debug.LogError($"[SceneTransition] Loading '{m_SceneName}' failed to start.", this);
+                yield return m_Loading.Hide();
                 yield return FadeBackIn();
                 Destroy(gameObject);
                 yield break;
             }
 
             while (!loading.isDone)
+            {
+                m_Loading.ReportLoadProgress(loading.progress);
                 yield return null;
+            }
 
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
@@ -110,23 +122,29 @@ namespace LightSouls.World
             yield return null;
             MoveRigToSpawnPoint();
 
+            yield return m_Loading.WaitUntilReady();
+            yield return m_Loading.Hide();
+            m_Loading = null;
             yield return FadeBackIn();
             Destroy(gameObject);
         }
 
-        // Runs before the new scene renders its first frame: cover the new camera and restore stats before any Start().
+        // Runs before the new scene renders its first frame: cover the new camera (black, only the loading panel), move the
+        // panel onto it and restore stats before any Start().
         // Subscribed only around our single-mode load, so the first callback is the target scene (the name on the door
         // may be a name or a path, so it is not compared).
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
-            m_Fader = ScreenFader.GetOrCreate(FindPlayerCamera(scene), m_Fade.FadeMaterial);
+            var camera = FindPlayerCamera(scene);
+            m_Fader = ScreenFader.GetOrCreate(camera, m_Fade.FadeMaterial);
             if (m_Fader != null)
             {
                 m_Fader.Color = m_Fade.Color;
                 m_Fader.SetAlpha(1f);
             }
+            m_Loading?.Attach(camera);
 
             RestoreStats(scene);
         }
@@ -164,7 +182,8 @@ namespace LightSouls.World
 
             if (stats == null)
             {
-                Debug.LogWarning($"[SceneTransition] Scene '{scene.name}' has no {nameof(PlayerStats)}; stats ({m_Stats.Value}) were not carried over.", this);
+                // A scene without a player (the main menu) is normal: nothing to carry the stats into.
+                Debug.Log($"[SceneTransition] Scene '{scene.name}' has no {nameof(PlayerStats)}; stats ({m_Stats.Value}) were not carried over.", this);
                 return;
             }
 

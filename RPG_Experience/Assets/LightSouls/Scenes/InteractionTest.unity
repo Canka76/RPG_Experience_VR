@@ -569,6 +569,8 @@ MonoBehaviour:
   m_GrabDuration: 0.08
   m_ReleaseAmplitude: 0.15
   m_ReleaseDuration: 0.04
+  m_ImpactAmplitude: 0.65
+  m_ImpactDuration: 0.1
 --- !u!114 &912409786
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -913,6 +915,8 @@ MonoBehaviour:
   m_GrabDuration: 0.08
   m_ReleaseAmplitude: 0.15
   m_ReleaseDuration: 0.04
+  m_ImpactAmplitude: 0.65
+  m_ImpactDuration: 0.1
 --- !u!114 &1440463847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1210,6 +1214,8 @@ MonoBehaviour:
   m_GrabDuration: 0.08
   m_ReleaseAmplitude: 0.15
   m_ReleaseDuration: 0.04
+  m_ImpactAmplitude: 0.65
+  m_ImpactDuration: 0.1
 --- !u!114 &1442921717
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1558,11 +1564,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0389457bab67d6349b3a749baba8eed0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_Mode: 0
+  m_MoveSpeed: 2
   m_SnapTurnDegrees: 45
   m_AllowTurnAround: 0
   m_SnapTurnDelay: 0.08
+  m_TurnStyle: 0
+  m_ContinuousTurnSpeed: 75
   m_TeleportDelay: 0.12
   m_Vignette: {fileID: 0}
+  m_VignetteRingScale: 0.2
 --- !u!114 &1941834989
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -31,6 +31,11 @@ namespace LightSouls.UI
         void Refresh()
         {
             var hasGear = m_QuestGiver != null && m_QuestGiver.HasGear;
+            if (PlayerRescue.UnheardRescue != RescueSite.None)
+            {
+                m_Text.text = "Bilge Usta seni kurtardı\nOnunla konuş, sonra yeniden dene.";
+                return;
+            }
             m_Text.text = WolfQuestRun.Stage switch
             {
                 WolfQuestStage.Intro => "Bilge Usta'nın Avlusu\nUsta'yı işaret et ve kavrama tuşuyla konuş.",

@@ -103,7 +103,7 @@ namespace LightSouls.Player
             var text = new GameObject("Death Text").AddComponent<TextMeshPro>();
             text.transform.SetParent(head, false);
             text.transform.localPosition = new Vector3(0f, 0.05f, k_TextDistance);
-            text.text = "ÖLDÜN\n<size=40%>Yeniden başlıyorsun...</size>";
+            text.text = "ÖLDÜN";   // then PlayerRescue fades to black and tells how Usta saved the player
             text.fontSize = 2.2f;
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
