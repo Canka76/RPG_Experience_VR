@@ -12,9 +12,9 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 namespace LightSouls.Interaction
 {
     /// <summary>
-    /// The player's weapons travel on the body, like a real adventurer's: the sword hangs at the left hip, the staff
-    /// across the back (its top above the right shoulder). They follow the body, not the hands.
-    ///  - Draw: reach to the weapon and grip it (cross-draw the sword, reach over the right shoulder for the staff).
+    /// The player's weapons travel on the body, like a real adventurer's: the sword hangs at the left hip, the staff at
+    /// the right hip. They follow the body, not the hands.
+    ///  - Draw: reach to the weapon and grip it.
     ///  - Sheathe: bring the held weapon back to its place and let go: it snaps in.
     ///  - Let go anywhere else (or drop it in a fight): it falls, and after a few seconds returns to its place. Nothing is lost.
     /// There is no menu over the hand (it crowded the wrist status): the weapons are taken from the body, by touching them
@@ -26,23 +26,17 @@ namespace LightSouls.Interaction
     public sealed class PlayerInventory : MonoBehaviour
     {
         const float k_SnapDistance = 0.32f;    // let go this close to the weapon's place and it is put away
-        // Grip an empty hand this close to a sheathed weapon's place (over the right shoulder, at the left hip) and the
-        // weapon comes to that hand: behind the head the staff cannot be seen, so touching its collider was guesswork.
+        // Grip an empty hand this close to a sheathed weapon's place (the left or the right hip) and the weapon comes to
+        // that hand: the hips are below the view, so touching the weapon's collider exactly was guesswork.
         const float k_DrawRadius = 0.28f;
         const float k_ReturnSeconds = 4f;      // a dropped weapon comes back after this
         const float k_ReadySeconds = 8f;       // brought to the hand but never gripped: put away again
 
-        // The staff on the back (QuestStaff, ruby staff scaled to 0.3: grip at its origin, butt 0.10 m behind it, crystal
-        // top 0.19 m ahead, 0.29 m long).
-        const float k_StaffGripToCrown = 0.19f;
-        const float k_StaffGripToButt = 0.10f;
-        const float k_StaffTiltCos = 0.906f;          // 25° off vertical
-        const float k_StaffTiltSin = 0.423f;
-        const float k_StaffCrownAboveEyes = -0.05f;   // the crystal just below eye height, behind the right shoulder
-        const float k_StaffCrownRight = 0.2f;         // over the right shoulder
-        const float k_StaffBehindEyes = 0.15f;        // behind the shoulder
-        const float k_StaffReachBelowCrown = 0.1f;    // the middle of the short staff
-        const float k_StaffButtClearance = 0.12f;     // lowest the butt may hang above the floor
+        // The staff at the right hip, like the sword at the left (QuestStaff scaled to 0.3: grip at its origin, crystal top
+        // 0.19 m along it): the grip at the belt, the crystal hanging down along the thigh, a little behind vertical.
+        const float k_StaffHipRight = 0.2f;
+        const float k_StaffDown = 0.94f;              // 20° behind vertical (down 0.94, back 0.34)
+        const float k_StaffBack = 0.34f;
 
         // The sword at the left hip (QuestSword, saber: grip at its origin, point 0.86 m along its blade).
         const float k_SwordGripToPoint = 0.864f;
@@ -489,26 +483,19 @@ namespace LightSouls.Interaction
             var r = turn * Vector3.right;
             var u = Vector3.up;
 
+            var floor = transform.position.y;
+            var hipY = Mathf.Max(head.y - k_SwordHipBelowEyes, floor + k_SwordHipAboveFloor);
             if (id == "staff")
             {
-                // Behind the right shoulder, 25° off vertical: the crystal just below eye height, the short staff hanging
-                // down the upper back. The hand reaches over the right shoulder to its middle; the grab then brings the
-                // grip to the hand.
-                var dir = (u * k_StaffTiltCos + r * k_StaffTiltSin).normalized;
-                var crown = head + u * k_StaffCrownAboveEyes + r * k_StaffCrownRight - f * k_StaffBehindEyes;
-                var grip = crown - dir * k_StaffGripToCrown;
-                // Short players: lift it so the butt stays off the floor.
-                var butt = grip - dir * k_StaffGripToButt;
-                var lift = Mathf.Max(0f, transform.position.y + k_StaffButtClearance - butt.y);
-                grip += u * lift;
-                reachPoint = crown + u * lift - dir * k_StaffReachBelowCrown;
-                return new Pose(grip, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(-f, dir).normalized));
+                // At the right hip, mirroring the sword: the grip at the belt, the crystal hanging down by the thigh.
+                var grip = new Vector3(head.x, hipY, head.z) + r * k_StaffHipRight + f * k_SwordHipForward;
+                var dir = (-u * k_StaffDown - f * k_StaffBack).normalized;
+                reachPoint = grip;
+                return new Pose(grip, Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(f, dir).normalized));
             }
 
             // The sword (and anything else) at the left hip: hilt forward and up, blade down and back, for a cross-draw.
             // With the hilt low (short or seated players) the blade swings further back so the point stays off the floor.
-            var floor = transform.position.y;
-            var hipY = Mathf.Max(head.y - k_SwordHipBelowEyes, floor + k_SwordHipAboveFloor);
             var handle = new Vector3(head.x, hipY, head.z) - r * k_SwordHipLeft + f * k_SwordHipForward;
             var down = Mathf.Clamp(Mathf.Min(k_SwordBladeDown, (hipY - floor - k_SwordPointClearance) / k_SwordGripToPoint), 0f, 1f);
             var blade = -u * down - f * Mathf.Sqrt(1f - down * down);

@@ -30,6 +30,8 @@ public sealed class SpellGestureInput : MonoBehaviour
     [SerializeField, Min(0f)] private float minimumSampleDistance = 0.01f;
     [Tooltip("Maximum points kept for one gesture; prevents unbounded list growth while holding the trigger.")]
     [SerializeField, Min(8)] private int maximumSampleCount = 2048;
+    [Tooltip("The drawing is sampled this far (m) ahead of the sample point along its forward: a short staff turned at the wrist then draws as large a rune as a long one.")]
+    [SerializeField, Min(0f)] private float sampleReach = 0.35f;
     [Tooltip("A press whose wand-tip path stays shorter than this (m) is a tap (basic shot), not a rune drawing.")]
     [SerializeField, Min(0f)] private float maximumTapPath = 0.12f;
 
@@ -162,7 +164,7 @@ public sealed class SpellGestureInput : MonoBehaviour
             return;
         }
 
-        Vector3 position = samplePoint.position;
+        Vector3 position = samplePoint.position + samplePoint.forward * sampleReach;
         if (points.Count == 0 ||
             Vector3.Distance(points[points.Count - 1], position) >= minimumSampleDistance)
         {

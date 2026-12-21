@@ -204,7 +204,9 @@ namespace LightSouls.World
             }
 
             var spawnTransform = spawnPoint.transform;
-            XROriginPlacement.MoveTo(origin, spawnTransform.position, spawnTransform.forward);
+            // Not on top of a fence or inside a wall beside the spawn: the nearest open ground at the spawn's height.
+            var floor = XROriginPlacement.FindClearFloor(spawnTransform.position, spawnTransform.forward, origin.transform);
+            XROriginPlacement.MoveTo(origin, floor, spawnTransform.forward);
         }
 
         /// <summary>Camera of the XR rig in <paramref name="scene"/> (any loaded rig when the scene is invalid), else the main camera.</summary>

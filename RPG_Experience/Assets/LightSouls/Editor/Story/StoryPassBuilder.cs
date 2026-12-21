@@ -94,7 +94,7 @@ namespace LightSouls.EditorTools
             "Reisleri Grukk fazla derin kazdı ve kara bir kristal buldu: Gölge Kalbi. Karanlığı ormana sızdı, kurtları çıldırttı.",
             "Goblinleri ise taşa çevirdi, sırtlarında kristal büyüttü. Kurtlar köye dayanınca bunu bizim işimiz sandılar. Artık bizi düşman biliyorlar.",
             "Ödülün raflarda: Işık Asası. Bu asayı al. Kristali kılıç kırmaz, ancak ışık kırar.",
-            "Asa sırtında taşınır: sağ omzunun üstünden uzan ve kavra. Tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu. Önce sağdaki kuklada dene.",
+            "Asa sağ kalçanda taşınır: elini sağ kalçana götür ve kavra. Tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu. Önce sağdaki kuklada dene.",
             "Dinle: dar koridorlarda dövüş, tek tek gelsinler. İri yumruklular ağır vurur; yaklaşmadan ateşle, yaklaşırlarsa geri çekil.",
             "Kristal fırlatanları önce yak, uzaktan seni yıpratırlar. Grukk vurmadan önce bir an durur: o an geri çekil, sütunların arkasına saklan ve oradan ateş et.",
             "Gölge Kalbi'ni kırarsan karanlık dağılır, goblinler uyanır ve güneş geri döner. Maden kapısı artık açık. Asanı al ve git, kahraman."
