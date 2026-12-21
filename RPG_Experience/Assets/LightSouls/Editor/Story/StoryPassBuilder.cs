@@ -520,8 +520,8 @@ namespace LightSouls.EditorTools
             ustaSo.ApplyModifiedPropertiesWithoutUndo();
             var viewer = ustaSo.FindProperty("m_Viewer").objectReferenceValue as Transform;
             SetSpeaker(usta.gameObject, "Bilge Usta");
-            ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");
             WorkshopRoomBuilder.Build(usta.transform);   // closed room, everything in walking order
+            ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");   // after the move: feet on this spot's floor
 
             DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
             // Title over Usta at the start, hidden when the quest is accepted. Ending banner shown on turn-in.
@@ -561,9 +561,9 @@ namespace LightSouls.EditorTools
             var status = progressSo.FindProperty("m_StatusMessage").objectReferenceValue as TMP_Text;
             var boundary = GameObject.Find("ArenaBoundary");
             var center = boundary != null ? boundary.transform.position : Vector3.zero;
-            var entry = entrySpawn != null ? entrySpawn.transform.position : center - Vector3.forward * 6f;
-
             DestroyNamed("Story_Forest", "Story_AlphaWolf");
+            PlaceArenaEntrance(center, entrySpawn);
+            var entry = entrySpawn != null ? entrySpawn.transform.position : center - Vector3.forward * 6f;
             BuildForest(center);
             var boss = BuildBoss(center, entry, status != null ? status.font : null);
 
@@ -578,47 +578,185 @@ namespace LightSouls.EditorTools
             Debug.Log("[Story] WolfArena saved: forest, fog, Alpha Wolf boss (wakes after the last wave).");
         }
 
+        const float k_ArenaHalf = 8.6f;   // ArenaBoundary walls; the floor reaches 9 m
+
+        /// <summary>
+        /// The way back to the workshop goes to the middle of the south edge (between two rocks, not in the open), and the
+        /// player arrives just inside it facing the arena. The rack the carried gear appears on stands beside the arrival spot.
+        /// </summary>
+        static void PlaceArenaEntrance(Vector3 center, SpawnPoint entry)
+        {
+            var spawn = center + new Vector3(0f, 0f, -6.4f);
+            if (entry != null)
+                entry.transform.SetPositionAndRotation(spawn, Quaternion.identity);
+            var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
+            if (origin != null)
+            {
+                origin.transform.SetPositionAndRotation(spawn, Quaternion.identity);
+                if (origin.Camera != null)
+                {
+                    // A dark forest sky: the bright default skybox showed above the trees.
+                    origin.Camera.clearFlags = CameraClearFlags.SolidColor;
+                    origin.Camera.backgroundColor = k_ForestFog;
+                    EditorUtility.SetDirty(origin.Camera);
+                }
+            }
+
+            var door = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(d => d.TargetScene == "Hub");
+            if (door != null)
+                door.transform.SetPositionAndRotation(center + new Vector3(0f, 0f, -k_ArenaHalf), Quaternion.Euler(0f, 180f, 0f));   // walk-in side (-Z) faces the arena
+
+            var rack = GameObject.Find("Equipment Rack");
+            if (rack != null)
+            {
+                var rackPos = spawn + new Vector3(1.4f, 0f, 0.9f);
+                rack.transform.SetPositionAndRotation(rackPos, Quaternion.LookRotation(Flat(rackPos - spawn)));   // front (-Z) toward the player
+            }
+        }
+
+        static readonly Color k_ForestFog = new Color(0.11f, 0.15f, 0.13f);
+
         static void BuildForest(Vector3 center)
         {
             var root = new GameObject("Story_Forest").transform;
             root.position = center;
+            var rng = new System.Random(7);
+            float Rand(float min, float max) => Mathf.Lerp(min, max, (float)rng.NextDouble());
 
-            // Dark ground beyond the walls. No collider, so the NavMesh and teleport areas stay as they are.
+            // ---- ground: forest soil in the arena and beyond it
+            var soil = EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestGround", new Color(0.16f, 0.22f, 0.13f));
+            SetGround(soil, new Color(0.4f, 0.44f, 0.3f), 45f);   // 90 m plane: a tile every 2 m
             var ground = EditorAssetUtility.CreatePart("Forest Ground", PrimitiveType.Plane, root, new Vector3(0f, -0.02f, 0f),
-                new Vector3(9f, 1f, 9f), EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestGround", new Color(0.16f, 0.22f, 0.13f)), keepCollider: false);
+                new Vector3(9f, 1f, 9f), soil, keepCollider: false);   // no collider: the NavMesh and teleport areas stay as they are
             ground.isStatic = true;
+            var arenaFloor = GameObject.Find("Arena Floor");
+            if (arenaFloor != null)
+            {
+                var dirt = EditorAssetUtility.GetOrCreateMaterial("M_Story_ArenaGround", Color.white);
+                SetGround(dirt, new Color(0.5f, 0.46f, 0.36f), 9f);   // 18 m cube face
+                arenaFloor.GetComponent<Renderer>().sharedMaterial = dirt;
+            }
+
+            // ---- edge: the grey stone walls become rocks and bushes; invisible walls keep the player in
+            var boundary = GameObject.Find("ArenaBoundary");
+            if (boundary != null)
+                foreach (var r in boundary.GetComponentsInChildren<Renderer>(true))
+                    r.enabled = false;
+            var walls = new GameObject("Edge Walls").transform;
+            walls.SetParent(root, false);
+            foreach (var (pos, size) in new[]
+                     {
+                         // 2 m thick: nothing can be pushed through to the far side.
+                         (new Vector3(0f, 1.5f, k_ArenaHalf + 1f), new Vector3(2f * k_ArenaHalf + 4f, 3f, 2f)),
+                         (new Vector3(0f, 1.5f, -k_ArenaHalf - 1f), new Vector3(2f * k_ArenaHalf + 4f, 3f, 2f)),
+                         (new Vector3(k_ArenaHalf + 1f, 1.5f, 0f), new Vector3(2f, 3f, 2f * k_ArenaHalf + 4f)),
+                         (new Vector3(-k_ArenaHalf - 1f, 1.5f, 0f), new Vector3(2f, 3f, 2f * k_ArenaHalf + 4f)),
+                     })
+            {
+                var wall = new GameObject("Edge Wall").AddComponent<BoxCollider>();
+                wall.transform.SetParent(walls, false);
+                wall.transform.localPosition = pos;
+                wall.size = size;
+            }
 
             var trees = LoadPrefabs("Fol_TallTree_A", "Fol_TallTree_B", "Fol_Pine_A", "Fol_Pine_B");
-            var props = LoadPrefabs("Rock_Boulder_A", "Rock_Boulder_B", "Rock_Boulder_C", "Fol_Bush_A", "Fol_Bush_A_Grouped", "Prop_Stone_Grouped_A");
-            var doors = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Select(d => d.transform.position).ToArray();
-            var rng = new System.Random(7);
+            var bushes = LoadPrefabs("Fol_Bush_A", "Fol_Bush_A_Grouped", "Fol_BushFlower_A_Grouped", "Fol_BushFlower_D_Grouped", "Fol_BushFlower_E_Grouped");
+            var flowers = LoadPrefabs("Fol_BushFlower_A", "Fol_BushFlower_B", "Fol_BushFlower_C", "Fol_BushFlower_D", "Fol_BushFlower_E");
+            var rocks = LoadPrefabs("Rock_Boulder_A", "Rock_Boulder_B", "Rock_Boulder_C", "Rock_Facing_A", "Rock_Facing_B", "Rock_Facing_C", "Rock_Long", "Rock_Short");
+            var pebbles = LoadPrefabs("Prop_Stone_Small_A", "Prop_Stone_Small_B", "Prop_Stone_Med_A", "Prop_Stone_Med_B", "Prop_Stone_Grouped_A", "Prop_Stone_Grouped_B", "Prop_Stone_Grouped_C");
 
-            void Scatter(List<GameObject> prefabs, int count, float minRadius, float maxRadius, float minScale, float maxScale)
+            var doorPos = new Vector3(0f, 0f, -k_ArenaHalf);
+            var spawnPos = new Vector3(0f, 0f, -6.4f);
+            bool Blocked(Vector3 local, float clearance) =>
+                Vector2.Distance(new Vector2(local.x, local.z), new Vector2(doorPos.x, doorPos.z)) < clearance ||
+                Vector2.Distance(new Vector2(local.x, local.z), new Vector2(spawnPos.x, spawnPos.z)) < 1.6f;
+
+            // Places a prefab at a local point, scaled to a height (the packs' sizes vary a lot), random yaw.
+            void Put(List<GameObject> prefabs, Vector3 local, float minHeight, float maxHeight, bool keepColliders)
             {
                 if (prefabs.Count == 0)
                     return;
-                for (var i = 0; i < count; i++)
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[rng.Next(prefabs.Count)], root);
+                go.transform.localPosition = local;
+                go.transform.localRotation = Quaternion.Euler(0f, Rand(0f, 360f), 0f);
+                if (RendererBoundsUtility.TryGetBounds(root, go.transform, out var b) && b.size.y > 0.01f)   // height in metres (root is unscaled)
+                    go.transform.localScale *= Rand(minHeight, maxHeight) / b.size.y;
+                if (!keepColliders)
+                    foreach (var c in go.GetComponentsInChildren<Collider>(true))
+                        Object.DestroyImmediate(c);
+                go.isStatic = true;
+            }
+
+            // Points along the square at a given distance from the centre, every `step` metres, with jitter.
+            IEnumerable<Vector3> Ring(float half, float step, float jitter)
+            {
+                for (var side = 0; side < 4; side++)
+                for (var t = -half; t < half; t += step)
                 {
-                    var angle = (float)(rng.NextDouble() * Mathf.PI * 2f);
-                    var radius = Mathf.Lerp(minRadius, maxRadius, (float)rng.NextDouble());
-                    var pos = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                    if (doors.Any(d => Vector2.Distance(new Vector2(d.x, d.z), new Vector2(pos.x, pos.z)) < 3f))
-                        continue;
-                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[rng.Next(prefabs.Count)], root);
-                    go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
-                    go.transform.localScale *= Mathf.Lerp(minScale, maxScale, (float)rng.NextDouble());
-                    go.isStatic = true;
+                    var along = t + Rand(-jitter, jitter);
+                    var outward = half + Rand(-jitter, jitter);
+                    yield return side switch
+                    {
+                        0 => new Vector3(along, 0f, outward),
+                        1 => new Vector3(outward, 0f, -along),
+                        2 => new Vector3(-along, 0f, -outward),
+                        _ => new Vector3(-outward, 0f, along)
+                    };
                 }
             }
 
-            Scatter(trees, 90, 11f, 30f, 0.8f, 1.3f);
-            Scatter(props, 35, 10f, 18f, 0.7f, 1.2f);
+            // Rock-and-bush wall right on the edge (gap at the door), two rows of trees behind it.
+            foreach (var p in Ring(k_ArenaHalf + 0.5f, 1.5f, 0.35f))
+                if (!Blocked(p, 1.6f))
+                    Put(rng.NextDouble() < 0.55 ? rocks : bushes, p, 1.1f, 2.2f, keepColliders: false);
+            foreach (var p in Ring(k_ArenaHalf + 2f, 2.4f, 0.7f))
+                if (!Blocked(p, 1.2f))
+                    Put(trees, p, 8f, 13f, keepColliders: false);
+            foreach (var p in Ring(k_ArenaHalf + 4.2f, 2.6f, 0.9f))
+                Put(trees, p, 9f, 15f, keepColliders: false);
+            // The door sits between two big rocks.
+            Put(rocks, doorPos + new Vector3(-1.9f, 0f, -0.3f), 2.4f, 2.8f, keepColliders: false);
+            Put(rocks, doorPos + new Vector3(1.9f, 0f, -0.3f), 2.4f, 2.8f, keepColliders: false);
+
+            // Deep forest out into the fog: dense near the arena so the gaps between trunks are filled with more trunks
+            // and undergrowth instead of bare ground and flat fog.
+            for (var i = 0; i < 220; i++)
+            {
+                var a = Rand(0f, Mathf.PI * 2f);
+                var p = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Mathf.Lerp(14.5f, 32f, Mathf.Pow((float)rng.NextDouble(), 1.4f));
+                Put(trees, p, 9f, 16f, keepColliders: false);
+                Put(rng.NextDouble() < 0.8 ? bushes : rocks, p + new Vector3(Rand(-2.2f, 2.2f), 0f, Rand(-2.2f, 2.2f)), 0.9f, 2.4f, keepColliders: false);
+            }
+
+            // Inside the arena: undergrowth along the edge, a few trees in the corners, pebbles and flowers on the open ground.
+            // No colliders here, so the fight space and the baked NavMesh stay as they are.
+            for (var i = 0; i < 45; i++)
+            {
+                var p = new Vector3(Rand(-8.2f, 8.2f), 0f, Rand(-8.2f, 8.2f));
+                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) < 6.6f || Blocked(p, 2.2f))
+                    continue;
+                Put(rng.NextDouble() < 0.5 ? bushes : flowers, p, 0.5f, 1.1f, keepColliders: false);
+            }
+            foreach (var c in new[] { new Vector3(-7.6f, 0f, 7.6f), new Vector3(7.6f, 0f, 7.6f), new Vector3(-7.4f, 0f, -7.5f), new Vector3(7.5f, 0f, -7.4f) })
+                Put(trees, c, 7f, 10f, keepColliders: false);
+            for (var i = 0; i < 60; i++)
+            {
+                var p = new Vector3(Rand(-7f, 7f), 0f, Rand(-7f, 7f));
+                if (Blocked(p, 2f))
+                    continue;
+                if (rng.NextDouble() < 0.6)
+                    Put(pebbles, p, 0.12f, 0.35f, keepColliders: false);
+                else
+                    Put(flowers, p, 0.25f, 0.5f, keepColliders: false);
+            }
+
+            UseUrpMaterials(root);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.03f;
-            RenderSettings.fogColor = new Color(0.13f, 0.17f, 0.16f);
+            RenderSettings.fogDensity = 0.045f;
+            RenderSettings.fogColor = k_ForestFog;
             RenderSettings.ambientIntensity = 0.8f;
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
@@ -627,6 +765,101 @@ namespace LightSouls.EditorTools
                 light.color = new Color(0.72f, 0.8f, 1f);
                 light.intensity = 0.85f;
             }
+        }
+
+        static void SetGround(Material mat, Color tint, float tiling)
+        {
+            const string tex = "Assets/ThirdParty/Environments/SunTemple/Content/Textures/";
+            mat.SetColor("_BaseColor", tint);
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "ground_sediment_A.tif"));
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "ground_sediment_N.tif");
+            mat.SetTexture("_BumpMap", normal);
+            if (normal != null)
+                mat.EnableKeyword("_NORMALMAP");
+            mat.SetTextureScale("_BaseMap", new Vector2(tiling, tiling));
+            mat.SetFloat("_Smoothness", 0.05f);
+            EditorUtility.SetDirty(mat);
+        }
+
+        const string k_UrpMaterialFolder = "Assets/LightSouls/Data/Materials/SunTempleURP";
+
+        /// <summary>
+        /// The SunTemple trees and rocks use built-in pipeline shaders (Foliage, VertexBlend) that URP draws pink.
+        /// Gives every renderer under <paramref name="root"/> a URP Lit copy of its material: same albedo and normal map,
+        /// alpha-clipped and two-sided for leaves. The SunTemple assets themselves are not changed.
+        /// </summary>
+        static void UseUrpMaterials(Transform root)
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null)
+                return;
+            EditorAssetUtility.EnsureFolder(k_UrpMaterialFolder);
+            var copies = new Dictionary<Material, Material>();
+            var converted = 0;
+
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = r.sharedMaterials;
+                var changed = false;
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    var src = materials[i];
+                    if (src == null || src.shader == lit || src.shader.name.StartsWith("Universal Render Pipeline"))
+                        continue;
+                    if (!copies.TryGetValue(src, out var copy))
+                    {
+                        copy = UrpCopy(src);
+                        copies[src] = copy;
+                    }
+                    materials[i] = copy;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    r.sharedMaterials = materials;
+                    converted++;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Story] Forest: {copies.Count} SunTemple materials converted to URP Lit on {converted} renderers.");
+        }
+
+        static Material UrpCopy(Material src)
+        {
+            var color = src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
+            color.a = 1f;
+            var mat = EditorAssetUtility.GetOrCreateLitMaterial($"{k_UrpMaterialFolder}/{src.name}_URP.mat", color);
+            mat.SetColor("_BaseColor", color);
+
+            var albedo = src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null;
+            mat.SetTexture("_BaseMap", albedo);
+            if (albedo != null && src.HasProperty("_MainTex"))
+                mat.SetTextureScale("_BaseMap", src.GetTextureScale("_MainTex"));
+            var normal = src.HasProperty("_BumpMap") ? src.GetTexture("_BumpMap") : null;
+            mat.SetTexture("_BumpMap", normal);
+            if (normal != null)
+                mat.EnableKeyword("_NORMALMAP");
+            else
+                mat.DisableKeyword("_NORMALMAP");
+            mat.SetFloat("_Smoothness", src.HasProperty("_Glossiness") ? src.GetFloat("_Glossiness") * 0.5f : 0.1f);
+
+            // Leaves and branch cards: cut out by the texture's alpha and visible from both sides.
+            var leaves = src.name.Contains("Branch") || src.name.Contains("Leaf") || src.name.Contains("Grass");
+            mat.SetFloat("_AlphaClip", leaves ? 1f : 0f);
+            mat.SetFloat("_Cutoff", leaves && src.HasProperty("_Cutoff") ? src.GetFloat("_Cutoff") : 0.5f);
+            mat.SetFloat("_Cull", leaves ? 0f : 2f);
+            if (leaves)
+            {
+                mat.EnableKeyword("_ALPHATEST_ON");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            }
+            else
+            {
+                mat.DisableKeyword("_ALPHATEST_ON");
+                mat.renderQueue = -1;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         static BossAI BuildBoss(Vector3 center, Vector3 entry, TMP_FontAsset font)
@@ -813,11 +1046,12 @@ namespace LightSouls.EditorTools
             foreach (var c in instance.GetComponentsInChildren<Collider>(true))
                 Object.DestroyImmediate(c);
 
-            // Feet on the NPC's floor, about 1.75 m tall.
-            if (RendererBoundsUtility.TryGetBounds(npc, instance.transform, out var b) && b.size.y > 0.01f)
+            // Feet on the NPC's floor, about 1.75 m tall. Measured on the baked skinned mesh: a SkinnedMeshRenderer's
+            // own bounds are only a loose box around its bones and left the character floating.
+            if (TryGetMeshBounds(npc, instance.transform, out var b) && b.size.y > 0.01f)
             {
                 instance.transform.localScale *= 1.75f / b.size.y;
-                RendererBoundsUtility.TryGetBounds(npc, instance.transform, out b);
+                TryGetMeshBounds(npc, instance.transform, out b);
                 var floor = FloorOffset(npc);
                 // Stand just behind the prompt and dialogue panel (they sit at local z = -0.17).
                 instance.transform.localPosition = new Vector3(0f, floor - b.min.y, Mathf.Max(0.1f, b.extents.z));
@@ -835,6 +1069,46 @@ namespace LightSouls.EditorTools
                 animator = instance.AddComponent<Animator>();
             animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
             animator.applyRootMotion = false;
+        }
+
+        /// <summary>Bounds of the actual vertices under <paramref name="root"/> (skinned meshes baked in their current pose), in <paramref name="space"/>.</summary>
+        static bool TryGetMeshBounds(Transform space, Transform root, out Bounds bounds)
+        {
+            bounds = default;
+            var found = false;
+            var baked = new Mesh();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                Vector3[] vertices;
+                Matrix4x4 toSpace;
+                if (r is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
+                {
+                    skinned.BakeMesh(baked, true);   // vertices in the renderer's space, scale included
+                    vertices = baked.vertices;
+                    toSpace = space.worldToLocalMatrix * Matrix4x4.TRS(r.transform.position, r.transform.rotation, Vector3.one);
+                }
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != null)
+                {
+                    vertices = filter.sharedMesh.vertices;
+                    toSpace = space.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                }
+                else
+                    continue;
+
+                foreach (var v in vertices)
+                {
+                    var p = toSpace.MultiplyPoint3x4(v);
+                    if (found)
+                        bounds.Encapsulate(p);
+                    else
+                    {
+                        bounds = new Bounds(p, Vector3.zero);
+                        found = true;
+                    }
+                }
+            }
+            Object.DestroyImmediate(baked);
+            return found;
         }
 
         /// <summary>Floor height below the NPC pivot, in NPC space: a raycast to the scene floor, else the bottom of its capsule.</summary>

@@ -28,6 +28,28 @@ namespace LightSouls.Quest
         bool m_CombatStarted;
         bool m_BossStarted;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor only: pressing Play in WolfArena itself (not coming from the workshop) would show an empty arena, since
+        /// the waves start only for an accepted quest and only gear picked up in the workshop appears on the rack.
+        /// Start as if the quest were accepted and every weapon taken. Runs before any Start().
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void StartQuestWhenPlayedDirectly()
+        {
+            if (WolfQuestRun.Stage != WolfQuestStage.Intro || FindFirstObjectByType<WolfArenaProgress>() == null)
+                return;
+            WolfQuestRun.TryAccept();
+            foreach (var loadout in FindObjectsByType<LightSouls.Interaction.SceneLoadout>(FindObjectsSortMode.None))
+            foreach (var id in loadout.GearIds)
+            {
+                WolfQuestRun.UnlockGear(id);
+                WolfQuestRun.TryAcquireGear(id);
+            }
+            Debug.Log("[WolfArena] Played directly in the editor: quest started with all gear, as if coming from the workshop.");
+        }
+#endif
+
         void OnEnable()
         {
             m_Encounter.Completed.AddListener(OnEncounterCompleted);

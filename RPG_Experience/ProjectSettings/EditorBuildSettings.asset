@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: "Assets/Sahne Dosyalar\u0131/AnaScene.unity"
+    guid: b8e6e2aba94dc884fba92a86afe57e0b
+  - enabled: 1
     path: Assets/LightSouls/Scenes/Hub.unity
     guid: 110d9fc35cb2e0142a658b5aeeb090fe
   - enabled: 1

@@ -38,13 +38,13 @@ namespace LightSouls.EditorTools
 
         static readonly Vector3 k_Spawn = Vector3.zero;
         static readonly Vector3 k_UstaSpot = new Vector3(-1.2f, 0f, 2.6f);
-        static readonly Vector3 k_BoardSpot = new Vector3(1.3f, 1.5f, 2.4f);
+        static readonly Vector3 k_BoardSpot = new Vector3(1.7f, 1.5f, 2.1f);
         static readonly Vector3 k_RackSpot = new Vector3(-3.45f, 0f, 5.4f);
-        static readonly Vector3 k_DummySpot = new Vector3(3.3f, 0f, 7.6f);
+        static readonly Vector3 k_DummySpot = new Vector3(2.7f, 0f, 7.5f);
         static readonly Vector3 k_RunePlaqueSpot = new Vector3(k_HalfWidth - 0.08f, 1.65f, 5.9f);
-        static readonly Vector3 k_CastSpot = new Vector3(0.6f, 0f, 7.6f);
+        static readonly Vector3 k_CastSpot = new Vector3(-0.2f, 0f, 7.5f);
 
-        static Material s_Plaster, s_Stone, s_Beam, s_Ceiling, s_Floor, s_Board, s_Frame, s_Dark, s_Forest, s_Rug, s_Flame, s_Gold;
+        static Material s_Plaster, s_Stone, s_Beam, s_Ceiling, s_Floor, s_Board, s_Frame, s_Dark, s_Forest, s_Rug, s_Flame, s_Gold, s_Straw, s_Sack, s_Rope;
 
         [MenuItem("LightSouls/Story/1b · Workshop Room Layout (Hub)")]
         static void BuildMenu()
@@ -278,21 +278,63 @@ namespace LightSouls.EditorTools
                 return;
             }
 
-            // Everything that stood on or by the rack moves with it as one piece (sword, staff, scroll, potions, potion sign).
-            var followers = new List<Transform>();
-            followers.AddRange(Object.FindObjectsByType<QuestScroll>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(c => c.transform.root));
-            followers.AddRange(Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(c => c.transform.root));
-            foreach (var name in new[] { "QuestSword", "QuestStaff", "PotionShelfInstructions" })
-            {
-                var go = GameObject.Find(name);
-                if (go != null)
-                    followers.Add(go.transform);
-            }
-            followers = followers.Where(f => f.parent == null).Distinct().ToList();   // roots only: children ride along
+            // Against the west wall, front (local -Z, where the gear is taken from) toward the room.
+            var r = rack.transform;
+            r.SetPositionAndRotation(k_RackSpot, Quaternion.Euler(0f, -90f, 0f));
 
-            // The rack's front (where the gear is taken from) is its local -Z: turn it to face the room (+X) from the west wall.
-            MoveRigid(rack.transform, k_RackSpot, Quaternion.Euler(0f, -90f, 0f), followers);
+            // A wider shelf (2 m), so nothing has to overlap: overlapping rigidbodies push each other off the rack.
+            const float shelfTop = 0.86f;
+            var shelf = r.Find("Rack Shelf");
+            if (shelf != null)
+                shelf.localScale = new Vector3(2f, shelf.localScale.y, shelf.localScale.z);
+            var supports = r.Cast<Transform>().Where(c => c.name == "Support").OrderBy(c => c.localPosition.x).ToArray();
+            for (var i = 0; i < supports.Length; i++)
+                supports[i].localPosition = new Vector3(i == 0 ? -0.85f : 0.85f, supports[i].localPosition.y, supports[i].localPosition.z);
+
+            // Every item lies flat on its own spot (rack space: x along the shelf, -z = front edge).
+            // Staff: its shaft is local Z (-0.33 … 0.64), laid along the shelf on the front-left.
+            var staff = Place(r, "QuestStaff", new Vector3(-0.655f, shelfTop + 0.04f, -0.15f), Quaternion.Euler(0f, 90f, 0f));
+            // Sword: handle at the pivot, blade along local Y; laid flat (blade face up) along the shelf on the back-left.
+            var sword = Place(r, "QuestSword", new Vector3(-0.9f, shelfTop + 0.027f, 0.15f), Quaternion.LookRotation(Vector3.up, Vector3.right));
+            // Scroll: sheet hangs below the handle; laid flat with the text facing up, readable from the front.
+            var scroll = Object.FindFirstObjectByType<QuestScroll>(FindObjectsInactive.Include);
+            if (scroll != null)
+                SetLocalPose(r, scroll.transform.root, new Vector3(0.3f, shelfTop + 0.017f, 0.2f), Quaternion.Euler(90f, 0f, 0f));
+            // Potions stand upright (pivot at the bottom) on the right end.
+            var potions = Object.FindObjectsByType<PotionBottle>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(p => p.transform.root).Distinct().OrderBy(p => p.name).ToArray();
+            for (var i = 0; i < potions.Length; i++)
+                SetLocalPose(r, potions[i], new Vector3(0.78f, shelfTop + 0.002f, -0.15f + 0.3f * i), Quaternion.identity);
+
+            // Anchors follow the items, in case anything snaps gear back to them.
+            if (staff != null && r.Find("Staff Anchor") is Transform sa)
+                sa.SetPositionAndRotation(staff.position, staff.rotation);
+            if (sword != null && r.Find("Sword Anchor") is Transform wa)
+                wa.SetPositionAndRotation(sword.position, sword.rotation);
+
+            // Potion instructions on a board on the wall above the potions and scroll.
+            var sign = GameObject.Find("PotionShelfInstructions");
+            if (sign != null)
+            {
+                SetLocalPose(r, sign.transform, new Vector3(0.55f, 1.32f, 0.5f), Quaternion.identity);
+                AddBacking(sign.transform, new Vector2(1.45f, 0.56f), 0f);
+            }
         }
+
+        static Transform Place(Transform rack, string name, Vector3 local, Quaternion localRotation)
+        {
+            var go = GameObject.Find(name);
+            if (go == null)
+            {
+                Debug.LogWarning($"[Story] '{name}' not found in the Hub.");
+                return null;
+            }
+            SetLocalPose(rack, go.transform, local, localRotation);
+            return go.transform;
+        }
+
+        static void SetLocalPose(Transform space, Transform t, Vector3 local, Quaternion localRotation) =>
+            t.SetPositionAndRotation(space.TransformPoint(local), space.rotation * localRotation);
 
         static void PlaceTraining(Transform room)
         {
@@ -300,8 +342,9 @@ namespace LightSouls.EditorTools
             if (target != null)
             {
                 var root = target.transform.root;
-                // The target's face is its local -Z: turn it to face the room (-X) from the east wall.
+                // Its face is local -Z: turn it to face the casting ring (-X), out from the east wall where it is easy to see.
                 root.SetPositionAndRotation(k_DummySpot, Quaternion.Euler(0f, 90f, 0f));
+                BuildScarecrow(root);
             }
 
             var rune = GameObject.Find("Rune Instructions");
@@ -325,6 +368,57 @@ namespace LightSouls.EditorTools
             var ring = EditorAssetUtility.CreatePart("Cast Spot", PrimitiveType.Cylinder, Child(room, "Decor"),
                 k_CastSpot + Vector3.up * 0.006f, new Vector3(0.9f, 0.004f, 0.9f), s_Gold, keepCollider: false);
             ring.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>
+        /// Turns the flat target board into a straw training dummy (kukla): post, straw body, sack head and arms,
+        /// with the target board (it still flashes green on a hit) shrunk onto its chest.
+        /// </summary>
+        static void BuildScarecrow(Transform target)
+        {
+            var old = target.Find("Story_Kukla");
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+
+            var support = target.Find("Support");
+            if (support != null && support.TryGetComponent<Renderer>(out var supportRenderer))
+                supportRenderer.enabled = false;
+
+            const float chest = 1.25f;
+            void Face(string name, Vector3 pos, Vector3 scale)
+            {
+                var part = target.Find(name);
+                if (part == null)
+                    return;
+                part.localPosition = pos;
+                part.localScale = scale;
+            }
+            Face("Board", new Vector3(0f, chest, -0.27f), new Vector3(0.48f, 0.48f, 0.05f));
+            Face("Aim Ring", new Vector3(0f, chest, -0.3f), new Vector3(0.36f, 0.012f, 0.36f));
+            Face("Bullseye", new Vector3(0f, chest, -0.31f), new Vector3(0.13f, 0.012f, 0.13f));
+
+            var k = new GameObject("Story_Kukla").transform;
+            k.SetParent(target, false);
+            EditorAssetUtility.CreatePart("Base", PrimitiveType.Cube, k, new Vector3(0f, 0.04f, 0f), new Vector3(0.7f, 0.08f, 0.7f), s_Beam, keepCollider: false);
+            EditorAssetUtility.CreatePart("Post", PrimitiveType.Cylinder, k, new Vector3(0f, 0.95f, 0f), new Vector3(0.1f, 0.95f, 0.1f), s_Beam, keepCollider: false);
+            EditorAssetUtility.CreatePart("Body", PrimitiveType.Cylinder, k, new Vector3(0f, chest - 0.05f, 0f), new Vector3(0.5f, 0.42f, 0.42f), s_Straw, keepCollider: false);
+            EditorAssetUtility.CreatePart("Belt", PrimitiveType.Cylinder, k, new Vector3(0f, chest - 0.42f, 0f), new Vector3(0.53f, 0.035f, 0.45f), s_Rope, keepCollider: false);
+            EditorAssetUtility.CreatePart("Neck", PrimitiveType.Cylinder, k, new Vector3(0f, chest + 0.4f, 0f), new Vector3(0.14f, 0.05f, 0.14f), s_Rope, keepCollider: false);
+            EditorAssetUtility.CreatePart("Head", PrimitiveType.Sphere, k, new Vector3(0f, chest + 0.62f, 0f), new Vector3(0.36f, 0.4f, 0.34f), s_Sack, keepCollider: false);
+            EditorAssetUtility.CreatePart("Eye L", PrimitiveType.Sphere, k, new Vector3(-0.07f, chest + 0.67f, -0.16f), Vector3.one * 0.05f, s_Rope, keepCollider: false);
+            EditorAssetUtility.CreatePart("Eye R", PrimitiveType.Sphere, k, new Vector3(0.07f, chest + 0.67f, -0.16f), Vector3.one * 0.05f, s_Rope, keepCollider: false);
+            EditorAssetUtility.CreatePart("Arms", PrimitiveType.Cylinder, k, new Vector3(0f, chest + 0.25f, 0f), new Vector3(0.08f, 0.7f, 0.08f), s_Beam, keepCollider: false,
+                Quaternion.Euler(0f, 0f, 90f));
+            EditorAssetUtility.CreatePart("Straw Hand L", PrimitiveType.Sphere, k, new Vector3(-0.7f, chest + 0.25f, 0f), new Vector3(0.14f, 0.18f, 0.14f), s_Straw, keepCollider: false);
+            EditorAssetUtility.CreatePart("Straw Hand R", PrimitiveType.Sphere, k, new Vector3(0.7f, chest + 0.25f, 0f), new Vector3(0.14f, 0.18f, 0.14f), s_Straw, keepCollider: false);
+
+            // Hits anywhere on the body count, not only on the small chest board.
+            if (target.TryGetComponent<BoxCollider>(out var box))
+            {
+                box.center = new Vector3(0f, 1.2f, -0.05f);
+                box.size = new Vector3(0.6f, 1.6f, 0.5f);
+                EditorUtility.SetDirty(box);
+            }
         }
 
         static void PlaceDoor()
@@ -389,20 +483,6 @@ namespace LightSouls.EditorTools
                 EditorAssetUtility.CreatePart("Foot", PrimitiveType.Cube, root, new Vector3(0f, -postTop + 0.03f, 0.06f),
                     new Vector3(0.5f, 0.06f, 0.4f), s_Frame, keepCollider: false);
             }
-        }
-
-        /// <summary>Moves <paramref name="pivot"/> to a new pose and carries every follower along, keeping their pose relative to it.</summary>
-        static void MoveRigid(Transform pivot, Vector3 position, Quaternion rotation, IEnumerable<Transform> followers)
-        {
-            var oldPos = pivot.position;
-            var oldInv = Quaternion.Inverse(pivot.rotation);
-            foreach (var f in followers)
-            {
-                var localPos = oldInv * (f.position - oldPos);
-                var localRot = oldInv * f.rotation;
-                f.SetPositionAndRotation(position + rotation * localPos, rotation * localRot);
-            }
-            pivot.SetPositionAndRotation(position, rotation);
         }
 
         static Transform Child(Transform parent, string name)
@@ -485,6 +565,9 @@ namespace LightSouls.EditorTools
             s_Board = TexMat("M_Workshop_Board", "wood_tiling_A.tif", null, new Color(0.22f, 0.14f, 0.09f), 0.2f);
             s_Frame = TexMat("M_Workshop_Frame", "wood_tiling_A.tif", null, new Color(0.4f, 0.26f, 0.15f), 0.3f);
             s_Rug = TexMat("M_Workshop_Rug", "det_fabric_A.tif", null, new Color(0.55f, 0.12f, 0.1f), 0.05f);
+            s_Straw = TexMat("M_Workshop_Straw", "det_fabric_A.tif", null, new Color(0.92f, 0.74f, 0.34f), 0.05f);
+            s_Sack = TexMat("M_Workshop_Sack", "det_fabric_A.tif", null, new Color(0.8f, 0.66f, 0.48f), 0.05f);
+            s_Rope = TexMat("M_Workshop_Rope", null, null, new Color(0.25f, 0.16f, 0.09f), 0.1f);
             s_Dark = TexMat("M_Workshop_Passage", null, null, new Color(0.04f, 0.06f, 0.05f), 0f);
             s_Forest = Emissive("M_Workshop_ForestLight", new Color(0.05f, 0.12f, 0.1f), new Color(0.12f, 0.35f, 0.3f));
             s_Flame = Emissive("M_Workshop_Flame", new Color(1f, 0.6f, 0.2f), new Color(2.4f, 1.2f, 0.35f));
