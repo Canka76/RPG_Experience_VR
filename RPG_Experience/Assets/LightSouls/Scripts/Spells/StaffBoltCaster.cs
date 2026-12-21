@@ -58,14 +58,22 @@ namespace LightSouls.Spells
         /// <summary>Fires one bolt if off cooldown (and the mana is there). Returns the bolt, or null.</summary>
         public FireballProjectile Fire()
         {
-            if (projectilePrefab == null || spawnPoint == null || Time.time < nextShotTime)
+            if (projectilePrefab == null || spawnPoint == null)
+            {
+                Debug.LogWarning("[Staff] No bolt: the bolt prefab or the staff tip is not set.", this);
+                return null;
+            }
+            if (Time.time < nextShotTime)
                 return null;
 
             Vector3 direction = spawnPoint.forward;
             if (direction.sqrMagnitude <= Mathf.Epsilon)
                 return null;
             if (manaCost > 0f && (PlayerStats.Instance == null || !PlayerStats.Instance.TrySpendMana(manaCost)))
+            {
+                Debug.Log("[Staff] No bolt: not enough mana.", this);
                 return null;
+            }
 
             nextShotTime = Time.time + cooldown;
             FireballProjectile bolt = Instantiate(projectilePrefab, spawnPoint.position, Quaternion.LookRotation(direction));
@@ -73,6 +81,7 @@ namespace LightSouls.Spells
             bolt.Launch(direction);
             PulseHand();
             SfxPlayer.Play(castCue, spawnPoint.position);
+            Debug.Log($"[Staff] Bolt fired from {spawnPoint.position} toward {direction}.", this);
             BoltFired?.Invoke(bolt);
             return bolt;
         }

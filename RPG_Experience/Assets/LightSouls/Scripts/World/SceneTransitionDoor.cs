@@ -53,6 +53,7 @@ namespace LightSouls.World
         public bool IsOpen { get; private set; }
 
         public string TargetScene => m_TargetScene;
+        public string SpawnPointId => m_SpawnPointId;
 
         public UnityEvent Opened => m_Opened;
 

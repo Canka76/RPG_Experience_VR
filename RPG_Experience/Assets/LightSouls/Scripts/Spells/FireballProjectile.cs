@@ -116,6 +116,7 @@ namespace LightSouls.Spells
         private void Impact(Collider hit)
         {
             impacted = true;
+            Debug.Log($"[Spell] {name} hit '{(hit != null ? hit.name : "nothing")}'.", hit);
             SfxPlayer.Play(impactCue, transform.position);
             if (explosionRadius > 0f)
                 Explode(transform.position);

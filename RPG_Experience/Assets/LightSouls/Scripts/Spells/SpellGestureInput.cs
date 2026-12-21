@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.XR;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace LightSouls.Spells
@@ -88,7 +91,7 @@ public sealed class SpellGestureInput : MonoBehaviour
             return;
         }
 
-        if (castGestureAction.action.IsPressed())
+        if (CastPressed())
         {
             if (!recording)
                 BeginGesture();
@@ -101,6 +104,37 @@ public sealed class SpellGestureInput : MonoBehaviour
 
         if (recording)
             CompleteGesture();
+    }
+
+    static readonly string[] k_TriggerControls = { "triggerPressed", "triggerButton" };
+
+    /// <summary>
+    /// The cast trigger: the assigned action (the right hand's), or the trigger of whichever hand holds the staff (it may
+    /// be the left), or in the editor either simulated hand's trigger (the XR simulator's T presses the active one).
+    /// </summary>
+    private bool CastPressed()
+    {
+        if (castGestureAction.action.IsPressed())
+            return true;
+        if (requiredGrab != null)
+            foreach (var interactor in requiredGrab.interactorsSelecting)
+                if (interactor is XRBaseInputInteractor hand && hand.activateInput != null && hand.activateInput.ReadIsPerformed())
+                    return true;
+#if UNITY_EDITOR
+        return TriggerHeld(XRController.rightHand) || TriggerHeld(XRController.leftHand);
+#else
+        return false;
+#endif
+    }
+
+    private static bool TriggerHeld(UnityEngine.InputSystem.InputDevice hand)
+    {
+        if (hand == null)
+            return false;
+        foreach (var control in k_TriggerControls)
+            if (hand.TryGetChildControl<ButtonControl>(control) is ButtonControl button && button.isPressed)
+                return true;
+        return false;
     }
 
     /// <summary>Stops and discards the current gesture.</summary>
@@ -147,9 +181,15 @@ public sealed class SpellGestureInput : MonoBehaviour
         recording = false;
 
         if (IsTap(pathLength, maximumTapPath))
+        {
+            Debug.Log($"[Staff] Trigger tap (tip moved {pathLength:0.00} m): basic bolt.", this);
             Tapped?.Invoke();
+        }
         else if (points.Count >= 2)
+        {
+            Debug.Log($"[Staff] Trigger stroke ({pathLength:0.00} m, {points.Count} points): rune drawing.", this);
             GestureCompleted?.Invoke(points.ToArray());
+        }
 
         points.Clear();
         pathLength = 0f;

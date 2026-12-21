@@ -37,6 +37,8 @@ namespace LightSouls.Interaction
             m_Grab = GetComponent<XRGrabInteractable>();
             m_Body = GetComponent<Rigidbody>();
             m_DefaultKinematic = m_Body.isKinematic;
+            // Grabbed with the ray (from the rack too), it flies into the hand instead of hanging at the ray's end.
+            m_Grab.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractableFarAttachMode.Near;
             GrabWithWholeBody();
             ApplyLock();
         }
@@ -124,8 +126,10 @@ namespace LightSouls.Interaction
                 ApplyLock();
         }
 
-        void OnSelected(SelectEnterEventArgs _)
+        void OnSelected(SelectEnterEventArgs args)
         {
+            // Press grip to take, press again to let go (not hold-to-carry).
+            ToggleGrip.Engage(args.interactorObject as UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor);
             QuestGearPickupEvents.RaiseGrabbed(this);
             if (WolfQuestRun.TryAcquireGear(m_Id))
                 Acquired?.Invoke();
