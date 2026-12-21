@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace LightSouls.Interaction
 {
@@ -25,6 +27,11 @@ namespace LightSouls.Interaction
         [SerializeField] private bool filterTargetLayers;
         [SerializeField] private LayerMask targetLayers = ~0;
 
+        [Header("Hit feel")]
+        [Tooltip("Controller rumble when the blade lands a hit (0 turns it off).")]
+        [SerializeField, Range(0f, 1f)] private float hitHapticAmplitude = 0.75f;
+        [SerializeField, Min(0f)] private float hitHapticDuration = 0.09f;
+
         [SerializeField] private UnityEvent onHit = new UnityEvent();
 
         private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
@@ -33,6 +40,7 @@ namespace LightSouls.Interaction
         private float pointSpeed;
         private bool hasPreviousSample;
         private bool swingActive;
+        private XRGrabInteractable grab;
 
         private void Awake()
         {
@@ -40,6 +48,7 @@ namespace LightSouls.Interaction
                 hitCollider = GetComponent<Collider>();
             if (swordBody == null)
                 swordBody = GetComponentInParent<Rigidbody>();
+            grab = GetComponentInParent<XRGrabInteractable>();
         }
 
         private void FixedUpdate()
@@ -94,9 +103,22 @@ namespace LightSouls.Interaction
 
                 damagedTargets.Add(damageable);
                 if (damageable.TakeDamage(damage) > 0f)
+                {
+                    PulseHand();
                     onHit.Invoke();
+                }
                 return;
             }
+        }
+
+        /// <summary>A short rumble in the hand that holds the sword, so a landed hit is felt as well as seen.</summary>
+        private void PulseHand()
+        {
+            if (hitHapticAmplitude <= 0f || grab == null)
+                return;
+            foreach (var interactor in grab.interactorsSelecting)
+                if (interactor is XRBaseInputInteractor hand)
+                    hand.SendHapticImpulse(hitHapticAmplitude, hitHapticDuration);
         }
 
         private Vector3 GetBladeSamplePosition()

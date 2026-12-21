@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
@@ -6,7 +7,7 @@ using UnityEngine.Events;
 namespace LightSouls.Combat
 {
     /// <summary>Hybrid boss controller with melee, ranged, telegraph, phase, and IDamageable hooks.</summary>
-    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable
+    public sealed class BossAI : MonoBehaviour, LightSouls.Player.IDamageable, IEnemyHealth
     {
         public enum BossPhase { PhaseOne, PhaseTwo, Dead }
         private enum AttackType { Melee, Ranged }
@@ -27,6 +28,10 @@ namespace LightSouls.Combat
         [SerializeField] private string meleeAttackTrigger = "MeleeAttack";
         [SerializeField] private string rangedAttackTrigger = "RangedAttack";
         [SerializeField] private string deathTrigger = "Die";
+        [Tooltip("Trigger of the hit-reaction state; skipped when the controller has no such parameter.")]
+        [SerializeField] private string hitTrigger = "Hit";
+        [Tooltip("A boss flinches visibly at most this often, and never in the middle of an attack.")]
+        [SerializeField, Min(0f)] private float hitReactionInterval = 1.2f;
 
         [Header("Health and phases")]
         [SerializeField, Min(0.01f)] private float maxHealth = 200f;
@@ -64,6 +69,9 @@ namespace LightSouls.Combat
         private int meleeAttackTriggerHash;
         private int rangedAttackTriggerHash;
         private int deathTriggerHash;
+        private int hitTriggerHash;
+        private bool hasHitTrigger;
+        private float nextHitReactionTime;
         private bool hasMovingBool;
         private bool hasMeleeAttackTrigger;
         private bool hasRangedAttackTrigger;
@@ -75,6 +83,7 @@ namespace LightSouls.Combat
         public float MaxHealth => maxHealth;
         public UnityEvent TelegraphStarted => onTelegraph;
         public UnityEvent Died => onDied;
+        public event Action<float> Damaged;
 
         private void Awake()
         {
@@ -91,6 +100,13 @@ namespace LightSouls.Combat
             currentHealth = maxHealth;
             phase = BossPhase.PhaseOne;
             CacheAnimatorParameters();
+
+            var feedback = GetComponent<EnemyHitFeedback>();
+            if (feedback == null)
+            {
+                feedback = gameObject.AddComponent<EnemyHitFeedback>();
+                feedback.ConfigureForBoss();
+            }
         }
 
         private void Update()
@@ -129,8 +145,16 @@ namespace LightSouls.Combat
             currentHealth -= applied;
             UpdatePhase();
             if (currentHealth <= 0f)
+            {
                 Die();
+            }
+            else if (attackRoutine == null && Time.time >= nextHitReactionTime)
+            {
+                nextHitReactionTime = Time.time + hitReactionInterval;
+                TriggerAnimation(hitTriggerHash, hasHitTrigger);
+            }
 
+            Damaged?.Invoke(applied);
             return applied;
         }
 
@@ -277,6 +301,8 @@ namespace LightSouls.Combat
                 StopCoroutine(attackRoutine);
             attackRoutine = null;
             StopMoving();
+            if (animator != null && hasHitTrigger)
+                animator.ResetTrigger(hitTriggerHash);
             TriggerAnimation(deathTriggerHash, hasDeathTrigger);
             onDied.Invoke();
             if (destroyOnDeath)
@@ -296,6 +322,8 @@ namespace LightSouls.Combat
             hasMeleeAttackTrigger = HasAnimatorParameter(meleeAttackTriggerHash, AnimatorControllerParameterType.Trigger);
             hasRangedAttackTrigger = HasAnimatorParameter(rangedAttackTriggerHash, AnimatorControllerParameterType.Trigger);
             hasDeathTrigger = HasAnimatorParameter(deathTriggerHash, AnimatorControllerParameterType.Trigger);
+            hitTriggerHash = string.IsNullOrEmpty(hitTrigger) ? 0 : Animator.StringToHash(hitTrigger);
+            hasHitTrigger = HasAnimatorParameter(hitTriggerHash, AnimatorControllerParameterType.Trigger);
         }
 
         private bool HasAnimatorParameter(int hash, AnimatorControllerParameterType type)

@@ -37,7 +37,7 @@ namespace LightSouls.Locomotion
 
         [Header("Movement (left stick)")]
         [SerializeField, Tooltip("Teleport: aim and release to jump (needs Teleportation Areas). Smooth Move: walk with the stick.")]
-        LocomotionMode m_Mode = LocomotionMode.Teleport;
+        LocomotionMode m_Mode = LocomotionMode.SmoothMove;
 
         [SerializeField, Range(0.5f, 6f), Tooltip("Walking speed in metres per second (Smooth Move only).")]
         float m_MoveSpeed = 2f;
@@ -60,6 +60,9 @@ namespace LightSouls.Locomotion
         [SerializeField, Tooltip("Optional. Found in children (under the Main Camera) when empty.")]
         TunnelingVignetteController m_Vignette;
 
+        [SerializeField, Range(0.05f, 1f), Tooltip("Width of the black ring compared with the toolkit's default (0.2 = a fifth as wide).")]
+        float m_VignetteRingScale = 0.2f;
+
         void Start()
         {
             var snapTurn = GetComponentInChildren<SnapTurnProvider>(true);
@@ -81,6 +84,33 @@ namespace LightSouls.Locomotion
                 DisableContinuousLocomotion();
                 RegisterWithVignette(teleport, m_TeleportDelay, snapTurn);
             }
+
+            NarrowVignette();
+        }
+
+        /// <summary>
+        /// Shrinks the dark ring of the comfort vignette: the default left only a small porthole while moving. The ring is
+        /// the part outside the aperture, so (1 - aperture) is scaled, for the defaults and every provider's own override.
+        /// </summary>
+        void NarrowVignette()
+        {
+            if (m_Vignette == null)
+                m_Vignette = GetComponentInChildren<TunnelingVignetteController>(true);
+            if (m_Vignette == null)
+                return;
+
+            Narrow(m_Vignette.defaultParameters);
+            foreach (var entry in m_Vignette.locomotionVignetteProviders)
+                if (entry.overrideDefaultParameters)
+                    Narrow(entry.overrideParameters);
+        }
+
+        void Narrow(VignetteParameters parameters)
+        {
+            if (parameters == null)
+                return;
+            parameters.apertureSize = 1f - (1f - parameters.apertureSize) * m_VignetteRingScale;
+            parameters.featheringEffect *= Mathf.Lerp(0.5f, 1f, m_VignetteRingScale);
         }
 
         ContinuousMoveProvider ConfigureSmoothMove()
