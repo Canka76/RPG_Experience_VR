@@ -43,6 +43,14 @@ namespace LightSouls.Quest
 
         Phase m_Phase;
         int m_GoblinsLeft;
+        bool m_TrailPointsIn;
+        int m_MessageId;
+
+        // The mine is dark on purpose, but the player has to find the way: a soft lantern follows the head.
+        static readonly Color k_LanternColor = new Color(1f, 0.82f, 0.6f);
+        const float k_LanternIntensity = 1.6f;
+        const float k_LanternRange = 7f;
+        const float k_GoblinNoteSeconds = 4f;
         Vector3 m_HeartScale;
         Camera m_Head;
 
@@ -90,6 +98,7 @@ namespace LightSouls.Quest
                 if (goblin != null)
                     goblin.gameObject.SetActive(false);
 
+            AddLantern();
             if (DungeonQuestRun.Stage == DungeonQuestStage.Active)
             {
                 m_Phase = Phase.Preparing;
@@ -152,7 +161,33 @@ namespace LightSouls.Quest
             }
             m_Phase = Phase.Goblins;
             if (m_GoblinsLeft == 0)
+            {
                 StartCoroutine(OpenBossGate());
+                yield break;
+            }
+            // Only the first hall's goblins see the player from the entrance; the rest wait deeper in. The light trail
+            // (the way out, later) shows the way in for now, flowing deeper into the mine.
+            if (m_ExitTrail != null)
+            {
+                m_ExitTrail.Reverse();
+                m_TrailPointsIn = true;
+                m_ExitTrail.Ignite();
+            }
+        }
+
+        void AddLantern()
+        {
+            var head = Head();
+            if (head == null || head.transform.Find("Mine Lantern") != null)
+                return;
+            var lantern = new GameObject("Mine Lantern").AddComponent<Light>();
+            lantern.transform.SetParent(head.transform, false);
+            lantern.transform.localPosition = new Vector3(0f, 0.1f, 0.1f);
+            lantern.type = LightType.Point;
+            lantern.color = k_LanternColor;
+            lantern.intensity = k_LanternIntensity;
+            lantern.range = k_LanternRange;
+            lantern.shadows = LightShadows.None;
         }
 
         void OnGoblinDied()
@@ -162,6 +197,9 @@ namespace LightSouls.Quest
             m_GoblinsLeft--;
             if (m_GoblinsLeft <= 0)
                 StartCoroutine(OpenBossGate());
+            else
+                StartCoroutine(ShowFor($"Bir goblin düştü · {m_GoblinsLeft} kaldı\n<size=60%>Işık yolunu izle, derinlere ilerle</size>",
+                    k_GoblinNoteSeconds));
         }
 
         IEnumerator OpenBossGate()
@@ -253,8 +291,22 @@ namespace LightSouls.Quest
             RenderSettings.ambientLight = Color.Lerp(m_DarkAmbient, m_ClearAmbient, k);
         }
 
+        IEnumerator ShowFor(string text, float seconds)
+        {
+            ShowMessage(text);
+            var id = m_MessageId;
+            yield return new WaitForSecondsRealtime(seconds);
+            if (id == m_MessageId && m_Phase == Phase.Goblins)
+                HideMessage();
+        }
+
         void ShowVictory()
         {
+            if (m_TrailPointsIn && m_ExitTrail != null)
+            {
+                m_ExitTrail.Reverse();   // the trail now leads out again
+                m_TrailPointsIn = false;
+            }
             ShowMessage("Gölge Kalbi paramparça!\nKaranlık dağılıyor · Köye dön");
             if (m_ExitSign != null)
                 m_ExitSign.text = "Köye Dön";
@@ -288,6 +340,7 @@ namespace LightSouls.Quest
         {
             if (m_StatusMessage == null)
                 return;
+            m_MessageId++;
             m_StatusMessage.text = text;
             var head = Head();
             if (head != null)

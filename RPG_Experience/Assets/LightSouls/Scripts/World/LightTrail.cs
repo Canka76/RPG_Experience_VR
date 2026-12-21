@@ -71,6 +71,25 @@ namespace LightSouls.World
             }
         }
 
+        /// <summary>
+        /// Turns the trail around: it lights and swells from its last mote toward its first (e.g. into the mine instead
+        /// of out of it). Can be called again, also while lit, to point it back.
+        /// </summary>
+        public void Reverse()
+        {
+            if (m_Lit == null)
+                return;   // before Awake
+            System.Array.Reverse(m_Motes);
+            System.Array.Reverse(m_BaseScales);
+            System.Array.Reverse(m_BasePositions);
+            System.Array.Reverse(m_Lit);
+            if (m_Marks.Length == m_Motes.Length)
+            {
+                System.Array.Reverse(m_Marks);
+                System.Array.Reverse(m_MarkScales);
+            }
+        }
+
         /// <summary>Lights the trail from its first mote to its last. Calling it again does nothing.</summary>
         public void Ignite()
         {

@@ -311,13 +311,16 @@ namespace LightSouls.Interaction
         {
             var grab = item.Gear.Grab;
             var manager = grab.interactionManager;
-            if (interactor == null || manager == null || !interactor.isSelectActive)
+            // Weapons are press-to-hold (ToggleGrip), so an input hand takes it even when the grip was only tapped
+            // (or never pressed: the editor keys). Waiting in front of the hand, unheld, it could not cast or cut.
+            var toggles = interactor is UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor;
+            if (interactor == null || manager == null || (!toggles && !interactor.isSelectActive))
             {
                 MakeReady(item);
                 return;
             }
 
-            // Let go of whatever the hand holds and take the weapon instead, while the grip is still held.
+            // Let go of whatever the hand holds and take the weapon instead.
             foreach (var selected in new List<IXRSelectInteractable>(interactor.interactablesSelected))
                 manager.SelectExit(interactor, selected);
             SetGearLayer(item, false);
@@ -326,7 +329,10 @@ namespace LightSouls.Interaction
             item.Gear.transform.SetPositionAndRotation(pose.position, pose.rotation);
             manager.SelectEnter(interactor, (IXRSelectInteractable)grab);
             if (!grab.isSelected)
+            {
+                Debug.LogWarning($"[Inventory] {item.Gear.Id} could not be put in the hand; it waits there to be gripped.", item.Gear);
                 MakeReady(item);
+            }
         }
 
         void MakeReady(Item item)
