@@ -42,6 +42,13 @@ namespace LightSouls.Combat
 
         [Header("Detection and attack")]
         [SerializeField, Min(0f)] private float detectionRange = 8f;
+
+        /// <summary>How far (flat, to the player's head) this enemy notices the player. Raised to send it hunting.</summary>
+        public float DetectionRange
+        {
+            get => detectionRange;
+            set => detectionRange = Mathf.Max(0f, value);
+        }
         [SerializeField, Min(0f)] private float attackRange = 1.5f;
         [SerializeField, Min(0f)] private float attackCooldown = 1.5f;
         [SerializeField, Min(0f)] private float attackDamage = 10f;
