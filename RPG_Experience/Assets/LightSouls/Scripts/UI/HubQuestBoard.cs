@@ -1,16 +1,15 @@
 using LightSouls.Quest;
-using LightSouls.World;
 using TMPro;
 using UnityEngine;
 
 namespace LightSouls.UI
 {
+    /// <summary>The courtyard's notice board: one short "what now" line for the wolf quest's current stage.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(TextMeshPro))]
     public sealed class HubQuestBoard : MonoBehaviour
     {
         [SerializeField] HubQuestGiver m_QuestGiver;
-        [SerializeField] SceneTransitionDoor m_ArenaDoor;
 
         TMP_Text m_Text;
 
@@ -18,27 +17,28 @@ namespace LightSouls.UI
 
         void OnEnable()
         {
-            m_QuestGiver.Accepted.AddListener(Refresh);
-            m_QuestGiver.TurnedIn.AddListener(Refresh);
-            m_ArenaDoor.Opened.AddListener(Refresh);
+            if (m_QuestGiver != null)
+                m_QuestGiver.StateChanged += Refresh;
             Refresh();
         }
 
         void OnDisable()
         {
-            m_QuestGiver.Accepted.RemoveListener(Refresh);
-            m_QuestGiver.TurnedIn.RemoveListener(Refresh);
-            m_ArenaDoor.Opened.RemoveListener(Refresh);
+            if (m_QuestGiver != null)
+                m_QuestGiver.StateChanged -= Refresh;
         }
 
         void Refresh()
         {
+            var hasGear = m_QuestGiver != null && m_QuestGiver.HasGear;
             m_Text.text = WolfQuestRun.Stage switch
             {
-                WolfQuestStage.Intro => "Bilge Usta'nın Atölyesi\nUsta'yı işaret et ve kavrama tuşuyla konuş.",
-                WolfQuestStage.Active when m_ArenaDoor.IsOpen => "Orman kapısı açık\nÖnce sağdaki kuklada ateş topunu dene.",
-                WolfQuestStage.Active => "Görev alındı\nSoldaki raftan kılıcı veya asayı al.",
+                WolfQuestStage.Intro => "Bilge Usta'nın Avlusu\nUsta'yı işaret et ve kavrama tuşuyla konuş.",
+                WolfQuestStage.Active when hasGear => "Orman yolu açık\nAvludan çık ve köyün orman kapısına git.",
+                WolfQuestStage.Active => "Görev alındı\nSoldaki raftan kılıcı al.",
                 WolfQuestStage.Cleared => "Alfa Kurt yenildi\nBilge Usta'yla konuş.",
+                WolfQuestStage.TurnedIn when DungeonQuestRun.Stage == DungeonQuestStage.Active => "Ödül: Işık Asası\nRaftan asayı al, kuklada ateş topunu dene, sonra madene git.",
+                WolfQuestStage.TurnedIn when DungeonQuestRun.Stage == DungeonQuestStage.Cleared => "Gölge Kalbi kırıldı\nBilge Usta'yla konuş.",
                 WolfQuestStage.TurnedIn => "Işık geri döndü\nOyun tamamlandı · Teşekkürler!",
                 _ => string.Empty
             };

@@ -15,7 +15,7 @@ namespace LightSouls.EditorTools
     /// Puts the workshop's gameplay objects into the Hub courtyard (built by LightSouls/World/Build Hub Courtyard) in
     /// the order the player uses them:
     ///   arrival by the south wall → Bilge Usta ahead on the left, quest board on the right → armory rack against the
-    ///   west wall → straw training dummy in the north-east → forest door against the north wall.
+    ///   west wall → straw training dummy in the north-east. The gate back to the village is in the south wall behind the arrival.
     /// The courtyard's size is read from "Workshop Floor" (the courtyard builder fits it to the walls), so this follows
     /// the courtyard if it changes. Only gameplay objects are moved; the courtyard itself is not touched.
     /// Everything this adds lives under Story_WorkshopDecor (or Story_* children) and is rebuilt on every run.
@@ -23,6 +23,9 @@ namespace LightSouls.EditorTools
     public static class WorkshopRoomBuilder
     {
         const string k_DecorRoot = "Story_WorkshopDecor";
+
+        /// <summary>The village SpawnPoint in front of Usta's courtyard door (built by StoryPassBuilder).</summary>
+        public const string CourtyardReturnSpawn = "village-from-avlu";
         const string k_Tex = "Assets/ThirdParty/Environments/SunTemple/Content/Textures/";
 
         static Material s_Beam, s_Board, s_Frame, s_Rug, s_Gold, s_Straw, s_Sack, s_Rope;
@@ -76,7 +79,7 @@ namespace LightSouls.EditorTools
             PlaceArmory(yard);
             PlaceTraining(yard, decor);
             PlaceDoor(yard);
-            Debug.Log($"[Story] Workshop laid out in the {yard.Half * 2f:0.#} m courtyard: Usta → armory (west) → dummy (north-east) → forest door (north).");
+            Debug.Log($"[Story] Workshop laid out in the {yard.Half * 2f:0.#} m courtyard: Usta → armory (west) → dummy (north-east) → village gate (south).");
         }
 
         // ------------------------------------------------------------------ placement
@@ -220,15 +223,24 @@ namespace LightSouls.EditorTools
 
         static void PlaceDoor(Yard yard)
         {
+            // The courtyard's only gate leads back out to the village (the forest is reached from the village's forest gate).
             var door = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .FirstOrDefault(d => d.TargetScene == "WolfArena");
+                .FirstOrDefault(d => d.TargetScene == "WolfArena" || d.TargetScene == "AnaScene");
             if (door == null)
             {
-                Debug.LogWarning("[Story] Forest door (target WolfArena) not found: not moved.");
+                Debug.LogWarning("[Story] Courtyard gate (SceneTransitionDoor) not found: not moved.");
                 return;
             }
-            // Against the north wall, left of the statue; its walk-in side (local -Z) faces the courtyard.
-            door.transform.SetPositionAndRotation(yard.At(-2f, yard.Half - 0.15f), Quaternion.identity);
+            var doorSo = new SerializedObject(door);
+            doorSo.FindProperty("m_TargetScene").stringValue = "AnaScene";
+            doorSo.FindProperty("m_SpawnPointId").stringValue = CourtyardReturnSpawn;
+            doorSo.FindProperty("m_RequireOpen").boolValue = false;   // always open: walk in to leave
+            doorSo.ApplyModifiedPropertiesWithoutUndo();
+            door.gameObject.name = "Avlu Kapısı (Köye)";
+
+            // Against the south wall right behind the arrival spot: you come in through it and leave through it.
+            // Its walk-in side (local -Z) faces the courtyard.
+            door.transform.SetPositionAndRotation(yard.At(0f, -(yard.Half - 0.15f)), Quaternion.Euler(0f, 180f, 0f));
 
             var sign = door.transform.Find("Route Sign");
             if (sign != null)
@@ -242,7 +254,8 @@ namespace LightSouls.EditorTools
                     text.enableAutoSizing = true;
                     text.fontSizeMin = 0.8f;
                     text.fontSizeMax = 2.2f;
-                    text.color = new Color(0.75f, 1f, 0.85f);
+                    text.color = new Color(1f, 0.88f, 0.6f);
+                    text.text = "Köye Çıkış";
                     EditorUtility.SetDirty(text);
                 }
                 AddBacking(sign, new Vector2(2.2f, 0.34f), 0f);

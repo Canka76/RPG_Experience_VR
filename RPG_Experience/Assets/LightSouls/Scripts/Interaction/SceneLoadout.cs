@@ -20,8 +20,13 @@ namespace LightSouls.Interaction
             }
         }
 
+        /// <summary>Superseded by <see cref="PlayerInventory"/>, which keeps carried gear on the left hand. Kept for old scenes.</summary>
+        [SerializeField] bool m_SpawnAtAnchors;
+
         void Start()
         {
+            if (!m_SpawnAtAnchors)
+                return;
             for (var index = 0; index < m_Prefabs.Length; ++index)
             {
                 var prefab = m_Prefabs[index];

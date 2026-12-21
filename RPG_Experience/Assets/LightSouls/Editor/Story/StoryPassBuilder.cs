@@ -12,13 +12,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
+using UnityEngine.Rendering;
 
 namespace LightSouls.EditorTools
 {
     /// <summary>
     /// Story pass for the delivery build: "Işıkköy'ün Son Işığı".
-    /// AnaScene = the village (Bilge Usta and three villagers talk; door to the workshop). Hub = Usta's workshop (quest, gear, ending banner).
-    /// WolfArena = the Dark Forest (trees, fog) with the Alpha Wolf boss after the last wave.
+    /// AnaScene = the village (Bilge Usta and three villagers talk; door to Usta's courtyard; forest gate). Hub = Usta's courtyard (quest, gear, dummy, ending banner; its gate leads back to the village).
+    /// WolfArena = the Dark Forest (trees, fog) with the Alpha Wolf boss after the last wave, reached through the village forest gate.
     /// Every step can be re-run: objects named Story_* are rebuilt each time.
     /// </summary>
     public static class StoryPassBuilder
@@ -37,30 +38,88 @@ namespace LightSouls.EditorTools
         // ------------------------------------------------------------------ story text
         static readonly string[] k_UstaIntro =
         {
-            "Atölyeme hoş geldin. Seni burada ormana hazırlayacağım.",
+            "Avluma hoş geldin. Seni burada ormana hazırlayacağım.",
             "Karanlık kurtları çıldırttı. Başlarında gölgeye bürünmüş bir Alfa Kurt var.",
-            "Soldaki raftan kılıcı ve asayı al. İksirler de aynı rafta.",
-            "Asayı sağ eline al, tetiği basılı tutup ters üçgen çiz ve bırak. Sağdaki kuklada dene.",
-            "Hazır olduğunda karşı duvardaki orman kapısından geç. Alfa'yı yen ve ışığı geri getir."
+            "Soldaki raftan kılıcı al. Kurtlar hızlıdır, yakından saldırır; onlara en iyi cevap keskin bir kılıçtır. İksirler de aynı rafta.",
+            "Kılıcı bıraktığında sol kalçana yerleşir. Çekmek için sağ elini kalçana götür ve kavra; geri koymak için oraya getir ve bırak. Düşürürsen kendiliğinden geri gelir.",
+            "Hazır olduğunda arkandaki kapıdan köye çık. Köyün kenarındaki orman kapısı artık sana açık. Alfa'yı yen ve ışığı geri getir."
         };
-        static readonly string[] k_UstaAwaitingGear = { "Önce raftan bir silah al. Kılıç da asa da iş görür." };
-        static readonly string[] k_UstaActive = { "Orman kapısı açık. Kurtları dağıt, Alfa'yı yen ve bana dön." };
+        static readonly string[] k_UstaAwaitingGear = { "Önce raftan kılıcı al. Kurtlara karşı ona ihtiyacın olacak." };
+        static readonly string[] k_UstaActive = { "Köyün orman kapısı artık açık. Avludan çık, tabelayı takip et. Kurtları dağıt, Alfa'yı yen ve bana dön." };
+
+        // Bilge Usta in the village, once the quest has moved on (QuestStageLines swaps them in when the village loads).
+        static readonly string[] k_VillageUstaActive =
+        {
+            "Hazırsın. Orman kapısı köyün kenarında, üstünde tabelası var.",
+            "Kurtları dağıt, Alfa'yı yen. Sonra avluma dön."
+        };
+        static readonly string[] k_VillageUstaCleared =
+        {
+            "Ormandan uluma gelmiyor artık. Başardın!",
+            "Ama gökyüzü hâlâ kapalı, fark ettin mi? Avluma gel, anlatmam gereken bir şey var."
+        };
+        static readonly string[] k_VillageUstaDungeon =
+        {
+            "Eski madenin kapısı köyün öbür ucunda, üstünde tabelası var. Asanı yanından ayırma.",
+            "Unutma: koridorda dövüş, kristal fırlatanları uzaktan ateşle indir. Grukk vurmadan önce durur, o an geri çekil.",
+            "Gölge Kalbi'ni kır. Hem goblinler hem ışık geri döner."
+        };
+        static readonly string[] k_VillageUstaDungeonCleared =
+        {
+            "Hissediyor musun? Güneş bulutları yırtıyor!",
+            "Avluma gel, kahraman. Son sözüm seni orada bekliyor."
+        };
+        static readonly string[] k_VillageUstaFinished = { "Işık geri döndü, goblinler de kendine geldi. Işıkköy seni hiç unutmayacak." };
+
+        const string k_CourtyardName = "Usta'nın Avlusu";
+        const string k_ForestGateRoot = "Story_ForestGate";
+        const string k_FromForestSpawn = "village-from-forest";
+        const string k_MineGateRoot = "Story_MineGate";
+        public const string FromDungeonSpawn = "village-from-dungeon";
+        public const string DungeonEntrySpawn = "dungeon-entry";
+        public const string DungeonSceneName = "Dungeon";
+        // The wolf turn-in: reward, the goblins' story and Usta's tactics for the mine. Finishing it opens the mine gate.
         static readonly string[] k_UstaCleared =
         {
-            "Alfa Kurt düştü! Ormanın ışığını yeniden hissediyorum.",
-            "Işıkköy sana borçlu, kahraman. Al, gücünü yenile."
+            "Alfa Kurt düştü! Işıkköy sana borçlu, kahraman. Ama gökyüzü hâlâ kapalı.",
+            "Kurtları çıldırtan Alfa değildi. Karanlık daha derinden, köyün eski madeninden geliyor.",
+            "Madende goblinler yaşar. Yıllarca bize kristal getirdiler, ekmek götürdüler. İyi komşulardı.",
+            "Reisleri Grukk fazla derin kazdı ve kara bir kristal buldu: Gölge Kalbi. Karanlığı ormana sızdı, kurtları çıldırttı.",
+            "Goblinleri ise taşa çevirdi, sırtlarında kristal büyüttü. Kurtlar köye dayanınca bunu bizim işimiz sandılar. Artık bizi düşman biliyorlar.",
+            "Ödülün raflarda: Işık Asası. Bu asayı al. Kristali kılıç kırmaz, ancak ışık kırar.",
+            "Asa sırtında taşınır: sağ omzunun üstünden uzan ve kavra. Tetiği basılı tutup ters üçgen çiz ve bırak: ateş topu. Önce sağdaki kuklada dene.",
+            "Dinle: dar koridorlarda dövüş, tek tek gelsinler. İri yumruklular ağır vurur; yaklaşmadan ateşle, yaklaşırlarsa geri çekil.",
+            "Kristal fırlatanları önce yak, uzaktan seni yıpratırlar. Grukk vurmadan önce bir an durur: o an geri çekil, sütunların arkasına saklan ve oradan ateş et.",
+            "Gölge Kalbi'ni kırarsan karanlık dağılır, goblinler uyanır ve güneş geri döner. Maden kapısı artık açık. Asanı al ve git, kahraman."
         };
-        static readonly string[] k_UstaTurnedIn = { "Işık geri döndü. Köyümüz artık güvende. Teşekkürler, kahraman." };
+        static readonly string[] k_UstaTurnedIn = { "Maden kapısı köyün öbür ucunda. Gölge Kalbi'ni kır, ışığı geri getir." };
+        static readonly string[] k_UstaDungeonActive =
+        {
+            "Maden kapısı köyün öbür ucunda, tabelayı takip et. Ateş topunu kuklada denemeyi unutma.",
+            "Koridorda dövüş, kristal fırlatanları önce yak. Grukk durunca geri çekil, sütunların arkasından ateş et."
+        };
+        static readonly string[] k_UstaDungeonCleared =
+        {
+            "Gölge Kalbi kırıldı... Güneşi görüyor musun? Yıllardır bu kadar parlak olmamıştı.",
+            "Grukk'un taş kabuğu çatladı. Altından yorgun, yaşlı bir goblin çıktı. Bu sabah özür dilemeye geldiler.",
+            "Işıkköy'ün ışığı sensin, kahraman. Teşekkürler."
+        };
+        static readonly string[] k_UstaFinished = { "Işık geri döndü. Köyümüz de, madendeki dostlarımız da artık güvende." };
 
         struct Villager
         {
             public string Name, Model;
             public string[] Lines;
+            // After the wolves (back from the forest), once the mine is open, and at the end (each in their own voice).
+            public string[] WolfCleared, Dungeon, Finished;
         }
 
         const string k_VillageScene = "Assets/Sahne Dosyaları/AnaScene.unity";
         const string k_VillageModel = "Assets/Sahne Dosyaları/Baslangic_Koyu_Unity/Baslangic_Koyu.fbx";
         const float k_NpcPivotHeight = 1.45f;   // WorkshopNpc's pivot sits at head height (its capsule reaches 1.35 m below it)
+        // How far in front of the character's chest the talk point sits. Its panel is a further 0.17 m out, so the box
+        // floats just in front of the body (it must not cut into the character) without standing in the middle of the street.
+        const float k_NpcTalkGap = 0.06f;
 
         static readonly Villager[] k_Villagers =
         {
@@ -71,19 +130,33 @@ namespace LightSouls.EditorTools
                 {
                     "Sonunda geldin, yolcu! Işıkköy'e hoş geldin.",
                     "Ormanın ışığı her gece biraz daha sönüyor. Kurtlar köyümüzün kapısına dayandı.",
-                    "Önce köylülerle konuş, sonra atölyeme gel. Seni orada savaşa hazırlayacağım.",
-                    "Atölyem şu evde, kapısının üstünde tabelası var. Tokmağı tut, kapıyı aç ve içeri gir."
+                    "Önce köylülerle konuş, sonra avluma gel. Seni orada savaşa hazırlayacağım.",
+                    "Avlumun kapısı şurada, üstünde tabelası var. Tokmağı tut, kapıyı aç ve geç.",
+                    "Ormana köyün kenarındaki kapıdan gidilir. Ama seni hazırlamadan o kapı açılmaz."
                 }
+                // Bilge Usta's later lines are k_VillageUsta*.
             },
             new Villager
             {
                 Name = "Demirci", Model = "Black Smith/BlackSmith.fbx",
                 Lines = new[]
                 {
-                    "Ustanın atölyesindeki kılıcı ben dövdüm. Kurt dişinden serttir, merak etme.",
+                    "Ustanın avlusundaki kılıcı ben dövdüm. Kurt dişinden serttir, merak etme.",
                     "Kılıcı kavra ve güçlü savur. Hafif dokunuş kurdu durdurmaz.",
                     "Alfa Kurt'un derisi kalındır. Vur ve geri çekil, sakın arkanı dönme."
-                }
+                },
+                WolfCleared = new[]
+                {
+                    "Ha! Alfa'nın derisi kalındı ama benim kılıcım daha sertmiş!",
+                    "Usta seni avlusunda bekliyor. Yüzünden anladım, iş daha bitmedi."
+                },
+                Dungeon = new[]
+                {
+                    "Goblinler mi? Yıllarca bana madenden cevher getirdiler. Şimdi taşa dönmüşler, öyle diyorlar.",
+                    "Usta sana asa vermiş, iyi. Ama kılıcımı da yanında taşı; iri olanlar dibine girerse güçlü savur ve çekil.",
+                    "Git de şu kara kristali paramparça et. Örsüm seni bekliyor!"
+                },
+                Finished = new[] { "Madenden yine cevher geliyor. Sana yeni bir kılıç dövmeye başladım bile!" }
             },
             new Villager
             {
@@ -93,7 +166,19 @@ namespace LightSouls.EditorTools
                     "Ustanın rafında iksirler var. Kırmızı şişe can, mavi şişe mana verir.",
                     "Şişeyi kavra, ağzına götür ve eğ. Biraz bekle, etkisini hissedeceksin.",
                     "Işık geri dönerse dükkânım yine açılır. Sana güveniyoruz!"
-                }
+                },
+                WolfCleared = new[]
+                {
+                    "Kurtlar gitti mi? Harika! Yollar açılınca kervanlar da döner.",
+                    "Ama Usta'nın yüzü hâlâ asık. Önce avluya uğra."
+                },
+                Dungeon = new[]
+                {
+                    "Goblinler en iyi müşterilerimdi. Kristal verirler, ekmekle ip alırlardı.",
+                    "Asa mana yer, unutma: mavi şişeler seni ateşte tutar. Can azalınca geri çekil, kırmızıyı iç, sonra yeniden dal.",
+                    "Gölge Kalbi'ni kırarsan sana ömür boyu indirim! Söz."
+                },
+                Finished = new[] { "Dükkânım yeniden açıldı, ilk müşterilerim de goblinler! Senin sayende, kahraman." }
             },
             new Villager
             {
@@ -103,12 +188,24 @@ namespace LightSouls.EditorTools
                     "Dün gece ormandan korkunç bir uluma geldi. Herkes kapısını kilitledi.",
                     "Eskiden orman geceleri parlardı. Şimdi Alfa Kurt o ışığı yutuyor.",
                     "Sol bileğine bak: can ve mana orada. Kırmızı biterse geri çekil!"
-                }
+                },
+                WolfCleared = new[]
+                {
+                    "Dün gece ilk kez rahat uyudum. Uluma kesildi, teşekkür ederim!",
+                    "Ama bulutlar hâlâ dağılmadı. Bilge Usta seni avlusunda arıyordu."
+                },
+                Dungeon = new[]
+                {
+                    "Goblin çocukları eskiden kapıma gelir, kumaş artığı isterdi. Kötü değiller, inan bana.",
+                    "Kristal fırlatanlar uzaktan vurur. Siper al ve önce onları ateşinle sustur.",
+                    "Onları kurtar. Ve kendine dikkat et, olur mu?"
+                },
+                Finished = new[] { "Gökyüzü masmavi! Sana güneş renginde bir pelerin dikiyorum." }
             },
         };
 
         // ------------------------------------------------------------------ menu
-        [MenuItem("LightSouls/Story/Build Full Story Pass (Hub + Forest)")]
+        [MenuItem("LightSouls/Story/Build Full Story Pass (Village + Hub + Forest + Mine)")]
         static void BuildAll()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -117,9 +214,11 @@ namespace LightSouls.EditorTools
             BuildVillage();
             BuildHub();
             BuildArena();
+            DungeonBuilder.Build();
             SetBuildScenes();
             EditorSceneManager.OpenScene(k_VillageScene);
-            Debug.Log("[Story] Done. AnaScene (village), Hub (workshop) and WolfArena (forest) were saved. AnaScene is the first scene: press Play.");
+            Debug.Log("[Story] Done. AnaScene (village), Hub (workshop), WolfArena (forest) and Dungeon (old mine) were saved. " +
+                      "Bake the mine's lighting once with 'LightSouls/Story/3b · Bake Dungeon Lighting'. AnaScene is the first scene: press Play.");
         }
 
         [MenuItem("LightSouls/Story/0 · Village (AnaScene)")]
@@ -164,11 +263,10 @@ namespace LightSouls.EditorTools
                 "Gölgeye bürünen Alfa Kurt ormanın ışığını yutuyor. Sürüyü dağıt, Alfa'yı yen ve Işıkköy'e dön.";
             SetStrings(so.FindProperty("m_Objectives"), new[]
             {
-                "Bilge Usta'yla konuş ve raftan silahını al.",
-                "Kuklada ateş topu rününü dene.",
-                "Ormandaki kurt sürüsünü dağıt.",
+                "Usta'nın avlusunda Bilge Usta'yla konuş ve raftan kılıcını al.",
+                "Köyün orman kapısından geç ve kurt sürüsünü kılıcınla dağıt.",
                 "Alfa Kurt'u yen.",
-                "Köye dön ve Bilge Usta'yla konuş."
+                "Avluya dön, Bilge Usta'dan ödülünü (Işık Asası) al ve kuklada ateş topunu dene."
             });
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(quest);
@@ -184,7 +282,7 @@ namespace LightSouls.EditorTools
             if (viewer == null)
                 Debug.LogWarning("[Story] No XR Origin camera in AnaScene: the NPCs will not be able to talk.");
 
-            DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner");
+            DestroyNamed("Story_VillageNpcs", "Story_WorkshopDoor", "Story_TitleBanner", k_ForestGateRoot, k_MineGateRoot);
             RemoveExtraVillageColliders();
             AddWristStatus(origin);
             var root = new GameObject("Story_VillageNpcs").transform;
@@ -205,12 +303,14 @@ namespace LightSouls.EditorTools
                 AddBodyCollider(character);
                 var front = Flat(character.forward);
                 var depth = 0.3f;
-                if (RendererBoundsUtility.TryGetBounds(character, character, out var cb))
-                    depth = Mathf.Max(0.2f, cb.max.z * character.lossyScale.z);
+                // Measured on the baked mesh: a SkinnedMeshRenderer's own bounds are a loose box around its bones
+                // (the sorcerer's reached well past his robe and staff).
+                if (TryGetMeshBounds(character, character, out var cb))
+                    depth = Mathf.Max(0.15f, cb.max.z * character.lossyScale.z);
                 var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, root);
                 npc.name = "Talk_" + v.Name;
                 npc.transform.SetPositionAndRotation(
-                    character.position + front * (depth + 0.4f) + Vector3.up * k_NpcPivotHeight,
+                    character.position + front * (depth + k_NpcTalkGap) + Vector3.up * k_NpcPivotHeight,
                     Quaternion.LookRotation(-front));
                 HidePlaceholder(npc.transform);
 
@@ -220,8 +320,19 @@ namespace LightSouls.EditorTools
                 so.FindProperty("m_Viewer").objectReferenceValue = viewer;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 SetSpeaker(npc, v.Name);
-                if (v.Name == "Bilge Usta")
+                var isUsta = v.Name == "Bilge Usta";
+                if (isUsta)
                     usta = character;
+                // Every villager moves on with the story (their Intro lines are the dialogue's own).
+                var stageLines = new SerializedObject(npc.AddComponent<QuestStageLines>());
+                stageLines.FindProperty("m_Dialogue").objectReferenceValue = dialogue;
+                if (isUsta)
+                    SetStrings(stageLines.FindProperty("m_ActiveLines"), k_VillageUstaActive);
+                SetStrings(stageLines.FindProperty("m_ClearedLines"), isUsta ? k_VillageUstaCleared : v.WolfCleared ?? v.Lines);
+                SetStrings(stageLines.FindProperty("m_DungeonActiveLines"), isUsta ? k_VillageUstaDungeon : v.Dungeon ?? v.Lines);
+                SetStrings(stageLines.FindProperty("m_DungeonClearedLines"), isUsta ? k_VillageUstaDungeonCleared : v.Finished ?? v.Lines);
+                SetStrings(stageLines.FindProperty("m_FinishedLines"), isUsta ? k_VillageUstaFinished : v.Finished ?? v.Lines);
+                stageLines.ApplyModifiedPropertiesWithoutUndo();
             }
 
             // Title over Bilge Usta. The workshop door is one of the empty houses: see MakeSelectedHouseWorkshop.
@@ -233,6 +344,11 @@ namespace LightSouls.EditorTools
             }
             var existingDoor = GameObject.Find(k_HouseDoorName);
             BuildHouseDoor(existingDoor != null ? existingDoor.transform.position : (Vector3?)null);
+            BuildQuestGate(usta, "Orman", k_ForestGateRoot, "WolfArena", "wolf-entry", k_FromForestSpawn, QuestStageGate.Route.Forest, "Orman Yolu", null);
+            BuildQuestGate(usta, "Zindan", k_MineGateRoot, DungeonSceneName, DungeonEntrySpawn, FromDungeonSpawn, QuestStageGate.Route.Mine, "Eski Maden", QuestStageGate.MineTexts);
+            var gate = GameObject.Find(k_ForestGateRoot);
+            VillageSurroundingsBuilder.BuildMountains(gate != null ? gate.transform.position : (Vector3?)null);
+            VillageSurroundingsBuilder.AddWeather("VillageGloomSkybox");
 
             // Old prototype props: the real sword, staff and training target are in Usta's workshop.
             foreach (var name in new[] { "SwordPlaceholder", "TargetDummy", "Spell System" })
@@ -244,7 +360,7 @@ namespace LightSouls.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[Story] AnaScene saved: 4 talking villagers and the workshop door.");
+            Debug.Log("[Story] AnaScene saved: 4 talking villagers, Usta's courtyard door and the forest gate.");
         }
 
         const string k_HouseDoorName = "Story_UstaHouseDoor";
@@ -346,7 +462,7 @@ namespace LightSouls.EditorTools
             var font = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Select(t => t.font).FirstOrDefault(f => f != null);
             var facePlayer = Quaternion.LookRotation(-normal);
-            var sign = CreateBanner("Sign", "Usta'nın Atölyesi", font, doorCenter + Vector3.up * (db.size.y + 0.45f) + normal * 0.15f,
+            var sign = CreateBanner("Sign", k_CourtyardName, font, doorCenter + Vector3.up * (db.size.y + 0.45f) + normal * 0.15f,
                 facePlayer, new Color(1f, 0.85f, 0.45f));
             sign.transform.SetParent(root, true);
             sign.GetComponent<TextMeshPro>().fontSize = 2.5f;
@@ -354,9 +470,12 @@ namespace LightSouls.EditorTools
             // Knocker on the latch side (opposite the hinge), just outside the wall.
             AddOpenHandle(door, root, doorCenter + widthAxis * (halfWidth + 0.45f) + normal * 0.2f + Vector3.up * 1.15f, facePlayer, font);
 
+            // Leaving the courtyard puts the player on the street in front of this door, facing away from it.
+            AddSpawnPoint(root, WorkshopRoomBuilder.CourtyardReturnSpawn, doorCenter + normal * 2.2f, Quaternion.LookRotation(normal));
+
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
             Selection.activeTransform = root;
-            Debug.Log($"[Story] '{(houses.Length > 0 ? house.name : "house")}' is now Usta's workshop. Door panel: {panel.name} at {panel.bounds.center}.");
+            Debug.Log($"[Story] '{(houses.Length > 0 ? house.name : "house")}' is now the door to Usta's courtyard. Door panel: {panel.name} at {panel.bounds.center}.");
             return true;
         }
 
@@ -392,13 +511,165 @@ namespace LightSouls.EditorTools
             UnityEventTools.AddBoolPersistentListener(interactable.selectEntered, label.gameObject.SetActive, false);
         }
 
-        static void SetBuildScenes()
+        /// <summary>
+        /// The village's own forest gate (Gate_Orman beam and board, Exit_Orman trigger in the village model) becomes the way
+        /// to the Dark Forest: a SceneTransitionDoor that QuestStageGate opens once Usta has given the quest and a weapon was
+        /// taken. An invisible barrier just past it keeps the player in the village while it is shut, and the player comes
+        /// back from the forest just inside it.
+        /// </summary>
+        static void BuildQuestGate(Transform usta, string exitSuffix, string rootName, string targetScene, string targetSpawn,
+            string returnSpawn, QuestStageGate.Route route, string signTitle, string[] texts)
         {
-            var wanted = new[] { k_VillageScene, k_HubScene, k_ArenaScene };
+            var exit = GameObject.Find("Exit_" + exitSuffix);
+            if (exit == null)
+            {
+                Debug.LogWarning($"[Story] 'Exit_{exitSuffix}' (a village exit) not found: no {signTitle} gate built.");
+                return;
+            }
+
+            var exitPos = exit.transform.position;
+            var fountain = GameObject.Find("Fountain_Basin");
+            var villageCenter = fountain != null ? fountain.transform.position : usta != null ? usta.position : Vector3.zero;
+            var outward = Flat(exitPos - villageCenter);
+            if (outward == Vector3.zero)
+                outward = Vector3.forward;
+
+            // Square the gate up with the Gate_Orman beam: it spans the road, so the way out is along its short side.
+            var width = 3.2f;
+            var gateParts = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Where(r => r.name.StartsWith("Gate_" + exitSuffix)).ToArray();
+            if (gateParts.Length > 0)
+            {
+                var gb = gateParts.Skip(1).Aggregate(gateParts[0].bounds, (b, r) => { b.Encapsulate(r.bounds); return b; });
+                var across = gb.size.x >= gb.size.z ? Vector3.forward : Vector3.right;
+                outward = Vector3.Dot(outward, across) >= 0f ? across : -across;
+                width = Mathf.Clamp(Mathf.Max(gb.size.x, gb.size.z), 2.5f, 6f);
+                exitPos = new Vector3(gb.center.x, exitPos.y, gb.center.z);
+            }
+            var side = Vector3.Cross(Vector3.up, outward);
+
+            var root = new GameObject(rootName).transform;
+            root.SetPositionAndRotation(FloorAt(exitPos), Quaternion.LookRotation(outward));   // local -Z faces the village
+
+            var trigger = root.gameObject.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            // Tall and deep: from below the road to well over the head, so the body and the headset both get in.
+            trigger.center = new Vector3(0f, 1f, -0.2f);
+            trigger.size = new Vector3(width, 4f, 1.8f);
+
+            var door = root.gameObject.AddComponent<SceneTransitionDoor>();
+            var doorSo = new SerializedObject(door);
+            var template = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LightSouls/Prefabs/World/TransitionDoor.prefab");
+            var templateDoor = template != null ? template.GetComponent<SceneTransitionDoor>() : null;
+            if (templateDoor != null)
+                doorSo.CopyFromSerializedProperty(new SerializedObject(templateDoor).FindProperty("m_Fade"));
+            doorSo.FindProperty("m_TargetScene").stringValue = targetScene;
+            doorSo.FindProperty("m_SpawnPointId").stringValue = targetSpawn;
+            doorSo.FindProperty("m_RequireOpen").boolValue = true;
+            doorSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var barrier = new GameObject("Barrier").AddComponent<BoxCollider>();
+            barrier.transform.SetParent(root, false);
+            barrier.center = new Vector3(0f, 1.5f, 1.0f);
+            barrier.size = new Vector3(width + 1f, 5f, 0.3f);
+
+            // A sign post beside the gate, on the village side: what the gate is and why it is shut.
+            var font = Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Select(t => t.font).FirstOrDefault(f => f != null);
+            var postPos = FloorAt(root.position + side * (width * 0.5f + 0.7f) - outward * 0.5f);
+            var wood = EditorAssetUtility.GetOrCreateMaterial("M_Story_Handle", new Color(0.55f, 0.35f, 0.15f));
+            var post = new GameObject("Sign Post").transform;
+            post.SetParent(root, false);
+            post.SetPositionAndRotation(postPos, root.rotation);
+            EditorAssetUtility.CreatePart("Post", PrimitiveType.Cube, post, new Vector3(0f, 0.8f, 0.04f), new Vector3(0.1f, 1.6f, 0.1f), wood, keepCollider: true);
+            EditorAssetUtility.CreatePart("Board", PrimitiveType.Cube, post, new Vector3(0f, 1.6f, 0f), new Vector3(1.5f, 0.6f, 0.04f), wood, keepCollider: false);
+            var label = CreateBanner("Gate Sign", signTitle, font, postPos + Vector3.up * 1.6f - outward * 0.03f,
+                Quaternion.LookRotation(outward), new Color(1f, 0.85f, 0.45f)).GetComponent<TextMeshPro>();
+            label.transform.SetParent(post, true);
+            label.fontSize = 1.4f;
+            label.rectTransform.sizeDelta = new Vector2(1.4f, 0.55f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.5f;
+            label.fontSizeMax = 1.4f;
+
+            var gate = new SerializedObject(root.gameObject.AddComponent<QuestStageGate>());
+            gate.FindProperty("m_Door").objectReferenceValue = door;
+            gate.FindProperty("m_Label").objectReferenceValue = label;
+            gate.FindProperty("m_Route").enumValueIndex = (int)route;
+            if (texts != null && texts.Length == 4)
+            {
+                gate.FindProperty("m_LockedText").stringValue = texts[0];
+                gate.FindProperty("m_NoGearText").stringValue = texts[1];
+                gate.FindProperty("m_OpenText").stringValue = texts[2];
+                gate.FindProperty("m_DoneText").stringValue = texts[3];
+            }
+            gate.ApplyModifiedPropertiesWithoutUndo();
+
+            // Back from beyond the gate: just inside it, facing the village.
+            AddSpawnPoint(root, returnSpawn, FloorAt(root.position - outward * 3f), Quaternion.LookRotation(-outward));
+            Debug.Log($"[Story] {signTitle} gate built at {root.position} (faces {outward}, {width:0.#} m wide) → {targetScene}.");
+        }
+
+        /// <summary>The walkable floor under <paramref name="point"/> (the village Ground or any solid collider), else the point itself.</summary>
+        static Vector3 FloorAt(Vector3 point)
+        {
+            Physics.SyncTransforms();
+            if (TryFloor(point, out var y))
+                return new Vector3(point.x, y, point.z);
+
+            // Nothing straight below (a road strip without its own collider): take the ground around it.
+            var found = new List<float>();
+            for (var ring = 1; ring <= 3; ++ring)
+            {
+                for (var i = 0; i < 8; ++i)
+                {
+                    var a = i * Mathf.PI / 4f;
+                    if (TryFloor(point + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (1.5f * ring), out var around))
+                        found.Add(around);
+                }
+                if (found.Count > 0)
+                    break;
+            }
+            if (found.Count == 0)
+                return point;
+            found.Sort();
+            return new Vector3(point.x, found[found.Count / 2], point.z);
+        }
+
+        static bool TryFloor(Vector3 point, out float y)
+        {
+            y = 0f;
+            var hits = Physics.RaycastAll(point + Vector3.up * 6f, Vector3.down, 20f, ~0, QueryTriggerInteraction.Ignore);
+            // The highest surface that is not overhead (gate beams, branches): at most 2 m above the guess.
+            var best = float.NegativeInfinity;
+            foreach (var hit in hits)
+            {
+                if (hit.point.y <= point.y + 2f && hit.point.y > best && hit.normal.y > 0.5f)
+                    best = hit.point.y;
+            }
+            if (float.IsNegativeInfinity(best))
+                return false;
+            y = best;
+            return true;
+        }
+
+        static void AddSpawnPoint(Transform parent, string id, Vector3 position, Quaternion rotation)
+        {
+            var spawn = new GameObject("Spawn " + id).AddComponent<SpawnPoint>();
+            spawn.transform.SetParent(parent, true);
+            spawn.transform.SetPositionAndRotation(position, rotation);
+            var so = new SerializedObject(spawn);
+            so.FindProperty("m_Id").stringValue = id;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetBuildScenes()
+        {
+            var wanted = new[] { k_VillageScene, k_HubScene, k_ArenaScene, DungeonBuilder.ScenePath }.Where(p => AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null).ToArray();
             var list = wanted.Select(p => new EditorBuildSettingsScene(p, true)).ToList();
             list.AddRange(EditorBuildSettings.scenes.Where(s => !wanted.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false)));
             EditorBuildSettings.scenes = list.ToArray();
-            Debug.Log("[Story] Build scene list: AnaScene → Hub → WolfArena.");
+            Debug.Log("[Story] Build scene list: " + string.Join(" → ", wanted.Select(System.IO.Path.GetFileNameWithoutExtension)));
         }
 
         /// <summary>
@@ -448,14 +719,29 @@ namespace LightSouls.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// A slim body capsule so the player bumps into the villager. Rebuilt every run, from the baked mesh: the loose
+        /// skinned-mesh bounds made the sorcerer's a fat ball that swallowed his talk point, so the ray hit his body instead.
+        /// </summary>
         static void AddBodyCollider(Transform character)
         {
-            if (character.GetComponent<Collider>() != null || !RendererBoundsUtility.TryGetBounds(character, character, out var b))
+            foreach (var old in character.GetComponents<CapsuleCollider>())
+                Object.DestroyImmediate(old);
+            if (!TryGetMeshBounds(character, character, out var b))
                 return;
+            var scale = Mathf.Max(0.0001f, Mathf.Abs(character.lossyScale.x));
             var capsule = character.gameObject.AddComponent<CapsuleCollider>();
+            // The capsule runs along whichever local axis points up in the world (the models are not all Y-up).
+            var up = character.InverseTransformDirection(Vector3.up);
+            var axis = Mathf.Abs(up.x) > Mathf.Abs(up.y) && Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : Mathf.Abs(up.y) >= Mathf.Abs(up.z) ? 1 : 2;
+            var across = new List<float>();
+            for (var i = 0; i < 3; ++i)
+                if (i != axis)
+                    across.Add(b.extents[i]);
+            capsule.direction = axis;
             capsule.center = b.center;
-            capsule.height = b.size.y;
-            capsule.radius = Mathf.Max(0.1f, Mathf.Min(b.extents.x, b.extents.z));
+            capsule.radius = Mathf.Clamp(Mathf.Min(across[0], across[1]) * 0.8f, 0.1f / scale, 0.25f / scale);
+            capsule.height = Mathf.Max(b.size[axis], capsule.radius * 2f);
         }
 
         static IEnumerable<Transform> FindModelInstances(string modelPath)
@@ -513,6 +799,10 @@ namespace LightSouls.EditorTools
             SetStrings(giverSo.FindProperty("m_ActiveLines"), k_UstaActive);
             SetStrings(giverSo.FindProperty("m_ClearedLines"), k_UstaCleared);
             SetStrings(giverSo.FindProperty("m_TurnedInLines"), k_UstaTurnedIn);
+            SetStrings(giverSo.FindProperty("m_DungeonActiveLines"), k_UstaDungeonActive);
+            SetStrings(giverSo.FindProperty("m_DungeonClearedLines"), k_UstaDungeonCleared);
+            SetStrings(giverSo.FindProperty("m_FinishedLines"), k_UstaFinished);
+            giverSo.FindProperty("m_WolfDoor").objectReferenceValue = null;   // the courtyard gate leads to the village and is always open
             giverSo.ApplyModifiedPropertiesWithoutUndo();
 
             var ustaSo = new SerializedObject(usta);
@@ -524,10 +814,10 @@ namespace LightSouls.EditorTools
             ReplaceVisual(usta.transform, $"{k_Characters}/Sorcerer/Sorcerer.fbx", $"{k_Characters}/Sorcerer/S_Idle.controller", $"{k_Characters}/Sorcerer/Sorcerer.mat");   // after the move: feet on this spot's floor
 
             DestroyNamed("Story_Villagers", "Story_TitleBanner", "Story_EndingBanner");
-            // Title over Usta at the start, hidden when the quest is accepted. Ending banner shown on turn-in.
+            // Ending banner: shown when the dungeon quest (the Shadow Heart) is turned in, the end of the story.
             var font = usta.GetComponentsInChildren<TMP_Text>(true).Select(t => t.font).FirstOrDefault(f => f != null);
             // Middle of the room under the ceiling, read from the entry side.
-            var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
+            var ending = CreateBanner("Story_EndingBanner", "Işık Geri Döndü\n<size=55%>Gölge Kalbi kırıldı, Işıkköy kurtarıldı · Oynadığın için teşekkürler!</size>", font,
                 new Vector3(0f, 2.5f, 5.5f), Quaternion.identity, new Color(0.7f, 1f, 0.75f));
             ending.GetComponent<TextMeshPro>().fontSize = 3f;
             ending.GetComponent<TextMeshPro>().rectTransform.sizeDelta = new Vector2(5f, 1.4f);
@@ -535,10 +825,12 @@ namespace LightSouls.EditorTools
 
             CleanEvent(giver.Accepted, giver);
             CleanEvent(giver.TurnedIn, giver);
-            UnityEventTools.AddBoolPersistentListener(giver.TurnedIn, new UnityAction<bool>(ending.SetActive), true);
+            CleanEvent(giver.Finished, giver);
+            UnityEventTools.AddBoolPersistentListener(giver.Finished, new UnityAction<bool>(ending.SetActive), true);
             EditorUtility.SetDirty(giver);
 
             RenameSigns("Kurt Arenas", "Karanlık Orman");
+            VillageSurroundingsBuilder.AddWeather("HubGloomSkybox");   // open sky: the same overcast as the village until the turn-in
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -572,6 +864,7 @@ namespace LightSouls.EditorTools
             boss.gameObject.SetActive(false);
 
             RenameSigns("Kurt Arenas", "Karanlık Orman");
+            RenameSigns("Atölyeye Dön", "Köye Dön");
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -579,14 +872,18 @@ namespace LightSouls.EditorTools
         }
 
         const float k_ArenaHalf = 8.6f;   // ArenaBoundary walls; the floor reaches 9 m
+        // The way in and out: a short path south out of the clearing, with a fence gate at its end (like the village's).
+        const float k_PathGateZ = -14.6f;
+        const float k_PathSpawnZ = -6.4f;   // in the clearing: the path stays barred until the wolves are dead
+        const float k_PathHalfWidth = 1.4f;
 
         /// <summary>
-        /// The way back to the workshop goes to the middle of the south edge (between two rocks, not in the open), and the
-        /// player arrives just inside it facing the arena. The rack the carried gear appears on stands beside the arrival spot.
+        /// The way back to the village goes to the middle of the south edge (between two rocks, not in the open), and the
+        /// player arrives just inside it facing the arena. Carried gear arrives in the player's holsters, so the rack is hidden.
         /// </summary>
         static void PlaceArenaEntrance(Vector3 center, SpawnPoint entry)
         {
-            var spawn = center + new Vector3(0f, 0f, -6.4f);
+            var spawn = center + new Vector3(0f, 0f, k_PathSpawnZ);
             if (entry != null)
                 entry.transform.SetPositionAndRotation(spawn, Quaternion.identity);
             var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
@@ -601,16 +898,39 @@ namespace LightSouls.EditorTools
             }
 
             var door = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .FirstOrDefault(d => d.TargetScene == "Hub");
+                .FirstOrDefault(d => d.TargetScene == "Hub" || d.TargetScene == "AnaScene");
             if (door != null)
-                door.transform.SetPositionAndRotation(center + new Vector3(0f, 0f, -k_ArenaHalf), Quaternion.Euler(0f, 180f, 0f));   // walk-in side (-Z) faces the arena
+            {
+                // The forest path leads back to the village's forest gate (the player came in through it), not into the courtyard.
+                var doorSo = new SerializedObject(door);
+                doorSo.FindProperty("m_TargetScene").stringValue = "AnaScene";
+                doorSo.FindProperty("m_SpawnPointId").stringValue = k_FromForestSpawn;
+                doorSo.ApplyModifiedPropertiesWithoutUndo();
+                door.gameObject.name = "Köy Yolu";
+                // At the end of the forest path, in the fence gate BuildForestPath puts there; walk-in side (-Z) faces the arena.
+                door.transform.SetPositionAndRotation(center + new Vector3(0f, 0f, k_PathGateZ), Quaternion.Euler(0f, 180f, 0f));
+                // The castle door does not belong in a forest: only its trigger and sign are used.
+                foreach (Transform child in door.transform)
+                    if (child.name == "Visual" || child.name == "FrameColliders")
+                        child.gameObject.SetActive(false);
+                foreach (var text in door.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    text.text = "Köye Dön";
+                    text.transform.localPosition = new Vector3(0f, 1.95f, -0.06f);   // on the gate's hanging board
+                    text.transform.localRotation = Quaternion.identity;
+                    text.enableAutoSizing = true;
+                    text.fontSizeMin = 0.5f;
+                    text.fontSizeMax = 2f;
+                    text.rectTransform.sizeDelta = new Vector2(1.35f, 0.36f);
+                    text.color = new Color(1f, 0.88f, 0.6f);
+                    EditorUtility.SetDirty(text);
+                }
+            }
 
+            // No table in the middle of the forest: the player's weapons come along in the inventory on the left hand (PlayerInventory).
             var rack = GameObject.Find("Equipment Rack");
             if (rack != null)
-            {
-                var rackPos = spawn + new Vector3(1.4f, 0f, 0.9f);
-                rack.transform.SetPositionAndRotation(rackPos, Quaternion.LookRotation(Flat(rackPos - spawn)));   // front (-Z) toward the player
-            }
+                rack.SetActive(false);
         }
 
         static readonly Color k_ForestFog = new Color(0.11f, 0.15f, 0.13f);
@@ -654,7 +974,9 @@ namespace LightSouls.EditorTools
                      {
                          // 2 m thick: nothing can be pushed through to the far side.
                          (new Vector3(0f, 1.5f, k_ArenaHalf + 1f), new Vector3(2f * k_ArenaHalf + 4f, 3f, 2f)),
-                         (new Vector3(0f, 1.5f, -k_ArenaHalf - 1f), new Vector3(2f * k_ArenaHalf + 4f, 3f, 2f)),
+                         // South side: open where the path leaves; the path has its own walls (BuildForestPath).
+                         (new Vector3(-(k_ArenaHalf + 2f + k_PathHalfWidth + 0.2f) * 0.5f, 1.5f, -k_ArenaHalf - 1f), new Vector3(k_ArenaHalf + 2f - k_PathHalfWidth - 0.2f, 3f, 2f)),
+                         (new Vector3((k_ArenaHalf + 2f + k_PathHalfWidth + 0.2f) * 0.5f, 1.5f, -k_ArenaHalf - 1f), new Vector3(k_ArenaHalf + 2f - k_PathHalfWidth - 0.2f, 3f, 2f)),
                          (new Vector3(k_ArenaHalf + 1f, 1.5f, 0f), new Vector3(2f, 3f, 2f * k_ArenaHalf + 4f)),
                          (new Vector3(-k_ArenaHalf - 1f, 1.5f, 0f), new Vector3(2f, 3f, 2f * k_ArenaHalf + 4f)),
                      })
@@ -671,11 +993,9 @@ namespace LightSouls.EditorTools
             var rocks = LoadPrefabs("Rock_Boulder_A", "Rock_Boulder_B", "Rock_Boulder_C", "Rock_Facing_A", "Rock_Facing_B", "Rock_Facing_C", "Rock_Long", "Rock_Short");
             var pebbles = LoadPrefabs("Prop_Stone_Small_A", "Prop_Stone_Small_B", "Prop_Stone_Med_A", "Prop_Stone_Med_B", "Prop_Stone_Grouped_A", "Prop_Stone_Grouped_B", "Prop_Stone_Grouped_C");
 
-            var doorPos = new Vector3(0f, 0f, -k_ArenaHalf);
-            var spawnPos = new Vector3(0f, 0f, -6.4f);
+            // Nothing on the path or right beside it (clearance = extra margin on each side).
             bool Blocked(Vector3 local, float clearance) =>
-                Vector2.Distance(new Vector2(local.x, local.z), new Vector2(doorPos.x, doorPos.z)) < clearance ||
-                Vector2.Distance(new Vector2(local.x, local.z), new Vector2(spawnPos.x, spawnPos.z)) < 1.6f;
+                Mathf.Abs(local.x) < k_PathHalfWidth + clearance && local.z < -k_ArenaHalf + 1.2f && local.z > k_PathGateZ - 2.5f;
 
             // Places a prefab at a local point, scaled to a height (the packs' sizes vary a lot), random yaw.
             void Put(List<GameObject> prefabs, Vector3 local, float minHeight, float maxHeight, bool keepColliders)
@@ -716,16 +1036,30 @@ namespace LightSouls.EditorTools
 
             // Rock-and-bush wall right on the edge (gap at the door), two rows of trees behind it.
             foreach (var p in Ring(k_ArenaHalf + 0.5f, 1.5f, 0.35f))
-                if (!Blocked(p, 1.6f))
+                if (!Blocked(p, 0.4f))
                     Put(rng.NextDouble() < 0.55 ? rocks : bushes, p, 1.1f, 2.2f, keepColliders: false);
             foreach (var p in Ring(k_ArenaHalf + 2f, 2.4f, 0.7f))
-                if (!Blocked(p, 1.2f))
+                if (!Blocked(p, 1f))
                     Put(trees, p, 8f, 13f, keepColliders: false);
             foreach (var p in Ring(k_ArenaHalf + 4.2f, 2.6f, 0.9f))
-                Put(trees, p, 9f, 15f, keepColliders: false);
-            // The door sits between two big rocks.
-            Put(rocks, doorPos + new Vector3(-1.9f, 0f, -0.3f), 2.4f, 2.8f, keepColliders: false);
-            Put(rocks, doorPos + new Vector3(1.9f, 0f, -0.3f), 2.4f, 2.8f, keepColliders: false);
+                if (!Blocked(p, 1f))
+                    Put(trees, p, 9f, 15f, keepColliders: false);
+            // The path leaves the clearing between two big rocks.
+            Put(rocks, new Vector3(-k_PathHalfWidth - 1f, 0f, -k_ArenaHalf - 0.4f), 2.2f, 2.6f, keepColliders: false);
+            Put(rocks, new Vector3(k_PathHalfWidth + 1f, 0f, -k_ArenaHalf - 0.4f), 2.2f, 2.6f, keepColliders: false);
+            // Ferns and stones along its edges.
+            for (var z = -k_ArenaHalf - 0.6f; z > k_PathGateZ + 0.4f; z -= 0.9f)
+            {
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var p = new Vector3(side * (k_PathHalfWidth - 0.15f + Rand(0f, 0.5f)), 0f, z + Rand(-0.3f, 0.3f));
+                    if (rng.NextDouble() < 0.6)
+                        Put(flowers, p, 0.3f, 0.7f, keepColliders: false);
+                    else
+                        Put(pebbles, p, 0.15f, 0.35f, keepColliders: false);
+                }
+            }
+            BuildForestPath(root);
 
             // Deep forest out into the fog: dense near the arena so the gaps between trunks are filled with more trunks
             // and undergrowth instead of bare ground and flat fog.
@@ -733,6 +1067,8 @@ namespace LightSouls.EditorTools
             {
                 var a = Rand(0f, Mathf.PI * 2f);
                 var p = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Mathf.Lerp(14.5f, 32f, Mathf.Pow((float)rng.NextDouble(), 1.4f));
+                if (Blocked(p, 1.5f))
+                    continue;
                 Put(trees, p, 9f, 16f, keepColliders: false);
                 Put(rng.NextDouble() < 0.8 ? bushes : rocks, p + new Vector3(Rand(-2.2f, 2.2f), 0f, Rand(-2.2f, 2.2f)), 0.9f, 2.4f, keepColliders: false);
             }
@@ -774,6 +1110,144 @@ namespace LightSouls.EditorTools
                     continue;
                 light.color = new Color(0.72f, 0.8f, 1f);
                 light.intensity = 0.85f;
+            }
+        }
+
+        /// <summary>
+        /// The forest end of the way to the village: a dirt path south out of the clearing to a wooden fence gate, like the
+        /// one the player left the village through. The gate leaf swings open when the return door opens (after the Alpha).
+        /// Invisible walls keep the player on the path; it has its own floor, since the arena floor stops at the clearing.
+        /// </summary>
+        static void BuildForestPath(Transform forest)
+        {
+            var root = new GameObject("Forest Path").transform;
+            root.SetParent(forest, false);
+            var pathLength = k_PathGateZ - 0.6f - (-k_ArenaHalf + 0.8f);   // negative: runs south
+            var pathMidZ = (-k_ArenaHalf + 0.8f + k_PathGateZ - 0.6f) * 0.5f;
+
+            // Dirt strip (no collider) and the floor under it.
+            var dirt = EditorAssetUtility.GetOrCreateMaterial("M_Story_ForestPath", Color.white);
+            dirt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sahne Dosyaları/Baslangic_Koyu_Unity/Textures/rocky_trail_diff_2k.jpg"));
+            dirt.SetColor("_BaseColor", new Color(0.62f, 0.56f, 0.46f));
+            dirt.SetTextureScale("_BaseMap", new Vector2(1f, Mathf.Abs(pathLength) / 2.4f));
+            dirt.SetFloat("_Smoothness", 0.05f);
+            EditorUtility.SetDirty(dirt);
+            var strip = EditorAssetUtility.CreatePart("Path", PrimitiveType.Plane, root, new Vector3(0f, 0.015f, pathMidZ),
+                new Vector3(k_PathHalfWidth * 2f * 0.75f / 10f, 1f, Mathf.Abs(pathLength) / 10f), dirt, keepCollider: false);
+            strip.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var floor = new GameObject("Path Floor").AddComponent<BoxCollider>();
+            floor.transform.SetParent(root, false);
+            floor.center = new Vector3(0f, -0.1f, (-k_ArenaHalf + 0.6f + k_PathGateZ - 1.4f) * 0.5f);
+            floor.size = new Vector3(k_PathHalfWidth * 2f + 1f, 0.2f, Mathf.Abs(k_PathGateZ - 1.4f - (-k_ArenaHalf + 0.6f)));
+
+            // Walls along both sides and behind the gate.
+            void Wall(string name, Vector3 c, Vector3 size)
+            {
+                var wall = new GameObject(name).AddComponent<BoxCollider>();
+                wall.transform.SetParent(root, false);
+                wall.center = c;
+                wall.size = size;
+            }
+            var wallLength = Mathf.Abs(k_PathGateZ - 1f - (-k_ArenaHalf));
+            var wallMidZ = (k_PathGateZ - 1f - k_ArenaHalf) * 0.5f;
+            Wall("Path Wall L", new Vector3(-k_PathHalfWidth - 0.6f, 1.5f, wallMidZ), new Vector3(1f, 3f, wallLength));
+            Wall("Path Wall R", new Vector3(k_PathHalfWidth + 0.6f, 1.5f, wallMidZ), new Vector3(1f, 3f, wallLength));
+            Wall("Path Wall End", new Vector3(0f, 1.5f, k_PathGateZ - 1.2f), new Vector3(k_PathHalfWidth * 2f + 2f, 3f, 1f));
+
+            // Fence gate: two posts, a cross beam with a hanging board (the door's "Köye Dön" sign sits on it), a picket leaf.
+            var wood = EditorAssetUtility.GetOrCreateMaterial("M_Story_FenceWood", new Color(0.5f, 0.36f, 0.24f));
+            wood.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/Environments/SunTemple/Content/Textures/wood_tiling_A.tif"));
+            wood.SetFloat("_Smoothness", 0.15f);
+            EditorUtility.SetDirty(wood);
+            var gate = new GameObject("Fence Gate").transform;
+            gate.SetParent(root, false);
+            gate.localPosition = new Vector3(0f, 0f, k_PathGateZ);
+            const float post = 1.3f;
+            foreach (var x in new[] { -post, post })
+                EditorAssetUtility.CreatePart("Post", PrimitiveType.Cube, gate, new Vector3(x, 1.25f, 0f), new Vector3(0.16f, 2.5f, 0.16f), wood, keepCollider: true);
+            EditorAssetUtility.CreatePart("Beam", PrimitiveType.Cube, gate, new Vector3(0f, 2.38f, 0f), new Vector3(post * 2f + 0.5f, 0.17f, 0.17f), wood, keepCollider: false);
+            foreach (var x in new[] { -0.55f, 0.55f })
+                EditorAssetUtility.CreatePart("Chain", PrimitiveType.Cube, gate, new Vector3(x, 2.23f, 0f), new Vector3(0.025f, 0.14f, 0.025f), wood, keepCollider: false);
+            EditorAssetUtility.CreatePart("Board", PrimitiveType.Cube, gate, new Vector3(0f, 1.95f, 0f), new Vector3(1.5f, 0.42f, 0.05f), wood, keepCollider: false);
+
+            // The leaf hangs on the left post and swings away from the clearing.
+            var hinge = new GameObject("Gate Leaf").transform;
+            hinge.SetParent(gate, false);
+            hinge.localPosition = new Vector3(-post + 0.1f, 0f, 0f);
+            var leafWidth = post * 2f - 0.2f;
+            foreach (var y in new[] { 0.32f, 0.98f })
+                EditorAssetUtility.CreatePart("Rail", PrimitiveType.Cube, hinge, new Vector3(leafWidth * 0.5f, y, 0.03f), new Vector3(leafWidth, 0.09f, 0.045f), wood, keepCollider: false);
+            for (var x = 0.08f; x < leafWidth; x += 0.26f)
+                EditorAssetUtility.CreatePart("Slat", PrimitiveType.Cube, hinge, new Vector3(x, 0.68f, 0f), new Vector3(0.09f, 1.08f + (Mathf.Abs(x - leafWidth * 0.5f) < 0.5f ? 0.08f : 0f), 0.03f), wood, keepCollider: false);
+            var leafBlock = hinge.gameObject.AddComponent<BoxCollider>();
+            leafBlock.center = new Vector3(leafWidth * 0.5f, 0.65f, 0f);
+            leafBlock.size = new Vector3(leafWidth, 1.3f, 0.12f);
+
+            // Rail fences running off into the trees on both sides.
+            foreach (var side in new[] { -1f, 1f })
+            {
+                for (var i = 0; i < 4; ++i)
+                {
+                    var x0 = side * (post + 1.7f * i);
+                    var x1 = side * (post + 1.7f * (i + 1));
+                    var z1 = Mathf.Sin(i + side) * 0.25f;
+                    EditorAssetUtility.CreatePart("Fence Post", PrimitiveType.Cube, gate, new Vector3(x1, 0.6f, z1), new Vector3(0.12f, 1.2f, 0.12f), wood, keepCollider: false);
+                    var mid = new Vector3((x0 + x1) * 0.5f, 0f, z1 * 0.5f);
+                    var dir = new Vector3(x1 - x0, 0f, z1);
+                    var rot = Quaternion.LookRotation(Vector3.Cross(dir.normalized, Vector3.up));
+                    foreach (var y in new[] { 0.45f, 0.92f })
+                        EditorAssetUtility.CreatePart("Fence Rail", PrimitiveType.Cube, gate, mid + Vector3.up * y, new Vector3(dir.magnitude + 0.1f, 0.08f, 0.06f), wood, keepCollider: false, rot);
+                }
+            }
+
+            // Barricade across the mouth of the path: the way out opens only when the wolves are dead.
+            var barricade = new GameObject("Path Barricade").transform;
+            barricade.SetParent(root, false);
+            barricade.localPosition = new Vector3(0f, 0f, -k_ArenaHalf - 0.2f);
+            var barricadeBlock = barricade.gameObject.AddComponent<BoxCollider>();
+            barricadeBlock.center = new Vector3(0f, 1.5f, 0f);
+            barricadeBlock.size = new Vector3(k_PathHalfWidth * 2f + 0.4f, 3f, 0.4f);
+            foreach (var (tilt, y) in new[] { (22f, 0.55f), (-22f, 0.55f), (4f, 1.05f) })
+                EditorAssetUtility.CreatePart("Branch", PrimitiveType.Cylinder, barricade, new Vector3(0f, y, 0f),
+                    new Vector3(0.11f, k_PathHalfWidth + 0.35f, 0.11f), wood, keepCollider: false, Quaternion.Euler(0f, 0f, 90f + tilt));
+            foreach (var x in new[] { -k_PathHalfWidth - 0.05f, k_PathHalfWidth + 0.05f })
+                EditorAssetUtility.CreatePart("Stake", PrimitiveType.Cube, barricade, new Vector3(x, 0.6f, 0f), new Vector3(0.12f, 1.2f, 0.12f), wood, keepCollider: false, Quaternion.Euler(0f, 0f, x > 0f ? -8f : 8f));
+
+            // Swing the leaf open and clear the barricade together with the return door.
+            var door = Object.FindObjectsByType<SceneTransitionDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(d => d.TargetScene == "AnaScene");
+            if (door != null)
+            {
+                var swing = hinge.gameObject.AddComponent<HingeSwing>();
+                var swingSo = new SerializedObject(swing);
+                swingSo.FindProperty("m_Panel").objectReferenceValue = hinge;
+                swingSo.FindProperty("m_HingeWorld").vector3Value = hinge.position;
+                swingSo.FindProperty("m_OpenAngle").floatValue = 100f;   // the free end turns toward -Z: away from the clearing
+                swingSo.ApplyModifiedPropertiesWithoutUndo();
+                for (var i = door.Opened.GetPersistentEventCount() - 1; i >= 0; --i)
+                    if (door.Opened.GetPersistentTarget(i) == null || door.Opened.GetPersistentTarget(i) is HingeSwing || door.Opened.GetPersistentTarget(i) is GameObject)
+                        UnityEventTools.RemovePersistentListener(door.Opened, i);
+                UnityEventTools.AddVoidPersistentListener(door.Opened, swing.Open);
+                UnityEventTools.AddBoolPersistentListener(door.Opened, barricade.gameObject.SetActive, false);
+                EditorUtility.SetDirty(door);
+            }
+
+            // The art pass's rocks and bushes must not stand on the path.
+            var env = GameObject.Find("Environment");
+            if (env != null)
+            {
+                var corridor = new Bounds(forest.TransformPoint(new Vector3(0f, 1f, pathMidZ)), new Vector3(k_PathHalfWidth * 2f + 1f, 4f, Mathf.Abs(pathLength) + 2f));
+                var hidden = 0;
+                foreach (var r in env.GetComponentsInChildren<Renderer>())
+                {
+                    if (r.bounds.size.x > 20f || r.bounds.size.z > 20f || !r.bounds.Intersects(corridor))
+                        continue;
+                    r.gameObject.SetActive(false);
+                    hidden++;
+                }
+                if (hidden > 0)
+                    Debug.Log($"[Story] Forest path: hid {hidden} art-pass props that stood on the path.");
             }
         }
 
@@ -1063,8 +1537,8 @@ namespace LightSouls.EditorTools
                 instance.transform.localScale *= 1.75f / b.size.y;
                 TryGetMeshBounds(npc, instance.transform, out b);
                 var floor = FloorOffset(npc);
-                // Stand just behind the prompt and dialogue panel (they sit at local z = -0.17).
-                instance.transform.localPosition = new Vector3(0f, floor - b.min.y, Mathf.Max(0.1f, b.extents.z));
+                // Stand just behind the prompt and dialogue panel (they sit at local z = -0.17): chest k_NpcTalkGap behind the pivot.
+                instance.transform.localPosition = new Vector3(0f, floor - b.min.y, Mathf.Max(0.05f, k_NpcTalkGap - b.min.z));
             }
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);

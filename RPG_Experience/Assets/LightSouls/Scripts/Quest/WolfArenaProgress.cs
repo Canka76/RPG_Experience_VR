@@ -32,7 +32,7 @@ namespace LightSouls.Quest
         /// <summary>
         /// Editor only: pressing Play in WolfArena itself (not coming from the workshop) would show an empty arena, since
         /// the waves start only for an accepted quest and only gear picked up in the workshop appears on the rack.
-        /// Start as if the quest were accepted and every weapon taken. Runs before any Start().
+        /// Start as if the quest were accepted and the sword taken (the staff is the wolves' reward). Runs before any Start().
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartQuestWhenPlayedDirectly()
@@ -40,13 +40,18 @@ namespace LightSouls.Quest
             if (WolfQuestRun.Stage != WolfQuestStage.Intro || FindFirstObjectByType<WolfArenaProgress>() == null)
                 return;
             WolfQuestRun.TryAccept();
-            foreach (var loadout in FindObjectsByType<LightSouls.Interaction.SceneLoadout>(FindObjectsSortMode.None))
-            foreach (var id in loadout.GearIds)
+            var catalog = LightSouls.Interaction.GearCatalog.Instance;
+            if (catalog != null)
             {
-                WolfQuestRun.UnlockGear(id);
-                WolfQuestRun.TryAcquireGear(id);
+                foreach (var prefab in catalog.Prefabs)
+                {
+                    if (prefab == null || prefab.Id == "staff")
+                        continue;
+                    WolfQuestRun.UnlockGear(prefab.Id);
+                    WolfQuestRun.TryAcquireGear(prefab.Id);
+                }
             }
-            Debug.Log("[WolfArena] Played directly in the editor: quest started with all gear, as if coming from the workshop.");
+            Debug.Log("[WolfArena] Played directly in the editor: quest started with the sword, as if coming from the courtyard.");
         }
 #endif
 
@@ -131,7 +136,7 @@ namespace LightSouls.Quest
             if (!m_AttemptActive)
                 yield break;
 
-            ShowMessage("Hazırlan\nRaftaki silahını kavra");
+            ShowMessage("Hazırlan\nKılıcını sol kalçandan çek");
             yield return new WaitForSecondsRealtime(m_PreparationSeconds);
             if (!m_AttemptActive)
                 yield break;
@@ -144,7 +149,7 @@ namespace LightSouls.Quest
 
         void ShowVictory()
         {
-            ShowMessage(m_Boss != null ? "Alfa Kurt yenildi!\nOrmanın ışığı geri döndü · Köye dön" : "Kurtlar yenildi\nAtölyeye dön");
+            ShowMessage(m_Boss != null ? "Alfa Kurt yenildi!\nAma gökyüzü hâlâ karanlık · Köye dön" : "Kurtlar yenildi\nKöye dön");
             if (m_ExitSign != null)
                 m_ExitSign.text = "Köye dön";
             m_Exit.Open();

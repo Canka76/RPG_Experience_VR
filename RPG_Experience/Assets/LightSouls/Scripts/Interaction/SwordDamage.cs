@@ -70,7 +70,8 @@ namespace LightSouls.Interaction
 
         private void TryDamageTarget(Collider other)
         {
-            if (other == null || !IsTargetLayerAllowed(other.gameObject.layer))
+            // Trigger and collision messages reach disabled behaviours too: a disabled sword (sheathed) never hits.
+            if (!isActiveAndEnabled || other == null || !IsTargetLayerAllowed(other.gameObject.layer))
                 return;
 
             float swingSpeed = GetSwingSpeed();

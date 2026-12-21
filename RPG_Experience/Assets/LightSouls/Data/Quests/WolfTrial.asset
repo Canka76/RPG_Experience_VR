@@ -17,8 +17,10 @@ MonoBehaviour:
     yutuyor. S\xFCr\xFCy\xFC da\u011F\u0131t, Alfa'y\u0131 yen ve I\u015F\u0131kk\xF6y'e
     d\xF6n."
   m_Objectives:
-  - "Bilge Usta'yla konu\u015F ve raftan silah\u0131n\u0131 al."
-  - "Kuklada ate\u015F topu r\xFCn\xFCn\xFC dene."
-  - "Ormandaki kurt s\xFCr\xFCs\xFCn\xFC da\u011F\u0131t."
+  - "Usta'n\u0131n avlusunda Bilge Usta'yla konu\u015F ve raftan k\u0131l\u0131c\u0131n\u0131
+    al."
+  - "K\xF6y\xFCn orman kap\u0131s\u0131ndan ge\xE7 ve kurt s\xFCr\xFCs\xFCn\xFC k\u0131l\u0131c\u0131nla
+    da\u011F\u0131t."
   - Alfa Kurt'u yen.
-  - "K\xF6ye d\xF6n ve Bilge Usta'yla konu\u015F."
+  - "Avluya d\xF6n, Bilge Usta'dan \xF6d\xFCl\xFCn\xFC (I\u015F\u0131k Asas\u0131)
+    al ve kuklada ate\u015F topunu dene."
