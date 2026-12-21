@@ -369,7 +369,7 @@ MonoBehaviour:
   m_StartingSingleGrabTransformers: []
   m_StartingMultipleGrabTransformers: []
   m_AddDefaultGrabTransformers: 1
-  m_FarAttachMode: 0
+  m_FarAttachMode: 1
   m_LimitLinearVelocity: 0
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
@@ -451,7 +451,7 @@ MonoBehaviour:
     m_MouthOffset: {x: 0, y: -0.08, z: 0.08}
     m_MouthRadius: 0.12
     m_MouthRequiresTilt: 1
-    m_ChestZoneEnabled: 1
+    m_ChestZoneEnabled: 0
     m_ChestOffset: {x: 0, y: -0.4, z: 0.1}
     m_ChestRadius: 0.12
     m_ChestRequiresTilt: 0

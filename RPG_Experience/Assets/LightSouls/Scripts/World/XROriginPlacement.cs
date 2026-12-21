@@ -58,6 +58,8 @@ namespace LightSouls.World
         public static Vector3 FindClearFloor(Vector3 floorPosition, Vector3 forward, Transform ignore = null)
         {
             Physics.SyncTransforms();
+            // The ground the spawn belongs to: a spawn baked on top of a fence (1.4 m up) still means the road under it.
+            var groundY = GroundBelow(floorPosition, ignore);
             var flatForward = Vector3.ProjectOnPlane(forward, Vector3.up);
             var start = flatForward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(flatForward) : Quaternion.identity;
             foreach (var ring in k_SearchRings)
@@ -68,12 +70,35 @@ namespace LightSouls.World
                     // Alternate left and right of forward: 0, +30°, -30°, +60°, ...
                     var angle = ((i + 1) / 2) * (360f / k_SearchDirections) * (i % 2 == 0 ? 1f : -1f);
                     var candidate = floorPosition + start * Quaternion.Euler(0f, angle, 0f) * Vector3.forward * ring;
-                    if (TryStandAt(candidate, floorPosition.y, ignore, out var floor))
+                    candidate.y = groundY;
+                    if (TryStandAt(candidate, groundY, ignore, out var floor))
                         return floor;
                 }
             }
-            Debug.LogWarning($"[Spawn] No clear ground found around {floorPosition}; using the spawn point as it is.");
-            return floorPosition;
+            Debug.LogWarning($"[Spawn] No clear ground found around {floorPosition}; using the ground under the spawn point.");
+            return new Vector3(floorPosition.x, groundY, floorPosition.z);
+        }
+
+        const float k_GroundSearchDepth = 1.6f;   // how far under the spawn the real ground may lie (a fence is 1.4 m)
+
+        /// <summary>
+        /// The lowest walkable surface under <paramref name="point"/>, at most <see cref="k_GroundSearchDepth"/> below it
+        /// (and a step above it); the point's own height when there is none. A fence rail, a crate lid or a bench seat is
+        /// above the ground; the ground is what lies under all of them.
+        /// </summary>
+        static float GroundBelow(Vector3 point, Transform ignore)
+        {
+            var count = Physics.RaycastNonAlloc(point + Vector3.up * k_StepTolerance, Vector3.down, s_Hits,
+                k_StepTolerance + k_GroundSearchDepth, ~0, QueryTriggerInteraction.Ignore);
+            var lowest = float.PositiveInfinity;
+            for (var i = 0; i < count; ++i)
+            {
+                var hit = s_Hits[i];
+                if ((ignore != null && hit.collider.transform.IsChildOf(ignore)) || hit.normal.y <= 0.7f)
+                    continue;
+                lowest = Mathf.Min(lowest, hit.point.y);
+            }
+            return float.IsPositiveInfinity(lowest) ? point.y : lowest;
         }
 
         static bool TryStandAt(Vector3 point, float expectedY, Transform ignore, out Vector3 floor)

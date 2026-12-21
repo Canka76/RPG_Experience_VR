@@ -73,6 +73,9 @@ namespace LightSouls.Locomotion
 
         SnapTurnProvider m_SnapTurn;
         ContinuousTurnProvider m_ContinuousTurn;
+
+        /// <summary>How the left stick moves the player (the story scenes walk smoothly).</summary>
+        public LocomotionMode Mode => m_Mode;
         bool m_Started;
 
         /// <summary>How the right stick turns. Changing it while playing reconfigures the rig at once.</summary>

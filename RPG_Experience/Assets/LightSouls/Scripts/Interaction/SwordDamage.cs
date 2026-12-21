@@ -17,6 +17,10 @@ namespace LightSouls.Interaction
         private const float k_QuietestSwing = 0.6f;
         private const float k_LoudestSwingSpeedRatio = 2.5f;
         private const float k_GrabSettleSeconds = 0.2f;
+        // A target already cut in this swing is cut again once the blade has been out of it this long and comes back:
+        // fast back-and-forth slashes never slow down enough to end the swing, so the second, third... cut did nothing.
+        // While the blade stays inside the body (one pass, many hit zones), it is one cut.
+        private const float k_ReentryGapSeconds = 0.12f;
 
         [Header("Blade references")]
         [Tooltip("Collider used for the blade hit. A child collider can be assigned when the model is replaced.")]
@@ -53,8 +57,8 @@ namespace LightSouls.Interaction
         [SerializeField] private SfxCue swingCue = SfxCue.SwordSwing;
         [SerializeField] private SfxCue hitCue = SfxCue.SwordHit;
 
-        private readonly HashSet<LightSouls.Player.IDamageable> damagedTargets =
-            new HashSet<LightSouls.Player.IDamageable>();
+        private readonly Dictionary<LightSouls.Player.IDamageable, float> damagedTargets =
+            new Dictionary<LightSouls.Player.IDamageable, float>();
         private SwingDetector swingSound;
         private Vector3 previousSamplePosition;
         private float pointSpeed;
@@ -124,6 +128,13 @@ namespace LightSouls.Interaction
             TryDamageTarget(other);
         }
 
+        // The blade can enter a body slowly and only then speed up (or start the swing already inside it): the cut
+        // still counts while it is inside.
+        private void OnTriggerStay(Collider other)
+        {
+            TryDamageTarget(other);
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
             TryDamageTarget(collision.collider);
@@ -149,11 +160,14 @@ namespace LightSouls.Interaction
             {
                 LightSouls.Player.IDamageable damageable = component as LightSouls.Player.IDamageable;
                 // The wielder's own rig (PlayerStats) is never a target, e.g. when a swing grazes the body.
-                if (damageable == null || damageable is LightSouls.Player.PlayerStats
-                    || damageable.IsDead || damagedTargets.Contains(damageable))
+                if (damageable == null || damageable is LightSouls.Player.PlayerStats || damageable.IsDead)
                     continue;
-
-                damagedTargets.Add(damageable);
+                // One cut per pass through the body (it has many hit zones); a new pass after the blade left it cuts again.
+                bool stillInside = damagedTargets.TryGetValue(damageable, out float lastContact) &&
+                    Time.fixedTime - lastContact <= k_ReentryGapSeconds;
+                damagedTargets[damageable] = Time.fixedTime;
+                if (stillInside)
+                    return;
                 if (damageable.TakeDamage(damage) > 0f)
                 {
                     PulseHand();
@@ -184,11 +198,14 @@ namespace LightSouls.Interaction
             return transform.position;
         }
 
+        /// <summary>
+        /// The faster of the blade tip and the body. The body's velocity is that of its centre near the grip: a wrist
+        /// flick moves the tip fast while the grip hardly moves, and such cuts used to count as too slow.
+        /// </summary>
         private float GetSwingSpeed()
         {
-            if (swordBody != null && !swordBody.isKinematic)
-                return swordBody.linearVelocity.magnitude;
-            return pointSpeed;
+            float bodySpeed = swordBody != null && !swordBody.isKinematic ? swordBody.linearVelocity.magnitude : 0f;
+            return Mathf.Max(bodySpeed, pointSpeed);
         }
 
         private bool IsTargetLayerAllowed(int layer)

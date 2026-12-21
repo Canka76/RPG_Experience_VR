@@ -33,29 +33,26 @@ namespace LightSouls.Menu
             var settings = WorldUi.CreateButton("Ayarlar", main, "Ayarlar", new Vector2(0f, -15f), k_MainButton, style);
             var creditsButton = WorldUi.CreateButton("Emeği Geçenler", main, "Emeği Geçenler", new Vector2(0f, -120f), k_MainButton, style);
             var quit = WorldUi.CreateButton("Çıkış", main, "Çıkış", new Vector2(0f, -225f), k_MainButton, style);
-            WorldUi.CreateText("Hint", main, "Işınla işaret et, tetikle seç", new Vector2(0f, -340f), new Vector2(1000f, 44f), style.BodyFont, 28f, style.Dim);
+            WorldUi.CreateText("Hint", main, "Işınla işaret et, yan tuşla (kavrama) seç", new Vector2(0f, -340f), new Vector2(1000f, 44f), style.BodyFont, 28f, style.Dim);
 
             // ---- settings
             var settingsPanel = WorldUi.CreateFill("Settings Panel", root);
             WorldUi.CreateText("Title", settingsPanel, "Ayarlar", new Vector2(0f, 320f), new Vector2(1000f, 100f), style.TitleFont, 64f, style.Title);
 
-            Label(settingsPanel, "Ses", 190f, style);
-            var volume = WorldUi.CreateSlider("Ses Düzeyi", settingsPanel, new Vector2(40f, 190f), new Vector2(460f, 56f), 0f, 10f, true, style);
-            var volumeValue = WorldUi.CreateText("Ses Değeri", settingsPanel, "%100", new Vector2(370f, 190f), new Vector2(140f, 60f), style.BodyFont, 40f, style.Body);
+            // No turn choice: the game always turns smoothly with the right stick.
+            Label(settingsPanel, "Ses", 150f, style);
+            var volume = WorldUi.CreateSlider("Ses Düzeyi", settingsPanel, new Vector2(40f, 150f), new Vector2(460f, 56f), 0f, 10f, true, style);
+            var volumeValue = WorldUi.CreateText("Ses Değeri", settingsPanel, "%100", new Vector2(370f, 150f), new Vector2(140f, 60f), style.BodyFont, 40f, style.Body);
 
-            Label(settingsPanel, "Dönüş", 60f, style);
-            var snap = WorldUi.CreateButton("Adım Adım", settingsPanel, "Adım Adım", new Vector2(-20f, 60f), k_OptionButton, style, 38f);
-            var continuous = WorldUi.CreateButton("Sürekli", settingsPanel, "Sürekli", new Vector2(290f, 60f), k_OptionButton, style, 38f);
-
-            Label(settingsPanel, "Duruş", -70f, style);
-            var standing = WorldUi.CreateButton("Ayakta", settingsPanel, "Ayakta", new Vector2(-20f, -70f), k_OptionButton, style, 38f);
-            var seated = WorldUi.CreateButton("Oturarak", settingsPanel, "Oturarak", new Vector2(290f, -70f), k_OptionButton, style, 38f);
-            WorldUi.CreateText("Not", settingsPanel, "Adım adım dönüş çoğu oyuncu için en rahatıdır. Oturarak oynarken görüş ayakta boyuna yükseltilir.",
+            Label(settingsPanel, "Duruş", 10f, style);
+            var standing = WorldUi.CreateButton("Ayakta", settingsPanel, "Ayakta", new Vector2(-20f, 10f), k_OptionButton, style, 38f);
+            var seated = WorldUi.CreateButton("Oturarak", settingsPanel, "Oturarak", new Vector2(290f, 10f), k_OptionButton, style, 38f);
+            WorldUi.CreateText("Not", settingsPanel, "Oturarak oynarken görüş ayakta boyuna yükseltilir.",
                 new Vector2(0f, -175f), new Vector2(900f, 90f), style.BodyFont, 28f, style.Dim);
             var settingsBack = WorldUi.CreateButton("Geri", settingsPanel, "Geri", new Vector2(0f, -310f), new Vector2(320f, 80f), style);
 
             var settingsView = settingsPanel.gameObject.AddComponent<SettingsPanel>();
-            settingsView.Configure(volume, volumeValue, snap, continuous, standing, seated, style.ButtonSelected, style.Button);
+            settingsView.Configure(volume, volumeValue, null, null, standing, seated, style.ButtonSelected, style.Button);
 
             // ---- credits
             var creditsPanel = WorldUi.CreateFill("Credits Panel", root);

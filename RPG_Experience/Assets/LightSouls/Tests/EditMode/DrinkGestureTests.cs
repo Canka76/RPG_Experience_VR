@@ -51,6 +51,7 @@ namespace LightSouls.Tests
         [Test]
         public void AtChestUpright_IsDrinking()
         {
+            m_Settings.ChestZoneEnabled = true;   // off by default: only the mouth counts in the game
             Assert.IsTrue(DrinkGesture.IsAtChest(s_Chest, s_UprightUp, s_Head, m_Settings));
             Assert.IsTrue(DrinkGesture.IsDrinking(s_Chest, s_UprightUp, s_Head, m_Settings));
         }
@@ -58,7 +59,7 @@ namespace LightSouls.Tests
         [Test]
         public void AtChest_WhenChestZoneDisabled_IsNotDrinking()
         {
-            m_Settings.ChestZoneEnabled = false;
+            // The default: an upright bottle at the chest (on its way to the belt) is not drunk.
 
             Assert.IsFalse(DrinkGesture.IsDrinking(s_Chest, s_UprightUp, s_Head, m_Settings));
         }
@@ -66,6 +67,7 @@ namespace LightSouls.Tests
         [Test]
         public void AtChestUpright_WhenChestRequiresTilt_IsNotDrinking()
         {
+            m_Settings.ChestZoneEnabled = true;
             m_Settings.ChestRequiresTilt = true;
 
             Assert.IsFalse(DrinkGesture.IsDrinking(s_Chest, s_UprightUp, s_Head, m_Settings));

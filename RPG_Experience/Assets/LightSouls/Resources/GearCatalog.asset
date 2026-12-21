@@ -15,4 +15,9 @@ MonoBehaviour:
   m_Prefabs:
   - {fileID: 8361290287041431526, guid: 1052d146b5662ed408283a6def12b4a7, type: 3}
   - {fileID: 3098458930425060654, guid: facb401a80e065d4081cd4288e9e9b52, type: 3}
+  m_PotionPrefabs:
+  - {fileID: 3779478381759985661, guid: a96b30eb76fbd9a4a8760c85303d2223, type: 3}
+  - {fileID: 716228064877607907, guid: 558523597663c904bb427f99069aafce, type: 3}
+  m_MenuTitleFont: {fileID: 11400000, guid: dc489f817ee01af4c9f64147d40700ab, type: 2}
+  m_MenuBodyFont: {fileID: 11400000, guid: ae1e0c32e084a7d49b239a4830009661, type: 2}
   m_WristStatusPrefab: {fileID: 6683829778056340142, guid: 45df78c27f034df5a9e592e7e4088c5c, type: 3}

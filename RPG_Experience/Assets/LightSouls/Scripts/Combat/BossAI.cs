@@ -115,6 +115,7 @@ namespace LightSouls.Combat
             }
 
             MeasureBody();
+            BoneHitboxes.Build(transform);   // after the body box: it looks for an existing trigger
         }
 
         /// <summary>
@@ -379,6 +380,7 @@ namespace LightSouls.Combat
             if (animator != null && hasHitTrigger)
                 animator.ResetTrigger(hitTriggerHash);
             TriggerAnimation(deathTriggerHash, hasDeathTrigger);
+            EnemyAI.SetBodySolid(gameObject, false);
             onDied.Invoke();
             if (destroyOnDeath)
                 Destroy(gameObject);

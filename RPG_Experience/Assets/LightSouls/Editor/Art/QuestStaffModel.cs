@@ -84,12 +84,13 @@ namespace LightSouls.EditorTools
                     max = Mathf.Max(max, z);
                 }
 
-                // Spells leave from the middle of the crystal (the last sub-mesh), or near the top without one.
+                // Spells leave just past the crystal's point, straight along the staff (+Z): the staff aims like a wand.
+                // (The tip used to sit in the crystal's middle, turned 40° like the grip, so shots left at an odd angle.)
                 var tip = root.transform.Find("Staff Tip");
                 if (tip != null)
                 {
-                    var crystal = mesh.subMeshCount > 1 ? mesh.GetSubMesh(mesh.subMeshCount - 1).bounds.center : new Vector3(0f, 0f, 0f);
-                    tip.localPosition = mesh.subMeshCount > 1 ? rotation * crystal : new Vector3(0f, 0f, max - 0.08f);
+                    tip.localPosition = new Vector3(0f, 0f, max + 0.02f);
+                    tip.localRotation = Quaternion.identity;
                 }
 
                 // Crystal bounds after the turn (the last sub-mesh), or the top 0.2 m without one.

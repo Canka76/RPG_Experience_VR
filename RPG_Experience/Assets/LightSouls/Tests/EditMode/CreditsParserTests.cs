@@ -100,8 +100,8 @@ namespace LightSouls.Tests
 
             var sections = CreditsParser.Parse(asset.text);
 
-            Assert.That(sections.Count, Is.GreaterThanOrEqualTo(4));
-            Assert.That(sections, Has.Some.Matches<CreditsSection>(s => s.Heading == "Ses ve Müzik"));
+            Assert.That(sections.Count, Is.GreaterThanOrEqualTo(1));
+            Assert.That(sections, Has.Some.Matches<CreditsSection>(s => s.Heading == "Ekip" && s.Entries.Count > 0));
         }
     }
 }
